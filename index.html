@@ -8,6 +8,10 @@
 :root{color-scheme:dark;--line:#2c2c2a;--panel:#151514;--muted:#b3b1aa;--accent:#F77F00;--accent-soft:#ffb15c;--green:#009E60;--green-soft:#3fd49a}*{box-sizing:border-box}body{margin:0;background:#0b0b0b;color:#f6f5ef;font:15px system-ui,sans-serif}header,main{max-width:2200px;margin:auto;padding-inline:clamp(12px,2vw,34px)}header{padding-block:16px 8px}header p{margin:6px 0 10px}.brand{letter-spacing:.14em;color:var(--accent);font-size:12px;font-weight:800}.masthead{display:flex;align-items:center;gap:clamp(14px,2vw,26px)}.masthead img{width:clamp(70px,7vw,104px);height:auto;flex:none}.flagbar{height:4px;margin:12px 0 4px;border-radius:2px;background:linear-gradient(90deg,var(--accent) 0 33.3%,#f6f5ef 33.3% 66.6%,var(--green) 66.6%)}.meta{font-size:13px;color:var(--muted);margin:2px 0 0}.meta b{color:var(--accent-soft);font-weight:700}.recurring{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 4px;padding:10px 14px;border:1px solid #F77F0066;border-radius:10px;background:linear-gradient(135deg,#F77F0022,#151514 70%)}.recurring .lbl{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--accent)}.recurring .val{font-weight:700}.recurring .val.unset{color:var(--muted);font-weight:400;font-style:italic}.recurring button{margin-left:auto;padding:6px 10px;font-size:13px}.show-meta{display:flex;flex-direction:column;gap:3px}.show-meta .sub{font-size:13px;color:var(--muted)}.show-meta .sub b{color:var(--accent-soft)}.guests{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted)}.guests span.g{background:#009E6026;border:1px solid #009E6077;color:#c9f5e2;border-radius:999px;padding:2px 9px;font-weight:700}.rec-chip{font-size:12px;color:var(--accent-soft)}.rec-chip i{color:var(--muted)}h1{font-size:clamp(28px,3.6vw,46px);letter-spacing:-.04em;margin:3px 0 2px;font-weight:900;text-transform:uppercase}p{color:var(--muted)}button,input,select{font:inherit;color:inherit}button,select,input{border:1px solid var(--line);border-radius:8px;background:#232322;padding:10px 12px}button{cursor:pointer}button:hover{border-color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.primary{background:var(--accent);color:#1a0d00;border-color:var(--accent);font-weight:800}.toolbar,.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.toolbar{justify-content:space-between;background:var(--panel);padding:16px 20px;border-bottom:1px solid var(--line)}h2,h3{margin:0}section{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 24px}#shows>section{border-top:3px solid var(--accent)}#shows>section:nth-child(even){border-top-color:var(--green)}.library{display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,17vw,300px);gap:12px;margin-bottom:12px}
 .library section{margin:0;background:#0e0e0e}
 .library .toolbar{padding:8px 12px}
+.collapse-toggle{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;color:inherit;cursor:pointer;text-align:left}.collapse-toggle h2{margin:0}.collapse-toggle .count{font-size:.6em;font-weight:600;color:var(--muted);vertical-align:middle}
+.collapse-toggle .chevron{width:10px;height:10px;border-right:2.5px solid var(--accent);border-bottom:2.5px solid var(--accent);transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s}
+.collapse-toggle[aria-expanded=false] .chevron{transform:rotate(-45deg)}
+#artist-catalog[hidden]{display:none}
 .beat-order{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.beat-order button{border:0;border-radius:0;background:transparent;padding:6px 10px}.beat-order button+button{border-left:1px solid var(--line)}.beat-order button[aria-pressed=true]{background:#2b1a08;color:var(--accent)}
 #beat-order-status{padding:6px 12px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}#beat-order-status:empty{display:none}
 .catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));background:var(--line);gap:1px}.catalog .card b{overflow-wrap:normal;word-break:normal;line-height:1.15}
@@ -72,7 +76,7 @@ body.has-player{padding-bottom:84px}
 <main>
 <div class="library" id="library">
 <section aria-labelledby="artists-title">
-<div class="toolbar"><h2 id="artists-title">Artistes</h2><button class="primary" id="add-artist">+ Artiste</button></div>
+<div class="toolbar"><button type="button" class="collapse-toggle" id="toggle-artists" aria-expanded="true" aria-controls="artist-catalog"><span class="chevron" aria-hidden="true"></span><h2 id="artists-title">Artistes <span class="count" id="artist-count"></span></h2></button><button class="primary" id="add-artist">+ Artiste</button></div>
 <div id="artist-catalog" class="catalog"></div>
 </section>
 <section aria-labelledby="beats-title">
@@ -716,6 +720,7 @@ function render(){
  beatOrderStatus(beats);
  $('library').classList.toggle('has-beats',beats.length>=4);
  $('artist-catalog').replaceChildren(...artists.map(item=>card(item,true)));
+ $('artist-count').textContent='('+artists.length+')';
  $('beat-catalog').replaceChildren(...(beats.length?beats.map(item=>card(item,true)):[make('p','Ajoute une instru, puis glisse-la dans une émission.','empty')]));
  $('shows').replaceChildren(...state.shows.map(renderShow));
  renderRecurring();
@@ -819,6 +824,13 @@ function renderShow(show,index){
 $('set-recurring').onclick=setRecurring;
 $('add-artist').onclick=()=>addItem('artist');$('add-beat').onclick=()=>addItem('beat');
 $('upload-beat').onclick=uploadBeat;
+{
+ const toggle=$('toggle-artists');
+ const apply=open=>{toggle.setAttribute('aria-expanded',String(open));$('artist-catalog').hidden=!open;toggle.title=open?'Masquer la liste des artistes':'Afficher la liste des artistes'};
+ let saved=null;try{saved=localStorage.getItem('pri-artists-open')}catch{}
+ apply(saved===null?true:saved==='1');
+ toggle.onclick=()=>{const open=toggle.getAttribute('aria-expanded')!=='true';apply(open);try{localStorage.setItem('pri-artists-open',open?'1':'0')}catch{}};
+}
 $('order-shuffle').onclick=()=>setBeatOrder('shuffle');
 $('order-bpm').onclick=()=>setBeatOrder('bpm');
 $('beat-previous').onclick=()=>{const audio=player();if(audio.currentTime>3){audio.currentTime=0;drawWaves()}else stepBeat(-1)};
