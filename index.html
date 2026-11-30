@@ -394,7 +394,7 @@ function dropTarget(el,index,type,principal=false){
   const copyToFreestyle=addsFreestyle();
   dragged=null;
   if(copyToFreestyle){
-   addEntry('free',index,item.name);
+   addEntry('free',index,item);
    return;
   }
   // Dropping on a tournage header keeps the artist’s role.
@@ -470,12 +470,29 @@ function card(item,inCatalog,index){
  }
  return el;
 }
-function addEntry(type,index,artistName=''){
- open(type==='track'?'Ajouter un titre':'Ajouter un freestyle',()=>{
-  const name=input(type==='track'?'Titre et artiste':'Artiste ou nom du freestyle','text',true);
-  name.value=artistName;
-  const options=['En studio','Appel audio','Visio'];const mode=type==='free'?select('Format',options):null;
-  return()=>{if(!name.value.trim())return;const entry={id:crypto.randomUUID(),name:name.value.trim(),mode:mode?options[mode.value]:''};return save('Élément ajouté.',board=>board.shows[index][type].push(entry))};
+function artistFreestyle(show,artist){
+ return show.free.find(entry=>entry.artistId===artist.id||
+  (!entry.artistId&&artistKey(entry.name)===artistKey(artist.name)));
+}
+function addEntry(type,index,artist){
+ open(type==='track'?'Ajouter un titre':artist?'Freestyle · '+artist.name:'Ajouter un freestyle',()=>{
+  const name=artist?null:input(type==='track'?'Titre et artiste':'Artiste ou nom du freestyle','text',true);
+  const options=['En studio','Appel audio','Visio'];
+  const mode=type==='free'?select('Format',options):null;
+  const existing=artist?artistFreestyle(state.shows[index],artist):null;
+  if(existing&&options.includes(existing.mode))mode.value=String(options.indexOf(existing.mode));
+  return()=>{
+   const title=artist?.name??name.value.trim();
+   if(!title)return;
+   const entry={id:crypto.randomUUID(),name:title,mode:mode?options[mode.value]:''};
+   if(artist)entry.artistId=artist.id;
+   return save(artist?'Format du freestyle enregistré.':'Élément ajouté.',board=>{
+    const show=board.shows[index];
+    const match=artist?artistFreestyle(show,artist):null;
+    if(match)Object.assign(match,{artistId:artist.id,mode:entry.mode});
+    else show[type].push(entry);
+   });
+  };
  });
 }
 let playlist=[];
@@ -769,8 +786,16 @@ function renderShow(show,index){
    dropTarget(slot,index,'artist',true);
    col.append(slot);
    entries=entries.filter(id=>id!==primary);
-  }else if(!entries.length){
-   col.append(make('p','Aucun élément'));
+  }else{
+   const automatic=key==='free'?show.artist
+    .map(id=>state.items.find(item=>item.id===id&&item.type==='artist'))
+    .filter(artist=>artist&&!artistFreestyle(show,artist)):[];
+   for(const artist of automatic){
+    const row=make('div','','card');
+    row.append(make('b',artist.name),button('Choisir le format',()=>addEntry('free',index,artist)));
+    col.append(row);
+   }
+   if(!entries.length&&!automatic.length)col.append(make('p','Aucun élément'));
   }
   entries.forEach(entry=>{
    if(key==='artist'||key==='beat'){
