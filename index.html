@@ -19,6 +19,10 @@
 .column{border:1px solid var(--divider);border-radius:13px;background:linear-gradient(155deg,#ffffff0d,transparent 55%),#121212;box-shadow:inset 0 1px 0 #ffffff0b,0 3px 12px #0007}
 .column h3{display:flex;align-items:center;gap:8px;padding-bottom:9px;border-bottom:1px solid var(--divider)}
 .column .card{background:transparent}
+.principal-slot{--diamond:#b8e9ff;border:1px solid #88cae6;border-radius:10px;padding:8px 10px;margin-bottom:10px;background:linear-gradient(145deg,#b8e9ff25,#18242b 60%,#132026);box-shadow:inset 0 1px 0 #e1f7ff33;color:#e8f8ff}
+.principal-label{display:block;color:var(--diamond);font-size:12px;font-weight:700}
+.principal-slot p{margin:6px 0 0;color:#c0d6df;font-size:13px}
+.principal-slot.over{outline-color:var(--diamond);background:#263d49}
 .column-icon{width:17px;height:17px;flex:none;color:#bcb8b2}
 @media(max-width:1050px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.library{grid-template-columns:1fr}}
@@ -189,18 +193,44 @@ function addItem(type){
   };
  });
 }
-function assign(item,index){
+function primaryArtist(show){
+ return show.primaryArtist === undefined ? show.artist[0] ?? null : show.primaryArtist;
+}
+function assign(item,index,principal=false){
  lastAssignedShow=index;
  return save(item.name+' · Tournage '+(index+1),board=>{
-  const list=board.shows[index][item.type];
+  const show=board.shows[index];
+  const list=show[item.type];
+  if(item.type==='artist')show.primaryArtist=principal?item.id:primaryArtist(show);
   if(!list.includes(item.id))list.push(item.id);
  });
 }
-function chooseShow(item){open('Affecter '+item.name,()=>{const show=select('Tournage',state.shows.map((_,i)=>'Tournage '+(i+1)));show.value=lastAssignedShow;return()=>assign(item,Number(show.value))})}
-function dropTarget(el,index,type){
- el.ondragover=event=>{if(dragged&&(!type||dragged.type===type)){event.preventDefault();el.classList.add('over')}};
+function chooseShow(item){
+ open('Affecter '+item.name,()=>{
+  const show=select('Tournage',state.shows.map((_,i)=>'Tournage '+(i+1)));
+  show.value=lastAssignedShow;
+  const position=item.type==='artist'?select('Position',['Artiste invité','Artiste principal']):null;
+  return()=>assign(item,Number(show.value),position?.value==='1');
+ });
+}
+function dropTarget(el,index,type,principal=false){
+ const accepts=()=>dragged&&(!type||dragged.type===type);
+ el.ondragover=event=>{
+  if(!accepts())return;
+  event.preventDefault();
+  event.stopPropagation();
+  el.classList.add('over');
+ };
  el.ondragleave=event=>{if(!el.contains(event.relatedTarget))el.classList.remove('over')};
- el.ondrop=event=>{event.preventDefault();el.classList.remove('over');if(dragged&&(!type||dragged.type===type))assign(dragged,index);dragged=null};
+ el.ondrop=event=>{
+  if(!accepts())return;
+  event.preventDefault();
+  event.stopPropagation();
+  el.classList.remove('over');
+  const item=dragged;
+  dragged=null;
+  assign(item,index,principal);
+ };
 }
 function card(item,inCatalog,index){
  const el=make('div','','card');const photo=make(item.type==='artist'&&item.media?'img':'span',item.type==='artist'?item.name.split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase():'♫','portrait');
@@ -210,7 +240,12 @@ function card(item,inCatalog,index){
   el.draggable=true;el.ondragstart=event=>{dragged=item;event.dataTransfer.setData('text/plain',item.id)};el.ondragend=()=>{dragged=null;document.querySelectorAll('.over').forEach(node=>node.classList.remove('over'))};
   el.append(button('Affecter',()=>chooseShow(item)));
  }else{
-  const remove=button('×',()=>save('Affectation retirée.',board=>{board.shows[index][item.type]=board.shows[index][item.type].filter(id=>id!==item.id)}));remove.setAttribute('aria-label','Retirer '+item.name);el.append(remove);
+  const remove=button('×',()=>save('Affectation retirée.',board=>{const show=board.shows[index];
+   if(item.type==='artist'){
+    const primary=primaryArtist(show);
+    show.primaryArtist=primary===item.id?null:primary;
+   }
+   show[item.type]=show[item.type].filter(id=>id!==item.id)}));remove.setAttribute('aria-label','Retirer '+item.name);el.append(remove);
  }
  return el;
 }
@@ -254,8 +289,20 @@ function renderShow(show,index){
   heading.append(label);
   col.append(heading);
   if(key==='artist'||key==='beat')dropTarget(col,index,key);
-  if(!show[key].length)col.append(make('p','Aucun élément'));
-  show[key].forEach(entry=>{
+  let entries=show[key];
+  if(key==='artist'){
+   const primary=primaryArtist(show);
+   const slot=make('div','','principal-slot');
+   slot.append(make('span','Artiste principal','principal-label'));
+   const artist=state.items.find(item=>item.id===primary&&item.type==='artist');
+   slot.append(artist?card(artist,false,index):make('p','Glisse l’artiste principal ici'));
+   dropTarget(slot,index,'artist',true);
+   col.append(slot);
+   entries=entries.filter(id=>id!==primary);
+  }else if(!entries.length){
+   col.append(make('p','Aucun élément'));
+  }
+  entries.forEach(entry=>{
    if(key==='artist'||key==='beat'){
     const item=state.items.find(value=>value.id===entry);if(!item)return;col.append(card(item,false,index));
     if(key==='beat'&&item.media){const audio=make('audio');audio.controls=true;audio.preload='none';audio.src=item.media;col.append(audio)}
