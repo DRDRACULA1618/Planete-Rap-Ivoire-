@@ -26,6 +26,12 @@ canvas.wave{display:block;width:100%;height:44px;min-width:0;cursor:pointer}
 .beat-catalog .beat-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;min-height:0}
 .beat-catalog .beat-card canvas.wave{grid-column:1/-1;order:5;height:40px}
 .beat-card.playing{background:#1b1208}.beat-card.playing .info b{color:var(--accent)}
+.beat-card.is-starred{background-color:#211a12;box-shadow:inset 0 0 0 1px #ffc47740}
+.beat-card.is-starred.playing{background-color:#2a1c0d}
+.beat-title{display:flex;align-items:center;gap:5px;min-width:0}
+.card .beat-star{flex:none;margin:0;padding:2px 5px;line-height:1.2;min-width:26px;min-height:26px;background:transparent;border-color:transparent;color:var(--muted)}
+.card .beat-star:hover,.card .beat-star:focus-visible{border-color:var(--accent)}
+.card .beat-star[aria-pressed=true]{background:transparent;color:#ffc477}
 .column canvas.wave{display:none}
 .player{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:auto minmax(120px,240px) auto minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:10px clamp(12px,2vw,34px);background:#121211ee;backdrop-filter:blur(10px);border-top:2px solid var(--accent)}
 .player[hidden]{display:none}
@@ -393,12 +399,36 @@ function dropTarget(el,index,type,principal=false){
   transfer(item,index,principal||keepPrincipal,source);
  };
 }
+function beatStar(item){
+ const starred=item.starred===true;
+ const star=button(starred?'★':'☆',async()=>{
+  star.disabled=true;
+  try{
+   await save(starred?'Étoile retirée.':'Instru mise en avant.',board=>{
+    const beat=board.items.find(entry=>entry.type==='beat'&&entry.id===item.id);
+    if(!beat)return false;
+    beat.starred=!starred;
+   });
+  }finally{star.disabled=false}
+ });
+ star.className='beat-star';
+ star.setAttribute('aria-label','Mettre en avant '+item.name);
+ star.setAttribute('aria-pressed',String(starred));
+ star.title=starred?'Retirer l’étoile':'Mettre en avant';
+ return star;
+}
 function card(item,inCatalog,index){
  const el=make('div','','card');const photo=make(item.type==='artist'&&item.media?'img':'span',item.type==='artist'?item.name.split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase():'♫','portrait');
  if(photo.tagName==='IMG'){photo.src=item.media;photo.alt='';photo.draggable=false}
- const info=make('div');info.append(make('b',item.name));el.append(photo,info);
+ const info=make('div');
+ const name=make('b',item.name);
+ el.append(photo,info);
  if(item.type==='beat'){
   el.classList.add('beat-card');
+  el.classList.toggle('is-starred',item.starred===true);
+  const title=make('div','','beat-title');
+  title.append(name,beatStar(item));
+  info.append(title);
   if(item.media){
    let url;
    try{url=new URL(item.media)}catch{}
@@ -423,6 +453,7 @@ function card(item,inCatalog,index){
    }
   }
  }
+ if(item.type==='artist')info.append(name);
  const source=inCatalog?undefined:index;
  makeDraggable(el,item,source);
  el.append(button(inCatalog?'Affecter':'Déplacer',()=>chooseShow(item,source)));
