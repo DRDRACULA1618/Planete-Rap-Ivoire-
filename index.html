@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Régie · Planète Rap Ivoire</title>
+<style>
+:root{color-scheme:dark;--line:#30302e;--panel:#161615;--muted:#aaa9a3;--accent:#ffac6c}*{box-sizing:border-box}body{margin:0;background:#0b0b0b;color:#f6f5ef;font:15px system-ui,sans-serif}header,main{max-width:1500px;margin:auto;padding:0 clamp(16px,4vw,60px)}header{padding-block:30px 20px}.brand{letter-spacing:.14em;color:var(--accent);font-size:12px;font-weight:800}h1{font-size:clamp(30px,5vw,60px);letter-spacing:-.06em;margin:5px 0 2px}p{color:var(--muted)}button,input,select{font:inherit;color:inherit}button,select,input{border:1px solid var(--line);border-radius:8px;background:#232322;padding:10px 12px}button{cursor:pointer}button:hover{border-color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.primary,[aria-pressed=true]{background:var(--accent);color:#201208;border-color:var(--accent);font-weight:700}.toolbar,nav,.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.toolbar{justify-content:space-between;background:var(--panel);padding:16px 20px;border-bottom:1px solid var(--line)}h2,h3{margin:0}section{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 24px}.catalog{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--line);gap:1px}.card{background:#0e0e0e;min-height:95px;display:flex;align-items:center;gap:12px;padding:12px;min-width:0}.catalog .card{cursor:grab}.portrait{border-radius:50%;width:54px;height:54px;flex:none;display:grid;place-items:center;object-fit:cover;background:#30251e;color:var(--accent);font-weight:800}.card b{overflow-wrap:anywhere}.card button{margin-left:auto;padding:6px 8px}.empty{padding:16px;color:var(--muted);margin:0;grid-column:1/-1;background:#0e0e0e}.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line)}.column{background:#0e0e0e;min-height:160px;padding:14px}.column h3{margin-bottom:12px;font-size:15px}.column .card{min-height:0;padding:8px 0}.column .portrait{width:36px;height:36px}.over{outline:2px solid var(--accent);outline-offset:-2px}nav{margin-bottom:12px}dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);width:min(420px,calc(100% - 32px));color:inherit}dialog::backdrop{background:#000b}form,label{display:grid;gap:12px}label{gap:4px}input,select{width:100%;min-width:0}#notice{min-height:1.5em;margin:0 0 8px;color:var(--accent)}audio{width:100%;height:32px;margin:6px 0}
+@media(max-width:1050px){.catalog,.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.catalog,.board{grid-template-columns:1fr}.column{min-height:0}nav{flex-wrap:nowrap;overflow:auto;padding-bottom:5px}nav button{white-space:nowrap}.toolbar{padding:12px}}
+</style>
+<header><div class="brand">PLANÈTE RAP / IVOIRE</div><h1>Régie des tournages</h1><p>Glisse une fiche dans un tournage ou utilise le bouton Affecter.</p></header>
+<main>
+<section><div class="toolbar"><h2>Bibliothèque</h2><div class="actions"><button class="primary" id="add-artist">+ Artiste</button><button id="add-beat">+ Instru</button></div></div>
+<div class="toolbar"><div id="filters" class="actions"></div></div><div id="catalog" class="catalog"></div></section>
+<nav id="shows" aria-label="Tournages"></nav><p id="notice" role="status"></p>
+<section><div class="toolbar"><h2 id="show-title"></h2><div class="actions"><button id="add-track">+ Titre à passer</button><button id="add-free">+ Freestyle</button></div></div><div id="board" class="board"></div></section>
+</main>
+<dialog id="dialog"><form id="form"><h2 id="form-title"></h2><div id="fields"></div><div class="actions"><button class="primary" type="submit">Valider</button><button type="button" id="cancel">Annuler</button></div></form></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const make=(tag,value,className)=>{const el=document.createElement(tag);if(value)el.textContent=value;if(className)el.className=className;return el};
+const button=(label,handler)=>{const el=make('button',label);el.type='button';el.onclick=handler;return el};
+const storageKey='planete-rap-ivoire-v1';
+const fresh=()=>({items:[],shows:Array.from({length:5},()=>({artist:[],beat:[],track:[],free:[]}))});
+let state;
+try{state=JSON.parse(localStorage.getItem(storageKey))||fresh()}catch{state=fresh()}
+let active=0,filter='artist',submit,dragged;
+function save(message){
+ try{localStorage.setItem(storageKey,JSON.stringify(state));$('notice').textContent=message}catch{$('notice').textContent='Stockage indisponible ou plein. Les changements restent ouverts dans cette page.'}
+ render();
+}
+function field(label,input){const wrapper=make('label',label);wrapper.append(input);$('fields').append(wrapper);return input}
+function input(label,type,required=false){const el=make('input');el.type=type;el.required=required;return field(label,el)}
+function select(label,options){const el=make('select');options.forEach((name,index)=>{const option=make('option',name);option.value=index;el.append(option)});return field(label,el)}
+function open(title,setup){$('form-title').textContent=title;$('fields').replaceChildren();submit=setup();$('dialog').showModal()}
+$('cancel').onclick=()=>$('dialog').close();
+$('form').onsubmit=async event=>{
+ event.preventDefault();const confirmButton=$('form').querySelector('[type=submit]');confirmButton.disabled=true;
+ try{await submit();$('dialog').close()}catch{$('notice').textContent='Impossible de lire le fichier choisi.';$('dialog').close()}finally{confirmButton.disabled=false}
+};
+function imageData(file){
+ if(!file)return Promise.resolve('');
+ return new Promise((resolve,reject)=>{
+  const img=new Image(),url=URL.createObjectURL(file);
+  img.onload=()=>{const canvas=document.createElement('canvas');canvas.width=canvas.height=192;const side=Math.min(img.width,img.height);canvas.getContext('2d').drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,192,192);URL.revokeObjectURL(url);resolve(canvas.toDataURL('image/jpeg',.85))};
+  img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Image invalide'))};img.src=url;
+ });
+}
+function addItem(type){
+ open(type==='artist'?'Ajouter un artiste':'Ajouter une instru',()=>{
+  const name=input('Nom','text',true);
+  const asset=input(type==='artist'?'Photo (facultative)':'Lien audio (facultatif)',type==='artist'?'file':'url');
+  if(type==='artist')asset.accept='image/*';
+  return async()=>{if(!name.value.trim())return;const media=type==='artist'?await imageData(asset.files[0]):asset.value;
+   state.items.push({id:crypto.randomUUID(),type,name:name.value.trim(),media});filter=type;save('Fiche ajoutée.');
+  };
+ });
+}
+function assign(item,index){
+ const list=state.shows[index][item.type];
+ if(!list.includes(item.id))list.push(item.id);
+ active=index;save(item.name+' · Tournage '+(index+1));
+}
+function chooseShow(item){open('Affecter '+item.name,()=>{const show=select('Tournage',state.shows.map((_,i)=>'Tournage '+(i+1)));show.value=active;return()=>assign(item,Number(show.value))})}
+function dropTarget(el,index,type){
+ el.ondragover=event=>{if(dragged&&(!type||dragged.type===type)){event.preventDefault();el.classList.add('over')}};
+ el.ondragleave=event=>{if(!el.contains(event.relatedTarget))el.classList.remove('over')};
+ el.ondrop=event=>{event.preventDefault();el.classList.remove('over');if(dragged&&(!type||dragged.type===type))assign(dragged,index);dragged=null};
+}
+function card(item,inCatalog,index){
+ const el=make('div','','card');const photo=make(item.type==='artist'&&item.media?'img':'span',item.type==='artist'?item.name.split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase():'♫','portrait');
+ if(photo.tagName==='IMG'){photo.src=item.media;photo.alt=''}
+ const info=make('div');info.append(make('b',item.name));el.append(photo,info);
+ if(inCatalog){
+  el.draggable=true;el.ondragstart=event=>{dragged=item;event.dataTransfer.setData('text/plain',item.id)};el.ondragend=()=>{dragged=null;document.querySelectorAll('.over').forEach(node=>node.classList.remove('over'))};
+  el.append(button('Affecter',()=>chooseShow(item)));
+ }else{
+  const remove=button('×',()=>{state.shows[index][item.type]=state.shows[index][item.type].filter(id=>id!==item.id);save('Affectation retirée.')});remove.setAttribute('aria-label','Retirer '+item.name);el.append(remove);
+ }
+ return el;
+}
+function addEntry(type){
+ const index=active;
+ open(type==='track'?'Ajouter un titre':'Ajouter un freestyle',()=>{
+  const name=input(type==='track'?'Titre et artiste':'Artiste ou nom du freestyle','text',true);
+  const options=['Appel audio','Visio'];const mode=type==='free'?select('Format',options):null;
+  return()=>{if(!name.value.trim())return;state.shows[index][type].push({name:name.value.trim(),mode:mode?options[mode.value]:''});save('Élément ajouté.')};
+ });
+}
+function render(){
+ $('filters').replaceChildren(...[['artist','Artistes'],['beat','Instrus']].map(([key,label])=>{const el=button(label,()=>{filter=key;render()});el.setAttribute('aria-pressed',filter===key);return el}));
+ const items=state.items.filter(item=>item.type===filter);
+ $('catalog').replaceChildren(...(items.length?items.map(item=>card(item,true)): [make('p',filter==='artist'?'Ajoute un artiste et sa photo.':'Ajoute une instru pour l’affecter à un tournage.','empty')]));
+ $('shows').replaceChildren(...state.shows.map((_,index)=>{const el=button('Tournage '+(index+1),()=>{active=index;render()});el.setAttribute('aria-pressed',active===index);dropTarget(el,index);return el}));
+ $('show-title').textContent='Tournage '+(active+1);
+ $('board').replaceChildren(...[['artist','Artistes'],['track','Titres à passer'],['beat','Instrus'],['free','Freestyles']].map(([key,label])=>{
+  const index=active,show=state.shows[index];const col=make('div','','column');col.append(make('h3',label));
+  if(key==='artist'||key==='beat')dropTarget(col,index,key);
+  if(!show[key].length)col.append(make('p','Aucun élément'));
+  show[key].forEach((entry,i)=>{
+   if(key==='artist'||key==='beat'){
+    const item=state.items.find(value=>value.id===entry);if(!item)return;col.append(card(item,false,index));
+    if(key==='beat'&&item.media){const audio=make('audio');audio.controls=true;audio.preload='none';audio.src=item.media;col.append(audio)}
+   }else{
+    const row=make('div','','card');const remove=button('×',()=>{show[key].splice(i,1);save('Élément retiré.')});remove.setAttribute('aria-label','Retirer '+entry.name);row.append(make('b',entry.name+(entry.mode?' · '+entry.mode:'')),remove);col.append(row);
+   }
+  });
+  return col;
+ }));
+}
+$('add-artist').onclick=()=>addItem('artist');$('add-beat').onclick=()=>addItem('beat');$('add-track').onclick=()=>addEntry('track');$('add-free').onclick=()=>addEntry('free');
+render();
+</script>
+</html>
