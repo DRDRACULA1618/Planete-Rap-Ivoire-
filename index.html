@@ -13,6 +13,8 @@
 .beat-card .audio-link{font-size:13px;color:var(--accent);margin-left:auto}
 .beat-player{display:grid;gap:8px;padding:12px;border-top:1px solid var(--line)}
 .beat-player label{font-weight:700}
+#beat-soundcloud{width:100%;height:166px;border:0;border-radius:8px}
+#beat-audio[hidden],#beat-soundcloud[hidden]{display:none}
 .beat-player audio{height:40px;margin:0}
 #beat-play-status:empty{display:none}
 .beat-catalog{grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));max-height:420px;overflow-y:auto}
@@ -43,7 +45,7 @@
 <div id="artist-catalog" class="catalog"></div>
 </section>
 <section aria-labelledby="beats-title">
-<div class="toolbar"><h2 id="beats-title">Instrus</h2><div class="actions"><button id="add-beat">+ Instru par lien</button><button class="primary" id="upload-beat">Importer des audios</button></div></div>
+<div class="toolbar"><h2 id="beats-title">Instrus</h2><div class="actions"><button id="add-beat">+ Lien SoundCloud ou audio</button><button class="primary" id="upload-beat">Importer des audios</button></div></div>
 <div id="beat-catalog" class="catalog beat-catalog"></div>
 <div class="beat-player" role="group" aria-label="Lecteur d’instrus">
  <label for="beat-playlist">Écouter les instrus</label>
@@ -53,6 +55,7 @@
   <button id="beat-next" type="button" disabled>Suivant</button>
  </div>
  <audio id="beat-audio" controls preload="none" aria-label="Lecture et pause de l’instru"></audio>
+ <iframe id="beat-soundcloud" title="Lecteur SoundCloud" allow="autoplay" loading="lazy" hidden></iframe>
  <div id="beat-play-status" role="status"></div>
 </div>
 </section>
@@ -208,8 +211,9 @@ function imageData(file){
 function addItem(type){
  open(type==='artist'?'Ajouter un artiste':'Ajouter une instru',()=>{
   const name=input('Nom','text',true);
-  const asset=input(type==='artist'?'Photo (facultative)':'Lien audio (facultatif)',type==='artist'?'file':'url');
+  const asset=input(type==='artist'?'Photo (facultative)':'Lien SoundCloud ou audio (facultatif)',type==='artist'?'file':'url');
   if(type==='artist')asset.accept='image/*';
+  else asset.placeholder='https://soundcloud.com/artiste/titre';
   return async()=>{if(!name.value.trim())return;const media=type==='artist'?await imageData(asset.files[0]):asset.value;
    const item={id:crypto.randomUUID(),type,name:name.value.trim(),media};
    return save('Fiche ajoutée.',board=>board.items.push(item));
@@ -377,6 +381,14 @@ function card(item,inCatalog,index){
     if(stored)url.searchParams.set('download',item.fileName);
     else{link.target='_blank';link.rel='noopener noreferrer'}
     link.href=url.href;link.draggable=false;
+    if(soundCloudLink(item.media)){
+     link.textContent='Ouvrir sur SoundCloud';
+     el.append(button('Écouter',()=>{
+      selectBeat(item,true);
+      $('beat-playlist').focus({preventScroll:true});
+      $('beat-playlist').scrollIntoView({block:'center'});
+     }));
+    }
     el.append(link);
    }
   }
@@ -404,15 +416,39 @@ function addEntry(type,index,artistName=''){
 }
 let playlist=[];
 let currentBeatId;
+let currentBeatMedia;
+function soundCloudLink(value){
+ try{
+  const url=new URL(value);
+  if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.port)return null;
+  if(!['soundcloud.com','www.soundcloud.com','on.soundcloud.com','m.soundcloud.com','snd.sc'].includes(url.hostname))return null;
+  if(url.pathname==='/')return null;
+  url.protocol='https:';
+  return url.href;
+ }catch{return null}
+}
 function selectBeat(beat,autoplay=false){
  const player=$('beat-audio');
- const src=beat?.media;
+ const widget=$('beat-soundcloud');
+ const media=beat?.media;
+ const soundCloud=soundCloudLink(media);
+ const src=soundCloud?null:media;
+ player.hidden=!!soundCloud;
+ widget.hidden=!soundCloud;
  if(src&&player.getAttribute('src')!==src)player.src=src;
  if(!src&&player.hasAttribute('src')){
   player.removeAttribute('src');
   player.load();
  }
+ if(soundCloud){
+  const embed=new URL('https://w.soundcloud.com/player/');
+  embed.searchParams.set('url',soundCloud);
+  embed.searchParams.set('auto_play',String(autoplay));
+  embed.searchParams.set('show_comments','false');
+  if(widget.getAttribute('src')!==embed.href)widget.src=embed.href;
+ }else if(widget.hasAttribute('src'))widget.removeAttribute('src');
  currentBeatId=beat?.id;
+ currentBeatMedia=media;
  $('beat-playlist').value=currentBeatId??'';
  $('beat-play-status').textContent='';
  if(src&&autoplay)player.play().catch(()=>{
@@ -432,7 +468,7 @@ function updateBeatPlaylist(beats){
  select.disabled=!playlist.length;
  $('beat-previous').disabled=$('beat-next').disabled=playlist.length<2;
  const beat=playlist.find(item=>item.id===currentBeatId)??playlist[0];
- if(beat?.id!==currentBeatId||beat?.media!==($('beat-audio').getAttribute('src')??undefined))selectBeat(beat);
+ if(beat?.id!==currentBeatId||beat?.media!==currentBeatMedia)selectBeat(beat);
  else select.value=currentBeatId??'';
 }
 function stepBeat(direction){
@@ -522,7 +558,7 @@ function renderShow(show,index){
   entries.forEach(entry=>{
    if(key==='artist'||key==='beat'){
     const item=state.items.find(value=>value.id===entry);if(!item)return;col.append(card(item,false,index));
-    if(key==='beat'&&item.media){const audio=make('audio');audio.controls=true;audio.preload='none';audio.src=item.media;col.append(audio)}
+    if(key==='beat'&&item.media&&!soundCloudLink(item.media)){const audio=make('audio');audio.controls=true;audio.preload='none';audio.src=item.media;col.append(audio)}
    }else{
     const row=make('div','','card');
     const item={...entry,type:key};
