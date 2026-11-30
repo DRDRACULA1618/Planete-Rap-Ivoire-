@@ -1,2 +1,2 @@
-# Plan-te-Rap-Ivoire-
+# Planete-Rap-Ivoire-
 Régie planète Rap  Ivoire + seminaire
