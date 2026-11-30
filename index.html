@@ -8,6 +8,8 @@
 .library section{margin:0;background:#0e0e0e}
 .library .toolbar{padding:8px 12px}
 .catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));background:var(--line);gap:1px}
+.beat-card{display:flex;flex-wrap:wrap}
+.beat-card .audio-link{font-size:13px;color:var(--accent);margin-left:auto}
 .beat-catalog{grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));max-height:420px;overflow-y:auto}
 @media(min-width:1051px){.library.has-beats{grid-template-columns:minmax(0,1fr) clamp(390px,30vw,620px)}}
 .board{--divider:rgba(255,255,255,.11)}
@@ -36,7 +38,7 @@
 <div id="artist-catalog" class="catalog"></div>
 </section>
 <section aria-labelledby="beats-title">
-<div class="toolbar"><h2 id="beats-title">Instrus</h2><button id="add-beat">+ Instru</button></div>
+<div class="toolbar"><h2 id="beats-title">Instrus</h2><div class="actions"><button id="add-beat">+ Instru par lien</button><button class="primary" id="upload-beat">Importer un audio</button></div></div>
 <div id="beat-catalog" class="catalog beat-catalog"></div>
 </section>
 </div>
@@ -197,6 +199,58 @@ function addItem(type){
   };
  });
 }
+const audioBucket=new URL('/storage/v1/object/',sharedUrl);
+const audioFormats={mp3:'audio/mpeg',wav:'audio/wav',flac:'audio/flac',m4a:'audio/mp4',aac:'audio/aac',ogg:'audio/ogg',opus:'audio/opus',aiff:'audio/aiff',aif:'audio/aiff'};
+function uploadBeat(){
+ open('Importer une instru',()=>{
+  const file=input('Fichier audio · 50 Mo max.','file',true);
+  file.accept=Object.keys(audioFormats).map(ext=>'.'+ext).join(',');
+  const name=input('Nom de l’instru','text',true);
+  const feedback=make('p');
+  feedback.setAttribute('role','status');
+  $('fields').append(make('p','Le fichier original sera téléchargeable depuis la régie publique.'),feedback);
+  let uploaded,selected,id;
+  file.onchange=()=>{
+   const source=file.files[0];
+   selected=source;
+   uploaded=null;
+   id=crypto.randomUUID();
+   if(source)name.value=source.name.replace(/\.[^.]+$/,'')||source.name;
+  };
+  return async()=>{
+   const source=selected;
+   const extension=source?.name.split('.').pop().toLowerCase();
+   const type=Object.hasOwn(audioFormats,extension)?audioFormats[extension]:null;
+   if(!source?.size||source.size>50000000||!type){
+    feedback.textContent='Choisis un fichier audio pris en charge de 50 Mo maximum.';
+    return false;
+   }
+   const title=name.value.trim();
+   if(!title){feedback.textContent='Saisis un nom pour cette instru.';return false}
+   file.disabled=true;
+   try{
+    if(!uploaded){
+     feedback.textContent='Envoi du fichier original…';
+     const path='instrus/'+id+'.'+extension;
+     const response=await fetch(new URL(path,audioBucket),{
+      method:'POST',headers:{apikey:sharedKey,'Content-Type':type},body:source
+     });
+     if(!response.ok&&response.status!==409)throw new Error('Storage '+response.status);
+     uploaded={id,type:'beat',media:new URL('public/'+path,audioBucket).href,fileName:source.name};
+    }
+    const item={...uploaded,name:title};
+    const saved=await save('Instru importée.',board=>{
+     if(!board.items.some(existing=>existing.id===item.id))board.items.push(item);
+    });
+    if(!saved)feedback.textContent='Audio envoyé. Réessaie pour enregistrer sa fiche.';
+    return saved;
+   }catch{
+    feedback.textContent='Envoi impossible. Vérifie la connexion et réessaie.';
+    return false;
+   }finally{file.disabled=false}
+  };
+ });
+}
 function primaryArtist(show){
  return show.primaryArtist === undefined ? show.artist[0] ?? null : show.primaryArtist;
 }
@@ -240,6 +294,21 @@ function card(item,inCatalog,index){
  const el=make('div','','card');const photo=make(item.type==='artist'&&item.media?'img':'span',item.type==='artist'?item.name.split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase():'♫','portrait');
  if(photo.tagName==='IMG'){photo.src=item.media;photo.alt=''}
  const info=make('div');info.append(make('b',item.name));el.append(photo,info);
+ if(item.type==='beat'){
+  el.classList.add('beat-card');
+  if(item.media){
+   let url;
+   try{url=new URL(item.media)}catch{}
+   if(url&&['https:','http:'].includes(url.protocol)){
+    const stored=item.fileName&&url.href.startsWith(new URL('public/instrus/',audioBucket).href);
+    const link=make('a',stored?'Télécharger':'Ouvrir l’audio','audio-link');
+    if(stored)url.searchParams.set('download',item.fileName);
+    else{link.target='_blank';link.rel='noopener noreferrer'}
+    link.href=url.href;
+    el.append(link);
+   }
+  }
+ }
  if(inCatalog){
   el.draggable=true;el.ondragstart=event=>{dragged=item;event.dataTransfer.setData('text/plain',item.id)};el.ondragend=()=>{dragged=null;document.querySelectorAll('.over').forEach(node=>node.classList.remove('over'))};
   el.append(button('Affecter',()=>chooseShow(item)));
@@ -324,6 +393,7 @@ function renderShow(show,index){
  return section;
 }
 $('add-artist').onclick=()=>addItem('artist');$('add-beat').onclick=()=>addItem('beat');
+$('upload-beat').onclick=uploadBeat;
 $('import-local').onclick=()=>open('Publier les données de ce navigateur',()=>{
  $('fields').append(make('p','Les données locales de ce navigateur seront visibles sur le lien public.'));
  return()=>save('Données locales publiées.',(board,row)=>{
