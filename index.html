@@ -34,6 +34,7 @@ canvas.wave{display:block;width:100%;height:44px;min-width:0;cursor:pointer}
 .beat-card.playing{background:#1b1208}.beat-card.playing .info b{color:var(--accent)}
 .beat-card.is-starred{background-color:#211a12;box-shadow:inset 0 0 0 1px #ffc47740}
 .beat-card.is-starred.playing{background-color:#2a1c0d}
+.card .beat-genre{justify-self:start;margin:2px 0 0;padding:2px 6px;font-size:11px;color:var(--muted);max-width:100%;overflow-wrap:anywhere}
 .beat-title{display:flex;align-items:center;gap:5px;min-width:0}
 .card .beat-star{font-size:19px;flex:none;margin:0;padding:2px 5px;line-height:1.2;min-width:26px;min-height:26px;background:transparent;border-color:transparent;color:var(--muted)}
 .card .beat-star:hover,.card .beat-star:focus-visible{border-color:var(--accent)}
@@ -406,6 +407,49 @@ function dropTarget(el,index,type,principal=false){
   transfer(item,index,principal||keepPrincipal,source);
  };
 }
+const defaultBeatGenres=['Trap','Hood Trap','Drill','Afro','Amapiano'];
+const genreKey=genre=>genre.normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('fr');
+function beatGenres(board){
+ return [...defaultBeatGenres,...(board.beatGenres??[])];
+}
+function chooseBeatGenre(item){
+ open('Genre · '+item.name,()=>{
+  const genres=beatGenres(state);
+  const choice=select('Genre musical',['Sans genre',...genres,'+ Ajouter un genre']);
+  const custom=input('Nouveau genre','text');
+  custom.maxLength=50;
+  const customIndex=genres.length+1;
+  const existing=genres.findIndex(genre=>item.genre&&genreKey(genre)===genreKey(item.genre));
+  choice.value=String(existing+1);
+  function updateCustom(){
+   const adding=Number(choice.value)===customIndex;
+   custom.parentElement.hidden=!adding;
+   custom.disabled=!adding;
+   custom.required=adding;
+  }
+  choice.onchange=updateCustom;
+  custom.oninput=()=>custom.setCustomValidity('');
+  updateCustom();
+  return()=>{
+   const index=Number(choice.value);
+   const newGenre=index===customIndex?custom.value.trim().replace(/\s+/g,' '):'';
+   if(index===customIndex&&!newGenre){
+    custom.setCustomValidity('Saisis un nom de genre.');
+    custom.reportValidity();
+    return false;
+   }
+   const label=newGenre||genres[index-1]||'';
+   return save('Genre enregistré.',board=>{
+    const beat=board.items.find(entry=>entry.type==='beat'&&entry.id===item.id);
+    if(!beat)return false;
+    const known=label&&beatGenres(board).find(genre=>genreKey(genre)===genreKey(label));
+    if(label&&!known)(board.beatGenres??=[]).push(label);
+    if(label)beat.genre=known||label;
+    else delete beat.genre;
+   });
+  };
+ });
+}
 function beatStar(item){
  const starred=item.starred===true;
  const star=button(starred?'★':'☆',async()=>{
@@ -435,7 +479,10 @@ function card(item,inCatalog,index){
   el.classList.toggle('is-starred',item.starred===true);
   const title=make('div','','beat-title');
   title.append(name,beatStar(item));
-  info.append(title);
+  const genre=button(item.genre||'+ Genre',()=>chooseBeatGenre(item));
+  genre.className='beat-genre';
+  genre.setAttribute('aria-label','Genre musical de '+item.name+(item.genre?' · '+item.genre:''));
+  info.append(title,genre);
   if(item.media){
    let url;
    try{url=new URL(item.media)}catch{}
