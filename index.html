@@ -312,7 +312,8 @@ function makeDraggable(el,item,source){
  };
 }
 function dropTarget(el,index,type,principal=false){
- const accepts=()=>dragged&&(!type||dragged.item.type===type);
+ const addsFreestyle=()=>type==='free'&&dragged?.item.type==='artist';
+ const accepts=()=>dragged&&(!type||dragged.item.type===type||addsFreestyle());
  el.ondragover=event=>{
   if(!accepts())return;
   event.preventDefault();
@@ -326,7 +327,12 @@ function dropTarget(el,index,type,principal=false){
   event.stopPropagation();
   el.classList.remove('over');
   const {item,source}=dragged;
+  const copyToFreestyle=addsFreestyle();
   dragged=null;
+  if(copyToFreestyle){
+   addEntry('free',index,item.name);
+   return;
+  }
   // Dropping on a tournage header keeps the artist’s role.
   const keepPrincipal=!type&&source!==undefined&&item.type==='artist'&&primaryArtist(state.shows[source])===item.id;
   transfer(item,index,principal||keepPrincipal,source);
@@ -364,9 +370,10 @@ function card(item,inCatalog,index){
  }
  return el;
 }
-function addEntry(type,index){
+function addEntry(type,index,artistName=''){
  open(type==='track'?'Ajouter un titre':'Ajouter un freestyle',()=>{
   const name=input(type==='track'?'Titre et artiste':'Artiste ou nom du freestyle','text',true);
+  name.value=artistName;
   const options=['En studio','Appel audio','Visio'];const mode=type==='free'?select('Format',options):null;
   return()=>{if(!name.value.trim())return;const entry={id:crypto.randomUUID(),name:name.value.trim(),mode:mode?options[mode.value]:''};return save('Élément ajouté.',board=>board.shows[index][type].push(entry))};
  });
