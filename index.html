@@ -8,6 +8,8 @@
 :root{color-scheme:dark;--line:#2c2c2a;--panel:#151514;--muted:#b3b1aa;--accent:#F77F00;--accent-soft:#ffb15c;--green:#009E60;--green-soft:#3fd49a}*{box-sizing:border-box}body{margin:0;background:#0b0b0b;color:#f6f5ef;font:15px system-ui,sans-serif}header,main{max-width:2200px;margin:auto;padding-inline:clamp(12px,2vw,34px)}header{padding-block:16px 8px}header p{margin:6px 0 10px}.brand{letter-spacing:.14em;color:var(--accent);font-size:12px;font-weight:800}.masthead{display:flex;align-items:center;gap:clamp(14px,2vw,26px)}.masthead img{width:clamp(70px,7vw,104px);height:auto;flex:none}.flagbar{height:4px;margin:12px 0 4px;border-radius:2px;background:linear-gradient(90deg,var(--accent) 0 33.3%,#f6f5ef 33.3% 66.6%,var(--green) 66.6%)}.meta{font-size:13px;color:var(--muted);margin:2px 0 0}.meta b{color:var(--accent-soft);font-weight:700}.recurring{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 4px;padding:10px 14px;border:1px solid #F77F0066;border-radius:10px;background:linear-gradient(135deg,#F77F0022,#151514 70%)}.recurring .lbl{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--accent)}.recurring .val{font-weight:700}.recurring .val.unset{color:var(--muted);font-weight:400;font-style:italic}.recurring button{margin-left:auto;padding:6px 10px;font-size:13px}.show-meta{display:flex;flex-direction:column;gap:3px}.show-meta .sub{font-size:13px;color:var(--muted)}.show-meta .sub b{color:var(--accent-soft)}.guests{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted)}.guests span.g{background:#009E6026;border:1px solid #009E6077;color:#c9f5e2;border-radius:999px;padding:2px 9px;font-weight:700}.rec-chip{font-size:12px;color:var(--accent-soft)}.rec-chip i{color:var(--muted)}h1{font-size:clamp(28px,3.6vw,46px);letter-spacing:-.04em;margin:3px 0 2px;font-weight:900;text-transform:uppercase}p{color:var(--muted)}button,input,select{font:inherit;color:inherit}button,select,input{border:1px solid var(--line);border-radius:8px;background:#232322;padding:10px 12px}button{cursor:pointer}button:hover{border-color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.primary{background:var(--accent);color:#1a0d00;border-color:var(--accent);font-weight:800}.toolbar,.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.toolbar{justify-content:space-between;background:var(--panel);padding:16px 20px;border-bottom:1px solid var(--line)}h2,h3{margin:0}section{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 24px}#shows>section{border-top:3px solid var(--accent)}#shows>section:nth-child(even){border-top-color:var(--green)}.library{display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,17vw,300px);gap:12px;margin-bottom:12px}
 .library section{margin:0;background:#0e0e0e}
 .library .toolbar{padding:8px 12px}
+.beat-order{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.beat-order button{border:0;border-radius:0;background:transparent;padding:6px 10px}.beat-order button+button{border-left:1px solid var(--line)}.beat-order button[aria-pressed=true]{background:#2b1a08;color:var(--accent)}
+#beat-order-status{padding:6px 12px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}#beat-order-status:empty{display:none}
 .catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));background:var(--line);gap:1px}.catalog .card b{overflow-wrap:normal;word-break:normal;line-height:1.15}
 .beat-card{display:flex;flex-wrap:wrap}
 .beat-card .audio-link{font-size:13px;color:var(--accent);margin-left:auto}
@@ -74,7 +76,8 @@ body.has-player{padding-bottom:84px}
 <div id="artist-catalog" class="catalog"></div>
 </section>
 <section aria-labelledby="beats-title">
-<div class="toolbar"><h2 id="beats-title">Instrus</h2><div class="actions"><button id="add-beat">+ Lien SoundCloud ou audio</button><button class="primary" id="upload-beat">Importer des audios</button></div></div>
+<div class="toolbar"><h2 id="beats-title">Instrus</h2><div class="actions"><div class="beat-order" role="group" aria-label="Ordre des instrus"><button type="button" id="order-shuffle" aria-pressed="true" title="Ordre aléatoire, différent pour chaque visiteur">🔀 Mélanger</button><button type="button" id="order-bpm" aria-pressed="false" title="Du plus lent au plus rapide">Par BPM</button></div><button id="add-beat">+ Lien SoundCloud ou audio</button><button class="primary" id="upload-beat">Importer des audios</button></div></div>
+<div id="beat-order-status" role="status"></div>
 <div id="beat-catalog" class="catalog beat-catalog"></div>
 <div class="sc-wrap" id="sc-wrap" hidden><iframe id="beat-soundcloud" title="Lecteur SoundCloud" allow="autoplay" loading="lazy"></iframe></div>
 </section>
@@ -537,7 +540,7 @@ function loadPeaks(url){
   let tempo=0;try{tempo=detectBpm(data)}catch{}
   peakCache.set(url,{peaks,duration:data.duration,bpm:tempo});
   try{localStorage.setItem('pri-peaks:'+url,JSON.stringify({p:Array.from(peaks,v=>v.toString(36)).join(''),d:data.duration,b:tempo}))}catch{}
- }).catch(()=>peakCache.set(url,null)).then(drawWaves);
+ }).catch(()=>peakCache.set(url,null)).then(()=>{drawWaves();if(beatOrder==='bpm'){clearTimeout(reorderTimer);reorderTimer=setTimeout(()=>{if(!dragged)render()},400)}});
 }
 const waveObserver='IntersectionObserver' in window?new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){waveObserver.unobserve(entry.target);loadPeaks(entry.target.dataset.url)}})):null;
 function waveCanvas(item){
@@ -647,6 +650,34 @@ function selectBeat(beat,autoplay=false){
  });
  syncPlayState();drawWaves();
 }
+let beatOrder='shuffle';
+const shuffleRank=new Map();
+function reshuffle(){shuffleRank.clear()}
+function beatTempo(item){
+ const named=+bpm(item.name);if(named)return named;
+ const data=peakCache.get(item.media);return data&&data.bpm?data.bpm:0;
+}
+function orderBeats(beats){
+ for(const item of beats)if(!shuffleRank.has(item.id))shuffleRank.set(item.id,Math.random());
+ const byShuffle=(a,b)=>shuffleRank.get(a.id)-shuffleRank.get(b.id);
+ if(beatOrder!=='bpm')return [...beats].sort(byShuffle);
+ return [...beats].sort((a,b)=>{const x=beatTempo(a),y=beatTempo(b);if(!x!==!y)return x?-1:1;return x-y||byShuffle(a,b)});
+}
+function setBeatOrder(mode){
+ if(mode==='shuffle'&&beatOrder==='shuffle')reshuffle();
+ beatOrder=mode;
+ $('order-shuffle').setAttribute('aria-pressed',String(mode==='shuffle'));
+ $('order-bpm').setAttribute('aria-pressed',String(mode==='bpm'));
+ $('order-shuffle').textContent=mode==='shuffle'?'🔀 Remélanger':'🔀 Mélanger';
+ if(mode==='bpm')state.items.filter(item=>item.type==='beat'&&!bpm(item.name)&&!soundCloudLink(item.media)).forEach(item=>loadPeaks(item.media));
+ render();
+ $('beat-catalog').scrollTop=0;
+}
+let reorderTimer;
+function beatOrderStatus(beats){
+ const pending=beatOrder==='bpm'?beats.filter(item=>!beatTempo(item)&&!soundCloudLink(item.media)&&peakCache.get(item.media)==='loading').length:0;
+ $('beat-order-status').textContent=pending?'Analyse du BPM en cours pour '+pending+' instru(s)… elles se rangent au fur et à mesure.':'';
+}
 function updateBeatPlaylist(beats){
  playlist=beats.filter(item=>/^https?:\/\//i.test(item.media));
  $('player').hidden=!playlist.length;
@@ -663,8 +694,9 @@ function stepBeat(direction){
 function render(){
  const artists=state.items.filter(item=>item.type==='artist');
  artists.sort((a,b)=>a.name.localeCompare(b.name,'fr',{ignorePunctuation:true}));
- const beats=state.items.filter(item=>item.type==='beat');
+ const beats=orderBeats(state.items.filter(item=>item.type==='beat'));
  updateBeatPlaylist(beats);
+ beatOrderStatus(beats);
  $('library').classList.toggle('has-beats',beats.length>=4);
  $('artist-catalog').replaceChildren(...artists.map(item=>card(item,true)));
  $('beat-catalog').replaceChildren(...(beats.length?beats.map(item=>card(item,true)):[make('p','Ajoute une instru, puis glisse-la dans une émission.','empty')]));
@@ -762,6 +794,8 @@ function renderShow(show,index){
 $('set-recurring').onclick=setRecurring;
 $('add-artist').onclick=()=>addItem('artist');$('add-beat').onclick=()=>addItem('beat');
 $('upload-beat').onclick=uploadBeat;
+$('order-shuffle').onclick=()=>setBeatOrder('shuffle');
+$('order-bpm').onclick=()=>setBeatOrder('bpm');
 $('beat-previous').onclick=()=>{const audio=player();if(audio.currentTime>3){audio.currentTime=0;drawWaves()}else stepBeat(-1)};
 $('beat-next').onclick=()=>stepBeat(1);
 $('beat-toggle').onclick=()=>togglePlay(playlist.find(item=>item.id===currentBeatId));
