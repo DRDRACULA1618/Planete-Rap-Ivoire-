@@ -21,7 +21,7 @@
 .beat-card .info b{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:break-word}
 .beat-meta{font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap;row-gap:2px}
 .beat-meta .audio-link{margin:0;font-size:12px}
-.bpm{font-size:11px;font-weight:700;color:var(--green-soft);border:1px solid #009E6077;border-radius:999px;padding:0 7px}
+.bpm{font-size:11px;font-weight:700;color:var(--green-soft);border:1px solid #009E6077;border-radius:999px;padding:0 7px}.bpm.detected{color:var(--accent-soft);border-color:#F77F0077}.bpm.pending:empty{display:none}
 canvas.wave{display:block;width:100%;height:44px;min-width:0;cursor:pointer}
 .beat-catalog .beat-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;min-height:0}
 .beat-catalog .beat-card canvas.wave{grid-column:1/-1;order:5;height:40px}
@@ -412,7 +412,7 @@ function card(item,inCatalog,index){
     const play=playButton(item,!inCatalog);
     el.replaceChild(play,photo);
     const meta=make('span','','beat-meta');
-    const tempo=bpm(item.name);if(tempo)meta.append(make('span',tempo+' BPM','bpm'));
+    const tempo=tempoBadge(item);if(tempo)meta.append(tempo);
     if(!soundCloudLink(item.media)){
      const length=make('span','','dur');length.dataset.url=item.media;meta.append(length);
      info.classList.add('info');info.append(meta);
@@ -460,13 +460,39 @@ function soundCloudLink(value){
 const icons={play:'<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>'};
 const peakCache=new Map();
 let peakQueue=Promise.resolve();
-const bpm=name=>(String(name).match(/(\d{2,3})\s*bpm/i)||[])[1]||'';
+const bpm=name=>{
+ const text=String(name??'');
+ const tagged=text.match(/(\d{2,3})\s*bpm/i);if(tagged)return tagged[1];
+ const loose=[...text.matchAll(/(?:^|[^\d+])(\d{2,3})(?!\d)/g)].map(m=>+m[1]).find(v=>v>=60&&v<=200);
+ return loose?String(loose):'';
+};
+function detectBpm(data){
+ const sr=data.sampleRate,ch=data.getChannelData(0),hop=Math.round(sr/100);
+ const span=Math.min(ch.length,60*sr),start=Math.floor((ch.length-span)/2),end=start+span;
+ const env=[];let prev=0;
+ for(let i=start;i+hop<=end;i+=hop){let e=0;for(let j=i;j<i+hop;j+=2)e+=ch[j]*ch[j];e=Math.sqrt(e);env.push(Math.max(0,e-prev));prev=e}
+ const n=env.length;if(n<400)return 0;
+ const mean=env.reduce((a,b)=>a+b,0)/n;for(let i=0;i<n;i++)env[i]-=mean;
+ const ac=lag=>{let sum=0;const k0=Math.floor(lag),f=lag-k0;for(let i=0;i+k0+1<n;i++)sum+=env[i]*(env[i+k0]*(1-f)+env[i+k0+1]*f);return sum/(n-k0)};
+ let best=-Infinity,found=0;
+ for(let b=60;b<=200;b+=0.25){const lag=6000/b;const score=(ac(lag)+0.5*ac(2*lag)+0.25*ac(4*lag))*Math.exp(-0.5*Math.pow(Math.log2(b/120)/1.1,2));if(score>best){best=score;found=b}}
+ if(found&&found<75)found*=2;
+ return Math.round(found);
+}
+function tempoBadge(item){
+ const named=bpm(item?.name);
+ if(named)return make('span',named+' BPM','bpm');
+ const data=peakCache.get(item?.media);
+ if(data&&data.bpm){const badge=make('span','≈ '+data.bpm+' BPM','bpm detected');badge.title='BPM détecté automatiquement (estimation)';return badge}
+ if(item&&!soundCloudLink(item.media)){const badge=make('span','','bpm pending');badge.dataset.url=item.media;return badge}
+ return null;
+}
 const clock=sec=>!isFinite(sec)||sec<0?'0:00':Math.floor(sec/60)+':'+String(Math.floor(sec%60)).padStart(2,'0');
 function loadPeaks(url){
  if(!url||peakCache.has(url))return;
  try{
   const saved=JSON.parse(localStorage.getItem('pri-peaks:'+url)||'null');
-  if(saved){peakCache.set(url,{peaks:Uint8Array.from(saved.p,c=>parseInt(c,36)),duration:saved.d});return}
+  if(saved&&saved.b!==undefined){peakCache.set(url,{peaks:Uint8Array.from(saved.p,c=>parseInt(c,36)),duration:saved.d,bpm:saved.b});return}
  }catch{}
  peakCache.set(url,'loading');
  peakQueue=peakQueue.then(async()=>{
@@ -477,8 +503,9 @@ function loadPeaks(url){
   const raw=new Float32Array(count);let top=0;
   for(let i=0;i<count;i++){let peak=0;for(let j=i*step;j<(i+1)*step&&j<channel.length;j+=stride){const v=Math.abs(channel[j]);if(v>peak)peak=v}raw[i]=peak;if(peak>top)top=peak}
   const peaks=Uint8Array.from(raw,v=>Math.max(1,Math.round(v/(top||1)*35)));
-  peakCache.set(url,{peaks,duration:data.duration});
-  try{localStorage.setItem('pri-peaks:'+url,JSON.stringify({p:Array.from(peaks,v=>v.toString(36)).join(''),d:data.duration}))}catch{}
+  let tempo=0;try{tempo=detectBpm(data)}catch{}
+  peakCache.set(url,{peaks,duration:data.duration,bpm:tempo});
+  try{localStorage.setItem('pri-peaks:'+url,JSON.stringify({p:Array.from(peaks,v=>v.toString(36)).join(''),d:data.duration,b:tempo}))}catch{}
  }).catch(()=>peakCache.set(url,null)).then(drawWaves);
 }
 const waveObserver='IntersectionObserver' in window?new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){waveObserver.unobserve(entry.target);loadPeaks(entry.target.dataset.url)}})):null;
@@ -542,6 +569,7 @@ function drawWave(canvas){
 }
 function drawWaves(){
  document.querySelectorAll('canvas.wave').forEach(drawWave);
+ document.querySelectorAll('.bpm.pending[data-url]').forEach(el=>{const data=peakCache.get(el.dataset.url);if(data&&data.bpm){el.textContent='≈ '+data.bpm+' BPM';el.className='bpm detected';el.title='BPM détecté automatiquement (estimation)'}});
  document.querySelectorAll('.dur[data-url]').forEach(el=>{const data=peakCache.get(el.dataset.url);el.textContent=data&&data.duration?clock(data.duration):''});
  const audio=player();
  $('player-time').textContent=clock(currentSrc()?audio.currentTime:0);
@@ -577,7 +605,7 @@ function selectBeat(beat,autoplay=false){
  currentBeatMedia=media;
  $('player-title').textContent=beat?.name??'';
  const meta=$('player-meta');meta.replaceChildren();
- const tempo=bpm(beat?.name);if(tempo)meta.append(make('span',tempo+' BPM','bpm'));
+ const tempo=tempoBadge(beat);if(tempo){tempo.id='player-bpm';meta.append(tempo)}
  if(soundCloud)meta.append(make('span','Lecture dans le lecteur SoundCloud'));
  $('player-wave').dataset.url=src||'';
  $('beat-toggle').disabled=!src;
