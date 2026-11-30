@@ -34,7 +34,12 @@ canvas.wave{display:block;width:100%;height:44px;min-width:0;cursor:pointer}
 .beat-card.playing{background:#1b1208}.beat-card.playing .info b{color:var(--accent)}
 .beat-card.is-starred{background-color:#211a12;box-shadow:inset 0 0 0 1px #ffc47740}
 .beat-card.is-starred.playing{background-color:#2a1c0d}
-.card .beat-genre{justify-self:start;margin:2px 0 0;padding:2px 6px;font-size:11px;color:var(--muted);max-width:100%;overflow-wrap:anywhere}
+.beat-genre-menu{min-width:0;margin:2px 0 0}
+.beat-genre{width:fit-content;max-width:100%;padding:3px 6px;border:1px solid var(--line);border-radius:6px;font-size:12px;color:var(--muted);overflow-wrap:anywhere;cursor:pointer}
+.beat-genre-options{display:grid;gap:4px;padding:6px;margin-top:4px;border:1px solid var(--line);border-radius:8px;background:#181817}
+.card .beat-genre-options button{margin:0;padding:4px 6px;text-align:left;font-size:12px;overflow-wrap:anywhere}
+.beat-genre-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px}
+.beat-genre-form input{min-width:0;padding:4px;font-size:12px}
 .beat-title{display:flex;align-items:center;gap:5px;min-width:0}
 .card .beat-star{font-size:19px;flex:none;margin:0;padding:2px 5px;line-height:1.2;min-width:26px;min-height:26px;background:transparent;border-color:transparent;color:var(--muted)}
 .card .beat-star:hover,.card .beat-star:focus-visible{border-color:var(--accent)}
@@ -370,7 +375,7 @@ function chooseShow(item,source){
 function makeDraggable(el,item,source){
  el.draggable=true;
  el.ondragstart=event=>{
-  if(event.target.closest('a, button')){event.preventDefault();return}
+  if(event.target.closest('a, button, .beat-genre-menu')){event.preventDefault();return}
   dragged={item,source};
   event.dataTransfer.effectAllowed=source===undefined?'copy':'move';
   event.dataTransfer.setData('text/plain',item.id??item.name);
@@ -412,43 +417,56 @@ const genreKey=genre=>genre.normalize('NFKC').trim().replace(/\s+/g,' ').toLocal
 function beatGenres(board){
  return [...defaultBeatGenres,...(board.beatGenres??[])];
 }
-function chooseBeatGenre(item){
- open('Genre · '+item.name,()=>{
-  const genres=beatGenres(state);
-  const choice=select('Genre musical',['Sans genre',...genres,'+ Ajouter un genre']);
-  const custom=input('Nouveau genre','text');
-  custom.maxLength=50;
-  const customIndex=genres.length+1;
-  const existing=genres.findIndex(genre=>item.genre&&genreKey(genre)===genreKey(item.genre));
-  choice.value=String(existing+1);
-  function updateCustom(){
-   const adding=Number(choice.value)===customIndex;
-   custom.parentElement.hidden=!adding;
-   custom.disabled=!adding;
-   custom.required=adding;
-  }
-  choice.onchange=updateCustom;
-  custom.oninput=()=>custom.setCustomValidity('');
-  updateCustom();
-  return()=>{
-   const index=Number(choice.value);
-   const newGenre=index===customIndex?custom.value.trim().replace(/\s+/g,' '):'';
-   if(index===customIndex&&!newGenre){
-    custom.setCustomValidity('Saisis un nom de genre.');
-    custom.reportValidity();
-    return false;
-   }
-   const label=newGenre||genres[index-1]||'';
-   return save('Genre enregistré.',board=>{
-    const beat=board.items.find(entry=>entry.type==='beat'&&entry.id===item.id);
-    if(!beat)return false;
-    const known=label&&beatGenres(board).find(genre=>genreKey(genre)===genreKey(label));
-    if(label&&!known)(board.beatGenres??=[]).push(label);
-    if(label)beat.genre=known||label;
-    else delete beat.genre;
-   });
-  };
+function saveBeatGenre(item,label){
+ return save('Genre enregistré.',board=>{
+  const beat=board.items.find(entry=>entry.type==='beat'&&entry.id===item.id);
+  if(!beat)return false;
+  const known=label&&beatGenres(board).find(genre=>genreKey(genre)===genreKey(label));
+  if(label&&!known)(board.beatGenres??=[]).push(label);
+  if(label)beat.genre=known||label;
+  else delete beat.genre;
  });
+}
+function beatGenreMenu(item){
+ const menu=make('details','','beat-genre-menu');
+ menu.setAttribute('name','beat-genres');
+ const summary=make('summary',item.genre||'+ Genre','beat-genre');
+ summary.setAttribute('aria-label','Genre musical de '+item.name+(item.genre?' · '+item.genre:''));
+ const options=make('div','','beat-genre-options');
+ const choose=async(label)=>{
+  menu.inert=true;
+  try{if(await saveBeatGenre(item,label))menu.open=false}
+  finally{menu.inert=false}
+ };
+ for(const genre of ['',...beatGenres(state)]){
+  const option=button(genre||'Sans genre',()=>choose(genre));
+  option.setAttribute('aria-pressed',String(genre===(item.genre||'')));
+  options.append(option);
+ }
+ const form=make('form','','beat-genre-form');
+ const custom=make('input');
+ custom.type='text';
+ custom.maxLength=50;
+ custom.required=true;
+ custom.placeholder='Nouveau genre';
+ custom.setAttribute('aria-label','Nouveau genre');
+ custom.oninput=()=>custom.setCustomValidity('');
+ const add=make('button','Ajouter');
+ add.type='submit';
+ form.onsubmit=event=>{
+  event.preventDefault();
+  const label=custom.value.trim().replace(/\s+/g,' ');
+  if(!label){
+   custom.setCustomValidity('Saisis un nom de genre.');
+   custom.reportValidity();
+   return;
+  }
+  choose(label);
+ };
+ form.append(custom,add);
+ options.append(form);
+ menu.append(summary,options);
+ return menu;
 }
 function beatStar(item){
  const starred=item.starred===true;
@@ -479,10 +497,7 @@ function card(item,inCatalog,index){
   el.classList.toggle('is-starred',item.starred===true);
   const title=make('div','','beat-title');
   title.append(name,beatStar(item));
-  const genre=button(item.genre||'+ Genre',()=>chooseBeatGenre(item));
-  genre.className='beat-genre';
-  genre.setAttribute('aria-label','Genre musical de '+item.name+(item.genre?' · '+item.genre:''));
-  info.append(title,genre);
+  info.append(title,beatGenreMenu(item));
   if(item.media){
    let url;
    try{url=new URL(item.media)}catch{}
