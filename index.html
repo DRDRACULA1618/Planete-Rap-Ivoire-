@@ -37,13 +37,13 @@ canvas.wave{display:block;width:100%;height:44px;min-width:0;cursor:pointer}
 .beat-genre-menu{min-width:0;margin:2px 0 0}
 .beat-genre{width:fit-content;max-width:100%;padding:3px 6px;border:1px solid var(--line);border-radius:6px;font-size:12px;color:var(--muted);overflow-wrap:anywhere;cursor:pointer}
 .beat-genre-options{display:grid;gap:4px;padding:6px;margin-top:4px;border:1px solid var(--line);border-radius:8px;background:#181817}
-.card .beat-genre-options button{margin:0;padding:4px 6px;text-align:left;font-size:12px;overflow-wrap:anywhere}
+:is(.card,.player) .beat-genre-options button{margin:0;padding:4px 6px;text-align:left;font-size:12px;overflow-wrap:anywhere}
 .beat-genre-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px}
 .beat-genre-form input{min-width:0;padding:4px;font-size:12px}
 .beat-title{display:flex;align-items:center;gap:5px;min-width:0}
-.card .beat-star{font-size:19px;flex:none;margin:0;padding:2px 5px;line-height:1.2;min-width:26px;min-height:26px;background:transparent;border-color:transparent;color:var(--muted)}
-.card .beat-star:hover,.card .beat-star:focus-visible{border-color:var(--accent)}
-.card .beat-star[aria-pressed=true]{background:transparent;color:#ffc477}
+:is(.card,.player) .beat-star{font-size:19px;flex:none;margin:0;padding:2px 5px;line-height:1.2;min-width:26px;min-height:26px;background:transparent;border-color:transparent;color:var(--muted)}
+:is(.card,.player) .beat-star:hover,:is(.card,.player) .beat-star:focus-visible{border-color:var(--accent)}
+:is(.card,.player) .beat-star[aria-pressed=true]{background:transparent;color:#ffc477}
 .column canvas.wave{display:none}
 .player{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:auto minmax(120px,240px) auto minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:10px clamp(12px,2vw,34px);background:#121211ee;backdrop-filter:blur(10px);border-top:2px solid var(--accent)}
 .player[hidden]{display:none}
@@ -52,6 +52,9 @@ canvas.wave{display:block;width:100%;height:44px;min-width:0;cursor:pointer}
 .player-controls .skip svg{width:18px;height:18px;fill:currentColor}.player-controls .skip:disabled{opacity:.35;cursor:default}
 .player .play{width:46px;height:46px}.player .play svg{width:19px;height:19px}
 .player-info{min-width:0;display:grid;gap:2px}.player-info b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#player-beat-actions{display:flex;align-items:center;gap:6px;min-width:0}
+#player-beat-actions .beat-genre-menu{position:relative}
+#player-beat-actions .beat-genre-options{position:absolute;bottom:calc(100% + 6px);left:0;width:min(210px,50vw);max-height:min(320px,55vh);overflow:auto;margin:0;box-shadow:0 4px 20px #0009}
 .player-time{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 #player-wave{height:48px}
 #player-volume{width:90px;accent-color:var(--accent)}
@@ -100,7 +103,7 @@ body.has-player{padding-bottom:84px}
   <button class="play" id="beat-toggle" type="button" aria-label="Lecture"></button>
   <button class="skip" id="beat-next" type="button" aria-label="Instru suivante"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
  </div>
- <div class="player-info"><b id="player-title"></b><span class="beat-meta" id="player-meta"></span></div>
+ <div class="player-info"><b id="player-title"></b><span class="beat-meta" id="player-meta"></span><div id="player-beat-actions"></div></div>
  <span class="player-time" id="player-time">0:00</span>
  <canvas class="wave" id="player-wave" aria-label="Position de lecture"></canvas>
  <span class="player-time" id="player-duration">0:00</span>
@@ -496,6 +499,7 @@ function card(item,inCatalog,index){
   el.classList.add('beat-card');
   el.classList.toggle('is-starred',item.starred===true);
   const title=make('div','','beat-title');
+  setBeatTitle(name,item);
   title.append(name,beatStar(item));
   info.append(title,beatGenreMenu(item));
   if(item.media){
@@ -579,10 +583,31 @@ const peakCache=new Map();
 let peakQueue=Promise.resolve();
 const bpm=name=>{
  const text=String(name??'');
- const tagged=text.match(/(\d{2,3})\s*bpm/i);if(tagged)return tagged[1];
+ const tagged=text.match(/\b(\d{2,3})(?:[.,]\d+)?\s*bpm\b|\bbpm\s*[:= -]?\s*(\d{2,3})\b/i);if(tagged)return tagged[1]||tagged[2];
  const loose=[...text.matchAll(/(?:^|[^\d+])(\d{2,3})(?!\d)/g)].map(m=>+m[1]).find(v=>v>=60&&v<=200);
  return loose?String(loose):'';
 };
+function beatDisplayName(item){
+ const base=item.name;
+ const detected=peakCache.get(item.media)?.bpm;
+ const tempo=!bpm(base)&&Number.isFinite(detected)&&detected>0?' ('+Math.round(detected)+' BPM)':'';
+ const genre=item.genre?.replace(/[^\p{L}\p{N}_]/gu,'');
+ return base+tempo+(genre?' #'+genre:'');
+}
+function setBeatTitle(element,item){
+ const title=item?beatDisplayName(item):'';
+ element.textContent=title;
+ element.title=title;
+ if(item?.media&&!bpm(item.name)&&!peakCache.get(item.media)?.bpm&&!soundCloudLink(item.media)){
+  element.dataset.pendingBeatTitle=item.id;
+ }else delete element.dataset.pendingBeatTitle;
+}
+function refreshBeatTitles(){
+ for(const element of document.querySelectorAll('[data-pending-beat-title]')){
+  const item=state.items.find(beat=>beat.id===element.dataset.pendingBeatTitle);
+  if(peakCache.get(item?.media)?.bpm)setBeatTitle(element,item);
+ }
+}
 function detectBpm(data){
  const sr=data.sampleRate,ch=data.getChannelData(0),hop=Math.round(sr/100);
  const span=Math.min(ch.length,60*sr),start=Math.floor((ch.length-span)/2),end=start+span;
@@ -609,7 +634,7 @@ function loadPeaks(url){
  if(!url||peakCache.has(url))return;
  try{
   const saved=JSON.parse(localStorage.getItem('pri-peaks:'+url)||'null');
-  if(saved&&saved.b!==undefined){peakCache.set(url,{peaks:Uint8Array.from(saved.p,c=>parseInt(c,36)),duration:saved.d,bpm:saved.b});return}
+  if(saved&&saved.b!==undefined){peakCache.set(url,{peaks:Uint8Array.from(saved.p,c=>parseInt(c,36)),duration:saved.d,bpm:saved.b});refreshBeatTitles();return}
  }catch{}
  peakCache.set(url,'loading');
  peakQueue=peakQueue.then(async()=>{
@@ -623,7 +648,7 @@ function loadPeaks(url){
   let tempo=0;try{tempo=detectBpm(data)}catch{}
   peakCache.set(url,{peaks,duration:data.duration,bpm:tempo});
   try{localStorage.setItem('pri-peaks:'+url,JSON.stringify({p:Array.from(peaks,v=>v.toString(36)).join(''),d:data.duration,b:tempo}))}catch{}
- }).catch(()=>peakCache.set(url,null)).then(()=>{drawWaves();if(beatOrder==='bpm'){clearTimeout(reorderTimer);reorderTimer=setTimeout(()=>{if(!dragged)render()},400)}});
+ }).catch(()=>peakCache.set(url,null)).then(()=>{refreshBeatTitles();drawWaves();if(beatOrder==='bpm'){clearTimeout(reorderTimer);reorderTimer=setTimeout(()=>{if(!dragged)render()},400)}});
 }
 const waveObserver='IntersectionObserver' in window?new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){waveObserver.unobserve(entry.target);loadPeaks(entry.target.dataset.url)}})):null;
 function waveCanvas(item){
@@ -700,6 +725,15 @@ function refreshWaves(){
  });
  syncPlayState();drawWaves();
 }
+let playerActionsKey;
+function updatePlayerBeat(beat){
+ setBeatTitle($('player-title'),beat);
+ const actions=$('player-beat-actions');
+ const key=beat?JSON.stringify([beat.id,beat.name,beat.starred,beat.genre,beatGenres(state)]):'';
+ if(key===playerActionsKey)return;
+ playerActionsKey=key;
+ actions.replaceChildren(...(beat?[beatStar(beat),beatGenreMenu(beat)]:[]));
+}
 function selectBeat(beat,autoplay=false){
  const audio=player();
  const widget=$('beat-soundcloud');
@@ -720,7 +754,7 @@ function selectBeat(beat,autoplay=false){
  }else{$('sc-wrap').hidden=true;if(widget.hasAttribute('src'))widget.removeAttribute('src')}
  currentBeatId=beat?.id;
  currentBeatMedia=media;
- $('player-title').textContent=beat?.name??'';
+ updatePlayerBeat(beat);
  const meta=$('player-meta');meta.replaceChildren();
  const tempo=tempoBadge(beat);if(tempo){tempo.id='player-bpm';meta.append(tempo)}
  if(soundCloud)meta.append(make('span','Lecture dans le lecteur SoundCloud'));
@@ -768,6 +802,7 @@ function updateBeatPlaylist(beats){
  $('beat-previous').disabled=$('beat-next').disabled=playlist.length<2;
  const beat=playlist.find(item=>item.id===currentBeatId)??playlist[0];
  if(beat?.id!==currentBeatId||beat?.media!==currentBeatMedia)selectBeat(beat);
+ else updatePlayerBeat(beat);
 }
 function stepBeat(direction){
  if(playlist.length<2)return;
@@ -911,7 +946,7 @@ $('player-volume').oninput=event=>player().volume=+event.target.value;
  audio.onended=()=>{if(playlist.findIndex(item=>item.id===currentBeatId)<playlist.length-1)stepBeat(1);else syncPlayState()};
  addEventListener('resize',()=>requestAnimationFrame(drawWaves));
  addEventListener('keydown',event=>{
-  if(event.code!=='Space'||event.repeat||$('player').hidden||event.target.closest('input,select,textarea,button,dialog,[contenteditable]'))return;
+  if(event.code!=='Space'||event.repeat||$('player').hidden||event.target.closest('input,select,textarea,button,summary,dialog,[contenteditable]'))return;
   const beat=playlist.find(item=>item.id===currentBeatId);if(!beat||soundCloudLink(beat.media))return;
   event.preventDefault();togglePlay(beat);
  });
