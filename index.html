@@ -48,9 +48,9 @@ canvas.wave{display:block;width:100%;height:44px;min-width:0;cursor:pointer}
 .player{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:auto minmax(120px,240px) auto minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:10px clamp(12px,2vw,34px);background:#121211ee;backdrop-filter:blur(10px);border-top:2px solid var(--accent)}
 .player[hidden]{display:none}
 .player-controls{display:flex;align-items:center;gap:6px}
-.player-controls .skip{background:none;border:0;color:#f6f5ef;padding:6px;cursor:pointer;display:grid;place-items:center}
-.player-controls .skip svg{width:18px;height:18px;fill:currentColor}.player-controls .skip:disabled{opacity:.35;cursor:default}
-.player .play{width:46px;height:46px}.player .play svg{width:19px;height:19px}
+.player-controls .skip{background:none;border:0;color:#f6f5ef;min-width:36px;min-height:36px;padding:7px;cursor:pointer;display:grid;place-items:center}
+.player-controls .skip svg{width:21px;height:21px;fill:currentColor}.player-controls .skip:disabled{opacity:.35;cursor:default}
+.player .play{width:43.7px;height:43.7px}.player .play svg{width:19px;height:19px}
 .player-info{min-width:0;display:grid;gap:2px}.player-info b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #player-beat-actions{display:flex;align-items:center;gap:6px;min-width:0}
 #player-beat-actions .beat-genre-menu{position:relative}
@@ -682,12 +682,41 @@ function togglePlay(item){
  if(audio.paused)audio.play().catch(()=>$('beat-play-status').textContent='Lecture impossible. Vérifie le lien audio ou passe à l’instru suivante.');
  else audio.pause();
 }
+const mediaSession=navigator.mediaSession;
+let mediaSessionCanSkip;
+let mediaSessionTitle;
+function setMediaAction(action,handler){
+ try{mediaSession.setActionHandler(action,handler)}catch{}
+}
+function stepMediaSession(direction){
+ stepBeat(direction,playlist.filter(item=>!soundCloudLink(item.media)));
+}
+function syncMediaSession(audio){
+ if(!mediaSession)return;
+ const direct=!!currentSrc();
+ const canSkip=direct&&playlist.filter(item=>!soundCloudLink(item.media)).length>1;
+ if(canSkip!==mediaSessionCanSkip){
+  mediaSessionCanSkip=canSkip;
+  setMediaAction('previoustrack',canSkip?()=>stepMediaSession(-1):null);
+  setMediaAction('nexttrack',canSkip?()=>stepMediaSession(1):null);
+ }
+ if('playbackState' in mediaSession){
+  mediaSession.playbackState=direct?(audio.paused||audio.ended?'paused':'playing'):'none';
+ }
+ const beat=direct?playlist.find(item=>item.id===currentBeatId):null;
+ const title=beat?beatDisplayName(beat):'';
+ if(title!==mediaSessionTitle&&typeof MediaMetadata==='function'){
+  mediaSessionTitle=title;
+  mediaSession.metadata=title?new MediaMetadata({title,artist:'Planète Rap Ivoire'}):null;
+ }
+}
 function syncPlayState(){
  const audio=player();
  document.querySelectorAll('.play[data-id]').forEach(btn=>{
   const on=btn.dataset.id===currentBeatId&&!audio.paused;
   btn.innerHTML=on?icons.pause:icons.play;btn.setAttribute('aria-label',on?'Pause':'Écouter');
  });
+ syncMediaSession(audio);
  const on=!audio.paused&&!!currentSrc();
  $('beat-toggle').innerHTML=on?icons.pause:icons.play;$('beat-toggle').setAttribute('aria-label',on?'Pause':'Lecture');
  document.querySelectorAll('.beat-card[data-beat]').forEach(card=>card.classList.toggle('playing',card.dataset.beat===currentBeatId));
@@ -804,10 +833,10 @@ function updateBeatPlaylist(beats){
  if(beat?.id!==currentBeatId||beat?.media!==currentBeatMedia)selectBeat(beat);
  else updatePlayerBeat(beat);
 }
-function stepBeat(direction){
- if(playlist.length<2)return;
- const index=playlist.findIndex(item=>item.id===currentBeatId);
- selectBeat(playlist[(index+direction+playlist.length)%playlist.length],true);
+function stepBeat(direction,tracks=playlist){
+ if(tracks.length<2)return;
+ const index=tracks.findIndex(item=>item.id===currentBeatId);
+ if(index>=0)selectBeat(tracks[(index+direction+tracks.length)%tracks.length],true);
 }
 function render(){
  const artists=state.items.filter(item=>item.type==='artist');
@@ -937,6 +966,10 @@ $('player-wave').onclick=event=>{const beat=playlist.find(item=>item.id===curren
 $('player-volume').oninput=event=>player().volume=+event.target.value;
 {
  const audio=$('beat-audio');let frame=0;
+ if(mediaSession){
+  setMediaAction('play',()=>{if(currentSrc())audio.play().catch(()=>syncPlayState())});
+  setMediaAction('pause',()=>{if(currentSrc())audio.pause()});
+ }
  const tick=()=>{drawWaves();frame=audio.paused?0:requestAnimationFrame(tick)};
  audio.addEventListener('play',()=>{syncPlayState();if(!frame)frame=requestAnimationFrame(tick)});
  audio.addEventListener('pause',()=>{syncPlayState();drawWaves()});
