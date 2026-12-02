@@ -235,7 +235,7 @@ async function refreshShared(){
    if(row.revision>revision){
     const current=await readShared();
     if(!dragged){
-     if(current.data?.dibyProgramVersion!==1){
+     if(current.data?.dibyProgramVersion!==1||current.data?.dibyArtistLineupVersion!==1){
       await save('Programme DIBY Production chargé.',applyDibyProgram,true);
      }else displayShared(current);
     }
@@ -922,26 +922,31 @@ const dibyProgram = [
  ]}
 ];
 function applyDibyProgram(board){
- if(board.dibyProgramVersion===1)return false;
+ const loadTracks=board.dibyProgramVersion!==1;
+ const loadArtists=board.dibyArtistLineupVersion!==1;
+ if(!loadArtists&&!loadTracks)return false;
  const artists=board.items.filter(item=>item.type==='artist');
  const artistId=name=>{
   const match=artists.find(item=>artistKey(item.name)===artistKey(name));
   if(!match)throw new Error('Artiste introuvable : '+name);
   return match.id;
  };
- board.preDibyProgram=board.shows.map(show=>({
+ if(loadTracks)board.preDibyProgram=board.shows.map(show=>({
   artist:show.artist,primaryArtist:show.primaryArtist,track:show.track
  }));
  dibyProgram.forEach(({primary,guests,tracks},index)=>{
   const show=board.shows[index];
-  show.primaryArtist=primary?artistId(primary):null;
-  show.artist=(primary?[primary,...guests]:guests).map(artistId);
-  show.track=tracks.map(([duration,title,credits],position)=>({
+  if(loadArtists){
+   show.primaryArtist=primary?artistId(primary):null;
+   show.artist=(primary?[primary,...guests]:guests).map(artistId);
+  }
+  if(loadTracks)show.track=tracks.map(([duration,title,credits],position)=>({
    id:'diby-'+(index+1)+'-'+(position+1),
    name:title+' · '+credits,duration
   }));
  });
  board.dibyProgramVersion=1;
+ board.dibyArtistLineupVersion=1;
  return true;
 }
 const showInfo = [
