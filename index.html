@@ -86,7 +86,19 @@ body.has-player{padding-bottom:84px}
 .track-warning{margin:0 0 8px;padding:8px 10px;border-radius:9px;background:#3a0d0d;border:1px solid #e5484d;color:#ffd0d0;font-size:13px;font-weight:700}.show-warning{display:inline-block;margin:6px 0 0}
 .opening-track{border-left:3px solid var(--accent);padding-left:8px!important;margin-bottom:4px}.opening-label{display:block;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
 .card.over-limit{background:#1e0c0c;box-shadow:inset 3px 0 0 #e5484d}
-.card.no-freestyle{opacity:.55}.no-free-label{font-size:12px;color:var(--muted)}.card .ghost-small{margin-left:0;background:transparent;border:1px solid #444;color:var(--muted);font-size:12px;padding:5px 8px}
+.card.no-freestyle{opacity:.55}.column .card.free-auto{flex-wrap:wrap;gap:6px 8px}.column .card.free-auto>b{flex:1 0 100%}.column .card.free-auto button{margin-left:0}.no-free-label{font-size:12px;color:var(--muted)}.card .ghost-small{margin-left:0;background:transparent;border:1px solid #444;color:var(--muted);font-size:12px;padding:5px 8px}
+.day-filter{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;margin:4px 0 14px}
+.day-chip{display:inline-flex;align-items:center;gap:4px;cursor:pointer;list-style:none;border:1px solid #3a3a37;background:#151514;color:#f6f5ef;border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;min-height:0}
+.day-chip::-webkit-details-marker{display:none}.day-chip .chip-sub{color:var(--muted);font-weight:400}
+summary.day-chip::after{content:'▾';margin-left:6px;color:var(--accent);transition:transform .15s}.day-drop[open] summary.day-chip::after{transform:rotate(180deg)}
+.day-chip.active{background:#2b1a08;border-color:var(--accent);color:var(--accent-soft)}
+.day-drop{flex:0 1 auto;max-width:100%}.day-drop[open]{flex:1 1 100%}
+.day-panel{margin-top:8px;background:var(--panel);border:1px solid var(--accent);border-radius:14px;padding:12px 14px}
+.day-intro,.day-guests{margin:0 0 10px;color:var(--muted);font-size:13px}.day-guests{margin:10px 0 0}
+.day-people{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
+.day-person{display:flex;align-items:center;gap:10px;background:#0e0e0e;border:1px solid var(--line);border-radius:10px;padding:6px 8px}.day-person.multi{border-color:#F77F0088}
+.day-person b{display:block;font-size:14px}.day-slots{font-size:12px;color:var(--muted)}
+.day-photo{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;background:#2b1a08;color:var(--accent);font-weight:800}
 .master-links{display:inline-flex;gap:8px;align-items:center}#player-source{width:auto;max-width:170px;min-height:36px;padding:4px 8px;font-size:13px;font-weight:700;background:#1b1208;color:var(--accent-soft);border:1px solid var(--accent);border-radius:9px}
 @media(max-width:760px){#player-source{grid-column:1/-1;max-width:none}}.depot-link #zip-all{margin-left:4px}
 .depot-link{margin:8px 0 0;font-size:14px;color:var(--muted)}.depot-link a{color:var(--accent-soft);font-weight:700}.depot-link button{margin-left:6px;padding:3px 10px;min-height:0;font-size:13px}
@@ -137,6 +149,7 @@ body.has-player{padding-bottom:84px}
  <div id="beat-play-status" role="status"></div>
 </div>
 <p id="notice" role="status"></p>
+<div id="day-filter" class="day-filter" role="group" aria-label="Filtrer par jour de tournage"></div>
 <div id="shows"></div>
 </main>
 <dialog id="dialog"><form id="form"><h2 id="form-title"></h2><div id="fields"></div><div class="actions"><button class="primary" type="submit">Valider</button><button type="button" id="cancel">Annuler</button></div></form></dialog>
@@ -999,6 +1012,66 @@ function stepBeat(direction,tracks=playlist){
  const index=tracks.findIndex(item=>item.id===currentBeatId);
  if(index>=0)selectBeat(tracks[(index+direction+tracks.length)%tracks.length],true);
 }
+const shootDays=[{key:'lundi',label:'lundi 21 déc.',shows:[0,1,2]},{key:'mardi',label:'mardi 22 déc.',shows:[3,4]}];
+let dayFilter='all',openDay=null;
+try{dayFilter=localStorage.getItem('pri-day-filter')||'all'}catch{}
+function setDayFilter(key){
+ dayFilter=key;
+ if(key==='all')openDay=null;
+ try{localStorage.setItem('pri-day-filter',key)}catch{}
+ render();
+}
+function convocations(day){
+ const map=new Map();
+ for(const index of day.shows){
+  const show=state.shows[index];if(!show)continue;
+  const primary=primaryArtist(show);
+  for(const id of show.artist){
+   const artist=state.items.find(item=>item.id===id&&item.type==='artist');if(!artist)continue;
+   if(!map.has(id))map.set(id,{artist,slots:[]});
+   const free=artistFreestyle(show,artist);
+   map.get(id).slots.push({show:index,principal:id===primary,free:free?(free.mode||'freestyle'):(show.noFreestyle||[]).includes(id)?'non':''});
+  }
+ }
+ return [...map.values()].sort((a,b)=>a.slots[0].show-b.slots[0].show||a.artist.name.localeCompare(b.artist.name,'fr'));
+}
+function renderDayFilter(){
+ const box=$('day-filter');
+ const all=make('button','Tous les jours','day-chip'+(dayFilter==='all'?' active':''));
+ all.type='button';all.setAttribute('aria-pressed',String(dayFilter==='all'));all.onclick=()=>setDayFilter('all');
+ const parts=[all];
+ for(const day of shootDays){
+  const list=convocations(day);
+  const details=make('details','','day-drop'+(dayFilter===day.key?' active':''));
+  details.open=openDay===day.key;
+  const summary=make('summary','','day-chip'+(dayFilter===day.key?' active':''));
+  summary.append(make('b','📅 Tournage '+day.label),make('span',' · émissions '+day.shows.map(i=>i+1).join(', ')+' · '+list.length+' artistes','chip-sub'));
+  details.append(summary);
+  const panel=make('div','','day-panel');
+  const multi=list.filter(entry=>entry.slots.length>1).length;
+  panel.append(make('p','Convocations du '+day.label+' : '+list.length+' artistes'+(multi?', dont '+multi+' sur plusieurs créneaux (prévoir une tenue par émission)':'')+'.','day-intro'));
+  const people=make('div','','day-people');
+  for(const {artist,slots} of list){
+   const row=make('div','','day-person'+(slots.length>1?' multi':''));
+   const photo=make(artist.media?'img':'span',artist.media?null:artist.name.slice(0,1),'day-photo');
+   if(artist.media){photo.src=artist.media;photo.alt=''}
+   const info=make('div');
+   info.append(make('b',artist.name));
+   info.append(make('span',slots.map(slot=>'créneau '+(day.shows.indexOf(slot.show)+1)+' (É'+(slot.show+1)+')'+(slot.principal?' ★':'')+(slot.free==='non'?' · sans freestyle':slot.free?' · freestyle '+slot.free.toLowerCase():'')).join(' + '),'day-slots'));
+   row.append(photo,info);people.append(row);
+  }
+  panel.append(people);
+  const guests=day.shows.flatMap(index=>(showInfo[index]?.guests||[]).map(name=>name+' (É'+(index+1)+')'));
+  if(guests.length)panel.append(make('p','Prises de parole : '+guests.join(' · '),'day-guests'));
+  details.append(panel);
+  details.addEventListener('toggle',()=>{
+   if(details.open){if(openDay===day.key&&dayFilter!==day.key)return;openDay=day.key;if(dayFilter!==day.key)setDayFilter(day.key)}
+   else if(openDay===day.key)openDay=null;
+  });
+  parts.push(details);
+ }
+ box.replaceChildren(...parts);
+}
 function render(){
  const artists=state.items.filter(item=>item.type==='artist');
  artists.sort((a,b)=>a.name.localeCompare(b.name,'fr',{ignorePunctuation:true}));
@@ -1006,11 +1079,16 @@ function render(){
  updateBeatPlaylist(beats);
  beatOrderStatus(beats);
  $('library').classList.toggle('has-beats',beats.length>=4);
- $('artist-catalog').replaceChildren(...artists.map(item=>card(item,true)));
- $('artist-count').textContent='('+artists.length+')';
+ const activeDay=shootDays.find(day=>day.key===dayFilter);
+ const convoked=activeDay?new Set(convocations(activeDay).map(entry=>entry.artist.id)):null;
+ const shown=convoked?artists.filter(item=>convoked.has(item.id)):artists;
+ $('artist-catalog').replaceChildren(...shown.map(item=>card(item,true)));
+ $('artist-count').textContent=convoked?'('+shown.length+' convoqués · '+activeDay.label+')':'('+artists.length+')';
  $('beat-count').textContent='('+beats.length+')';
  $('beat-catalog').replaceChildren(...(beats.length?beats.map(item=>card(item,true)):[make('p','Ajoute une instru, puis glisse-la dans une émission.','empty')]));
  $('shows').replaceChildren(...state.shows.map(renderShow));
+ [...$('shows').children].forEach((section,index)=>section.hidden=!!activeDay&&!activeDay.shows.includes(index));
+ renderDayFilter();
  renderRecurring();
  refreshWaves();
 }
@@ -1218,7 +1296,7 @@ function renderShow(show,index){
     target.noFreestyle=[...list];
    });
    for(const artist of automatic){
-    const row=make('div','','card'+(skipped.has(artist.id)?' no-freestyle':''));
+    const row=make('div','','card free-auto'+(skipped.has(artist.id)?' no-freestyle':''));
     if(skipped.has(artist.id)){
      const info=make('div');info.append(make('b',artist.name),make('div','Pas de freestyle','no-free-label'));
      row.append(info,button('Annuler',()=>setNoFreestyle(artist,false)));
