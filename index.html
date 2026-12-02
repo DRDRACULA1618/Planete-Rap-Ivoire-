@@ -76,6 +76,7 @@ body.has-player{padding-bottom:84px}
 .principal-label{display:block;color:var(--diamond);font-size:12px;font-weight:700}
 .principal-slot p{margin:6px 0 0;color:#e9c9a6;font-size:13px}
 .principal-slot.over{outline-color:var(--diamond);background:#3a2410}
+.track-duration{font-size:12px;color:var(--muted);margin-top:3px}
 .column-icon{width:17px;height:17px;flex:none;color:var(--green-soft)}
 @media(max-width:1050px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.library{grid-template-columns:1fr}}
@@ -199,12 +200,13 @@ function displayShared(row){
  $('import-local').hidden=row.data!==null||!hasLocalChanges;
  render();
 }
-function save(message,change){
+function save(message,change,skipIfUnchanged=false){
  const pending=queue.then(async()=>{
   for(let attempt=0;attempt<5;attempt++){
    const row=await readShared();
    const next=addRoster(row.data??fresh());
    if(change(next,row)===false){
+    if(skipIfUnchanged){displayShared(row);return}
     displayShared(row);
     throw new Error('Modification devenue indisponible');
    }
@@ -230,7 +232,11 @@ async function refreshShared(){
    const row=await readShared('select=revision');
    if(row.revision>revision){
     const current=await readShared();
-    if(!dragged)displayShared(current);
+    if(!dragged){
+     if(current.data?.dibyProgramVersion!==1){
+      await save('Programme DIBY Production chargé.',applyDibyProgram,true);
+     }else displayShared(current);
+    }
    }
    $('sync-status').textContent='Régie partagée';
   }
@@ -858,6 +864,83 @@ const columnIcons = {
  beat: '<ellipse cx="12" cy="10" rx="8" ry="3"/><path d="M4 10v7c0 4 16 4 16 0v-7M8 13v6m8-6v6M7 3l7 5m4-5-3 4"/>',
  free: '<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-3 0h6"/>'
 };
+const dibyProgram = [
+ {theme:"La nouvelle génération",primary:null,guests:["THB","Hoodbaby","Rbib","Big Chekete","KRM","Lamine Lossa","Goh Dedi"],tracks:[
+  ["02:13","BALADER","THB"],
+  ["01:33","INTRO","Hoodbaby"],
+  ["02:28","TEQUILLA","Rbib"],
+  ["02:49","SALAIRE","THB x KRM"],
+  ["03:14","AMADANE","Lamine Lossa"],
+  ["02:17","FREESTYLE COCODY TRAP, VOL. 3","Big Chekete"],
+  ["02:56","TUCIBI","Hoodbaby x OG Mahilet"],
+  ["02:26","COCODY","KRM"]
+ ]},
+ {theme:"Ameka Zrai",primary:"Ameka Zrai",guests:["L’Oiseau Rare","Sindika","TRK","OG Mahilet","Hoodbaby"],tracks:[
+  ["02:42","ADRIANO","Ameka Zrai"],
+  ["03:07","SANTÉ","Ameka Zrai x L’Oiseau Rare"],
+  ["À confirmer","1 SON","L’Oiseau Rare"],
+  ["02:36","C’EST CLAIR","Ameka Zrai"],
+  ["03:22","BIEN","Ameka Zrai x Sindika"],
+  ["03:04","JET SET","Ameka Zrai x Hoodbaby x OG Mahilet"],
+  ["02:07","LIRE L’HEURE","OG Mahilet"],
+  ["02:52","PRAY FOR ME (Radio)","OG Mahilet"],
+  ["02:32","GROS DJAI","Ameka Zrai x TRK"]
+ ]},
+ {theme:"Dre A / Les Girls",primary:"Dre A",guests:["LA M1M1","Bad Jess","Arii","Ameka Zrai","Hoodbaby","Le Juiice"],tracks:[
+  ["01:45","FREESTYLE","Dre A"],
+  ["À confirmer","EXCLU","Dre A"],
+  ["À confirmer","EXCLU","Dre A x Ameka Zrai"],
+  ["02:25","HENNESSY","Arii x Bad Jess x Zeinab"],
+  ["03:24","PAVANNER","Arii x Ameka Zrai"],
+  ["À confirmer","EXCLU","Ameka Zrai x Bad Jess x Zeinab"],
+  ["03:22","A.B.F","Hoodbaby x Ameka Zrai"],
+  ["À confirmer","LE JUICE","Le Juiice"]
+ ]},
+ {theme:"TRK",primary:"TRK",guests:["OG Mahilet","Ameka Zrai","Toumalewe","L’Oiseau Rare"],tracks:[
+  ["02:52","NUMERO UNO","TRK"],
+  ["02:24","KATIKA","TRK x L’Oiseau Rare"],
+  ["À confirmer","L’OISEAU RARE (+ 1 son)","L’Oiseau Rare"],
+  ["À confirmer","PÉPITE (exclusivité)","TRK"],
+  ["02:32","PHÉNOMÈNE","TRK x OG Mahilet"],
+  ["À confirmer","FANETO","OG Mahilet"],
+  ["02:25","MARCORY COCODY TRAP","Toumalewe x OG Mahilet"],
+  ["02:30","DEUTCH QUALITAT (version radio)","TRK"],
+  ["02:26","TCHE (Radio)","TRK x Sindika"],
+  ["02:43","CONTROLLA (Radio)","TRK"]
+ ]},
+ {theme:"Sindika",primary:"Sindika",guests:["TRK","Hoodbaby","Ameka Zrai"],tracks:[
+  ["02:01","OMERTA","Sindika"],
+  ["02:12","PICOLO (exclusivité)","Sindika"],
+  ["02:53","NOUCHI IN PARIS","Sindika x Ameka Zrai x TRK"],
+  ["03:32","CONFRÉRIE","Sindika"],
+  ["02:55","TONNERRE","Sindika x Hoodbaby"],
+  ["02:06","ESCLAVAGE","Hoodbaby x TRK"],
+  ["02:25","TCHE","Sindika x TRK"]
+ ]}
+];
+function applyDibyProgram(board){
+ if(board.dibyProgramVersion===1)return false;
+ const artists=board.items.filter(item=>item.type==='artist');
+ const artistId=name=>{
+  const match=artists.find(item=>artistKey(item.name)===artistKey(name));
+  if(!match)throw new Error('Artiste introuvable : '+name);
+  return match.id;
+ };
+ board.preDibyProgram=board.shows.map(show=>({
+  artist:show.artist,primaryArtist:show.primaryArtist,track:show.track
+ }));
+ dibyProgram.forEach(({primary,guests,tracks},index)=>{
+  const show=board.shows[index];
+  show.primaryArtist=primary?artistId(primary):null;
+  show.artist=(primary?[primary,...guests]:guests).map(artistId);
+  show.track=tracks.map(([duration,title,credits],position)=>({
+   id:'diby-'+(index+1)+'-'+(position+1),
+   name:title+' · '+credits,duration
+  }));
+ });
+ board.dibyProgramVersion=1;
+ return true;
+}
 const showInfo = [
  {diffusion: 'Lundi 21 déc.', tournage: 'lundi 21 · créneau 1', guests: ['Nomeledj Diby', 'Franck Kacou']},
  {diffusion: 'Mardi 22 déc.', tournage: 'lundi 21 · créneau 2', guests: []},
@@ -883,7 +966,7 @@ function renderShow(show,index){
  const toolbar=make('div','','toolbar');
  const info=showInfo[index]||{guests:[]};
  const meta=make('div','','show-meta');
- const title=make('h2',showName(index)+' · '+(info.diffusion||''));
+ const title=make('h2',showName(index)+' · '+dibyProgram[index].theme+' · '+(info.diffusion||''));
  title.id='emission-'+(index+1);
  const sub=make('div','','sub');
  sub.innerHTML='Tournage <b>'+(info.tournage||'')+'</b>';
@@ -928,7 +1011,7 @@ function renderShow(show,index){
    }
    if(!entries.length&&!automatic.length)col.append(make('p','Aucun élément'));
   }
-  entries.forEach(entry=>{
+  entries.forEach((entry,position)=>{
    if(key==='artist'||key==='beat'){
     const item=state.items.find(value=>value.id===entry);if(!item)return;col.append(card(item,false,index));
    }else{
@@ -939,7 +1022,11 @@ function renderShow(show,index){
      const list=board.shows[index][key];
      const position=entryPosition(list,entry);
      if(position>=0)list.splice(position,1);
-    }));remove.setAttribute('aria-label','Retirer '+entry.name);row.append(make('b',entry.name+(entry.mode?' · '+entry.mode:'')),button('Déplacer',()=>chooseShow(item,index)),remove);col.append(row);
+    }));remove.setAttribute('aria-label','Retirer '+entry.name);const label=(key==='track'?(position+1)+'. ':'')+entry.name+(entry.mode?' · '+entry.mode:'');
+    const details=make('div');
+    details.append(make('b',label));
+    if(entry.duration)details.append(make('div',entry.duration,'track-duration'));
+    row.append(details,button('Déplacer',()=>chooseShow(item,index)),remove);col.append(row);
    }
   });
   return col;
