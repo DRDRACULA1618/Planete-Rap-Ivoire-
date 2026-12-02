@@ -86,6 +86,7 @@ body.has-player{padding-bottom:84px}
 .track-warning{margin:0 0 8px;padding:8px 10px;border-radius:9px;background:#3a0d0d;border:1px solid #e5484d;color:#ffd0d0;font-size:13px;font-weight:700}.show-warning{display:inline-block;margin:6px 0 0}
 .opening-track{border-left:3px solid var(--accent);padding-left:8px!important;margin-bottom:4px}.opening-label{display:block;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
 .card.over-limit{background:#1e0c0c;box-shadow:inset 3px 0 0 #e5484d}
+.card.no-freestyle{opacity:.55}.no-free-label{font-size:12px;color:var(--muted)}.card .ghost-small{margin-left:0;background:transparent;border:1px solid #444;color:var(--muted);font-size:12px;padding:5px 8px}
 .master-links{display:inline-flex;gap:8px;align-items:center}#player-source{width:auto;max-width:170px;min-height:36px;padding:4px 8px;font-size:13px;font-weight:700;background:#1b1208;color:var(--accent-soft);border:1px solid var(--accent);border-radius:9px}
 @media(max-width:760px){#player-source{grid-column:1/-1;max-width:none}}.depot-link #zip-all{margin-left:4px}
 .depot-link{margin:8px 0 0;font-size:14px;color:var(--muted)}.depot-link a{color:var(--accent-soft);font-weight:700}.depot-link button{margin-left:6px;padding:3px 10px;min-height:0;font-size:13px}
@@ -695,6 +696,7 @@ function addEntry(type,index,artist){
     const match=artist?artistFreestyle(show,artist):null;
     if(match)Object.assign(match,{artistId:artist.id,mode:entry.mode});
     else show[type].push(entry);
+    if(artist&&show.noFreestyle)show.noFreestyle=show.noFreestyle.filter(id=>id!==artist.id);
    });
   };
  });
@@ -1212,9 +1214,22 @@ function renderShow(show,index){
    const automatic=key==='free'?show.artist
     .map(id=>state.items.find(item=>item.id===id&&item.type==='artist'))
     .filter(artist=>artist&&!artistFreestyle(show,artist)):[];
+   const skipped=new Set(show.noFreestyle||[]);
+   const setNoFreestyle=(artist,value)=>save(value?artist.name+' : pas de freestyle.':artist.name+' : freestyle à prévoir.',board=>{
+    const target=board.shows[index];
+    const list=new Set(target.noFreestyle||[]);
+    value?list.add(artist.id):list.delete(artist.id);
+    target.noFreestyle=[...list];
+   });
    for(const artist of automatic){
-    const row=make('div','','card');
-    row.append(make('b',artist.name),button('Choisir le format',()=>addEntry('free',index,artist)));
+    const row=make('div','','card'+(skipped.has(artist.id)?' no-freestyle':''));
+    if(skipped.has(artist.id)){
+     const info=make('div');info.append(make('b',artist.name),make('div','Pas de freestyle','no-free-label'));
+     row.append(info,button('Annuler',()=>setNoFreestyle(artist,false)));
+    }else{
+     const none=button('Pas de freestyle',()=>setNoFreestyle(artist,true));none.className='ghost-small';
+     row.append(make('b',artist.name),button('Choisir le format',()=>addEntry('free',index,artist)),none);
+    }
     content.append(row);
    }
    if(!entries.length&&!automatic.length)content.append(make('p','Aucun élément'));
