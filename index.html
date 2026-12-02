@@ -45,7 +45,7 @@ canvas.wave{display:block;width:100%;height:44px;min-width:0;cursor:pointer}
 :is(.card,.player) .beat-star:hover,:is(.card,.player) .beat-star:focus-visible{border-color:var(--accent)}
 :is(.card,.player) .beat-star[aria-pressed=true]{background:transparent;color:#ffc477}
 .column canvas.wave{display:none}
-.player{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:auto minmax(120px,240px) auto minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:10px clamp(12px,2vw,34px);background:#121211ee;backdrop-filter:blur(10px);border-top:2px solid var(--accent)}
+.player{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:auto auto minmax(120px,240px) auto minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:10px clamp(12px,2vw,34px);background:#121211ee;backdrop-filter:blur(10px);border-top:2px solid var(--accent)}
 .player[hidden]{display:none}
 .player-controls{display:flex;align-items:center;gap:6px}
 .player-controls .skip{background:none;border:0;color:#f6f5ef;min-width:36px;min-height:36px;padding:7px;cursor:pointer;display:grid;place-items:center}
@@ -82,7 +82,8 @@ body.has-player{padding-bottom:84px}
 .track-master[data-received=true] select{border-color:var(--green-soft);background:#0c3826}
 .track-master svg{width:19px;height:19px;flex:none;fill:currentColor}
 .master-link{font-size:12px;font-weight:700;color:var(--green-soft);white-space:nowrap}.recurring .master-link{margin-left:10px}.recurring .unlock{margin-left:8px;font-size:12px;padding:2px 8px;min-height:0}
-.master-links{display:inline-flex;gap:8px}.depot-link #zip-all{margin-left:4px}
+.master-links{display:inline-flex;gap:8px;align-items:center}#player-source{width:auto;max-width:170px;min-height:36px;padding:4px 8px;font-size:13px;font-weight:700;background:#1b1208;color:var(--accent-soft);border:1px solid var(--accent);border-radius:9px}
+@media(max-width:760px){#player-source{grid-column:1/-1;max-width:none}}.depot-link #zip-all{margin-left:4px}
 .depot-link{margin:8px 0 0;font-size:14px;color:var(--muted)}.depot-link a{color:var(--accent-soft);font-weight:700}.depot-link button{margin-left:6px;padding:3px 10px;min-height:0;font-size:13px}
 .track-duration{font-size:12px;color:var(--muted);margin-top:3px}
 .column-icon{width:17px;height:17px;flex:none;color:var(--green-soft)}
@@ -121,6 +122,7 @@ body.has-player{padding-bottom:84px}
   <button class="play" id="beat-toggle" type="button" aria-label="Lecture"></button>
   <button class="skip" id="beat-next" type="button" aria-label="Instru suivante"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
  </div>
+ <select id="player-source" aria-label="Que écouter"><option value="beats">Instrus</option><option value="0">Émission 1</option><option value="1">Émission 2</option><option value="2">Émission 3</option><option value="3">Émission 4</option><option value="4">Émission 5</option><option value="masters">Tous les masters</option></select>
  <div class="player-info"><b id="player-title"></b><span class="beat-meta" id="player-meta"></span><div id="player-beat-actions"></div></div>
  <span class="player-time" id="player-time">0:00</span>
  <canvas class="wave" id="player-wave" aria-label="Position de lecture"></canvas>
@@ -392,14 +394,22 @@ function trackMasterSelect(track,index){
   }finally{status.disabled=false}
  };
  control.append(status);
- if(track.master)control.append(masterLink(track.master));
+ if(track.master)control.append(masterLink(track.master,masterItem(track,index)));
  return control;
 }
-function masterLink(master){
+function masterItem(track,index){return {id:'master-'+(track.id||track.name),type:'master',show:index,name:track.name,media:track.master.url}}
+function recurringItem(){return state.recurringMaster?{id:'master-recurring',type:'master',show:null,name:state.recurring||'Titre d’ouverture',media:state.recurringMaster.url}:null}
+function masterPlaylist(source){
+ const list=[],opening=recurringItem();
+ if(opening)list.push(opening);
+ const shows=source==='masters'?state.shows.map((_,index)=>index):[source];
+ for(const index of shows)(state.shows[index]?.track||[]).forEach(track=>{if(track.master)list.push(masterItem(track,index))});
+ return list;
+}
+function masterLink(master,item){
  const wrap=make('span','','master-links');
- const link=make('a','▶ Écouter','master-link');
- link.href=master.url;link.target='_blank';link.rel='noopener';
- link.title='Déposé'+(master.by?' par '+master.by:'')+(master.contact?' ('+master.contact+')':'')+' le '+new Date(master.uploadedAt).toLocaleString('fr-FR')+' · '+master.fileName;
+ const link=playButton(item,true);link.classList.add('master-play');
+ link.title='Écouter dans le lecteur · déposé'+(master.by?' par '+master.by:'')+(master.contact?' ('+master.contact+')':'')+' le '+new Date(master.uploadedAt).toLocaleString('fr-FR')+' · '+master.fileName;
  const down=make('a','⬇','master-link');
  down.href=master.url+'?download='+encodeURIComponent(master.fileName||'master.wav');
  down.title='Télécharger '+(master.fileName||'le master');down.setAttribute('aria-label',down.title);
@@ -686,6 +696,19 @@ function addEntry(type,index,artist){
  });
 }
 let playlist=[];
+let playlistSource='beats';
+let lastBeats=[];
+const sourceLabel=source=>source==='beats'?'Instrus':source==='masters'?'Tous les masters':'Émission '+(source+1);
+function setPlaylistSource(source){
+ playlistSource=source;
+ const select=$('player-source');if(select)select.value=String(source);
+ updateBeatPlaylist(lastBeats);
+}
+function ensureSource(item){
+ if(!item||playlist.some(entry=>entry.id===item.id))return;
+ if(item.type==='master')setPlaylistSource(item.show??'masters');
+ else if(playlistSource!=='beats')setPlaylistSource('beats');
+}
 let currentBeatId;
 let currentBeatMedia;
 function soundCloudLink(value){
@@ -788,6 +811,7 @@ function playButton(item,small){
 const player=()=>$('beat-audio');
 function currentSrc(){const beat=playlist.find(item=>item.id===currentBeatId);return beat&&!soundCloudLink(beat.media)?beat.media:''}
 function seek(item,event){
+ ensureSource(item);
  const ratio=Math.min(1,Math.max(0,event.offsetX/event.currentTarget.clientWidth));
  const audio=player();
  if(item.id!==currentBeatId)selectBeat(item,true);
@@ -796,6 +820,7 @@ function seek(item,event){
  if(audio.paused)audio.play().catch(()=>{});
 }
 function togglePlay(item){
+ ensureSource(item);
  const audio=player();
  if(item&&item.id!==currentBeatId){selectBeat(item,true);return}
  if(soundCloudLink(item?.media)){selectBeat(item,true);return}
@@ -876,6 +901,13 @@ function refreshWaves(){
 }
 let playerActionsKey;
 function updatePlayerBeat(beat){
+ if(beat?.type==='master'){
+  const title=beat.name.replace(' · ',' — ');
+  $('player-title').textContent=title;$('player-title').title=title;delete $('player-title').dataset.pendingBeatTitle;
+  playerActionsKey='master';
+  $('player-beat-actions').replaceChildren(make('span',beat.show==null?'Titre d’ouverture':'Master · Émission '+(beat.show+1),'bpm'));
+  return;
+ }
  setBeatTitle($('player-title'),beat);
  const actions=$('player-beat-actions');
  const key=beat?JSON.stringify([beat.id,beat.name,beat.starred,beat.genre,beatGenres(state)]):'';
@@ -905,7 +937,7 @@ function selectBeat(beat,autoplay=false){
  currentBeatMedia=media;
  updatePlayerBeat(beat);
  const meta=$('player-meta');meta.replaceChildren();
- const tempo=tempoBadge(beat);if(tempo){tempo.id='player-bpm';meta.append(tempo)}
+ const tempo=beat?.type==='master'?null:tempoBadge(beat);if(tempo){tempo.id='player-bpm';meta.append(tempo)}
  if(soundCloud)meta.append(make('span','Lecture dans le lecteur SoundCloud'));
  $('player-wave').dataset.url=src||'';
  $('beat-toggle').disabled=!src;
@@ -945,9 +977,15 @@ function beatOrderStatus(beats){
  $('beat-order-status').textContent=pending?'Analyse du BPM en cours pour '+pending+' instru(s)… elles se rangent au fur et à mesure.':'';
 }
 function updateBeatPlaylist(beats){
- playlist=beats.filter(item=>/^https?:\/\//i.test(item.media));
- $('player').hidden=!playlist.length;
- document.body.classList.toggle('has-player',!!playlist.length);
+ lastBeats=beats;
+ const beatList=beats.filter(item=>/^https?:\/\//i.test(item.media));
+ if(playlistSource!=='beats'&&!masterPlaylist(playlistSource).length){playlistSource='beats';const select=$('player-source');if(select)select.value='beats'}
+ playlist=playlistSource==='beats'?beatList:masterPlaylist(playlistSource);
+ const select=$('player-source');
+ if(select)[...select.options].forEach(option=>{const value=option.value;const count=value==='beats'?beatList.length:masterPlaylist(value==='masters'?'masters':+value).length;option.textContent=sourceLabel(value==='beats'||value==='masters'?value:+value)+' ('+count+')';option.disabled=!count});
+ const visible=!!(beatList.length||masterPlaylist('masters').length);
+ $('player').hidden=!visible;
+ document.body.classList.toggle('has-player',visible);
  $('beat-previous').disabled=$('beat-next').disabled=playlist.length<2;
  const beat=playlist.find(item=>item.id===currentBeatId)??playlist[0];
  if(beat?.id!==currentBeatId||beat?.media!==currentBeatMedia)selectBeat(beat);
@@ -1085,7 +1123,7 @@ function renderRecurring(){
    if(confirm('Retirer le master du titre d’ouverture ? Il sera de nouveau ouvert sur la page de dépôt.'))save('Master du titre d’ouverture retiré.',board=>{delete board.recurringMaster});
   });
   unlock.className='unlock';
-  el.append(' · ',make('span','✓ master reçu'),masterLink(state.recurringMaster),unlock);
+  el.append(' · ',make('span','✓ master reçu'),masterLink(state.recurringMaster,recurringItem()),unlock);
  }
 }
 function renderShow(show,index){
@@ -1108,7 +1146,7 @@ function renderShow(show,index){
  dropTarget(toolbar,index);
  const actions=make('div','','actions');
  actions.append(button('+ Titre à passer',()=>addEntry('track',index)),button('+ Freestyle',()=>addEntry('free',index)));
- {const count=(show.track||[]).filter(track=>track.master).length;const zip=button('⬇ Masters ('+count+')',()=>downloadMasters(index));zip.title='Télécharger en zip les masters reçus de cette émission (avec le titre d’ouverture)';zip.disabled=!count;actions.append(zip)}
+ {const count=(show.track||[]).filter(track=>track.master).length;const listen=button('▶ Écouter l’émission',()=>{setPlaylistSource(index);if(playlist[0])selectBeat(playlist[0],true)});listen.disabled=!count;listen.title='Lire les masters reçus de cette émission dans l’ordre, après le titre d’ouverture';actions.append(listen);const zip=button('⬇ Masters ('+count+')',()=>downloadMasters(index));zip.title='Télécharger en zip les masters reçus de cette émission (avec le titre d’ouverture)';zip.disabled=!count;actions.append(zip)}
  toolbar.append(meta,actions);
  const board=make('div','','board');
  board.append(...[['artist','Artistes'],['track','Titres à passer'],['beat','Instrus'],['free','Freestyles']].map(([key,label])=>{
@@ -1212,6 +1250,7 @@ $('beat-previous').onclick=()=>{const audio=player();if(audio.currentTime>3){aud
 $('beat-next').onclick=()=>stepBeat(1);
 $('beat-toggle').onclick=()=>togglePlay(playlist.find(item=>item.id===currentBeatId));
 $('player-wave').onclick=event=>{const beat=playlist.find(item=>item.id===currentBeatId);if(beat&&!soundCloudLink(beat.media))seek(beat,event)};
+$('player-source').onchange=event=>{const value=event.target.value;setPlaylistSource(value==='beats'||value==='masters'?value:+value)};
 $('player-volume').oninput=event=>player().volume=+event.target.value;
 {
  const audio=$('beat-audio');let frame=0;
