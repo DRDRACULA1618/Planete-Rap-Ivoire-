@@ -11,7 +11,7 @@
 .collapse-toggle{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;color:inherit;cursor:pointer;text-align:left}.collapse-toggle h2{margin:0}.collapse-toggle .count{font-size:.6em;font-weight:600;color:var(--muted);vertical-align:middle}
 .collapse-toggle .chevron{width:10px;height:10px;border-right:2.5px solid var(--accent);border-bottom:2.5px solid var(--accent);transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s}
 .collapse-toggle[aria-expanded=false] .chevron{transform:rotate(-45deg)}
-#artist-catalog[hidden]{display:none}
+#artist-catalog[hidden],#beat-library-list[hidden]{display:none}
 .beat-order{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.beat-order button{border:0;border-radius:0;background:transparent;padding:6px 10px}.beat-order button+button{border-left:1px solid var(--line)}.beat-order button[aria-pressed=true]{background:#2b1a08;color:var(--accent)}
 #beat-order-status{padding:6px 12px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}#beat-order-status:empty{display:none}
 .catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));background:var(--line);gap:1px}.catalog .card b{overflow-wrap:normal;word-break:normal;line-height:1.15}
@@ -90,9 +90,11 @@ body.has-player{padding-bottom:84px}
 <div id="artist-catalog" class="catalog"></div>
 </section>
 <section aria-labelledby="beats-title">
-<div class="toolbar"><h2 id="beats-title">Instrus</h2><div class="actions"><div class="beat-order" role="group" aria-label="Ordre des instrus"><button type="button" id="order-shuffle" aria-pressed="true" title="Ordre aléatoire, différent pour chaque visiteur">🔀 Mélanger</button><button type="button" id="order-bpm" aria-pressed="false" title="Du plus lent au plus rapide">Par BPM</button></div><button id="add-beat">+ Lien SoundCloud ou audio</button><button class="primary" id="upload-beat">Importer des audios</button></div></div>
-<div id="beat-order-status" role="status"></div>
-<div id="beat-catalog" class="catalog beat-catalog"></div>
+<div class="toolbar"><h2 id="beats-title"><button type="button" class="collapse-toggle" id="toggle-beats" aria-expanded="true" aria-controls="beat-library-list"><span class="chevron" aria-hidden="true"></span><span>Instrus <span class="count" id="beat-count"></span></span></button></h2><div class="actions"><div class="beat-order" role="group" aria-label="Ordre des instrus"><button type="button" id="order-shuffle" aria-pressed="true" title="Ordre aléatoire, différent pour chaque visiteur">🔀 Mélanger</button><button type="button" id="order-bpm" aria-pressed="false" title="Du plus lent au plus rapide">Par BPM</button></div><button id="add-beat">+ Lien SoundCloud ou audio</button><button class="primary" id="upload-beat">Importer des audios</button></div></div>
+<div id="beat-library-list">
+ <div id="beat-order-status" role="status"></div>
+ <div id="beat-catalog" class="catalog beat-catalog"></div>
+</div>
 <div class="sc-wrap" id="sc-wrap" hidden><iframe id="beat-soundcloud" title="Lecteur SoundCloud" allow="autoplay" loading="lazy"></iframe></div>
 </section>
 </div>
@@ -853,6 +855,7 @@ function render(){
  $('library').classList.toggle('has-beats',beats.length>=4);
  $('artist-catalog').replaceChildren(...artists.map(item=>card(item,true)));
  $('artist-count').textContent='('+artists.length+')';
+ $('beat-count').textContent='('+beats.length+')';
  $('beat-catalog').replaceChildren(...(beats.length?beats.map(item=>card(item,true)):[make('p','Ajoute une instru, puis glisse-la dans une émission.','empty')]));
  $('shows').replaceChildren(...state.shows.map(renderShow));
  renderRecurring();
@@ -1037,13 +1040,24 @@ function renderShow(show,index){
 $('set-recurring').onclick=setRecurring;
 $('add-artist').onclick=()=>addItem('artist');$('add-beat').onclick=()=>addItem('beat');
 $('upload-beat').onclick=uploadBeat;
-{
- const toggle=$('toggle-artists');
- const apply=open=>{toggle.setAttribute('aria-expanded',String(open));$('artist-catalog').hidden=!open;toggle.title=open?'Masquer la liste des artistes':'Afficher la liste des artistes'};
- let saved=null;try{saved=localStorage.getItem('pri-artists-open')}catch{}
- apply(saved===null?true:saved==='1');
- toggle.onclick=()=>{const open=toggle.getAttribute('aria-expanded')!=='true';apply(open);try{localStorage.setItem('pri-artists-open',open?'1':'0')}catch{}};
+function setupLibraryToggle(toggleId,contentId,storageKey,label){
+ const toggle=$(toggleId);
+ const apply=open=>{
+  toggle.setAttribute('aria-expanded',String(open));
+  $(contentId).hidden=!open;
+  toggle.title=(open?'Masquer ':'Afficher ')+label;
+ };
+ let saved=null;
+ try{saved=localStorage.getItem(storageKey)}catch{}
+ apply(saved===null||saved==='1');
+ toggle.onclick=()=>{
+  const open=toggle.getAttribute('aria-expanded')!=='true';
+  apply(open);
+  try{localStorage.setItem(storageKey,open?'1':'0')}catch{}
+ };
 }
+setupLibraryToggle('toggle-artists','artist-catalog','pri-artists-open','la liste des artistes');
+setupLibraryToggle('toggle-beats','beat-library-list','pri-beats-open','la liste des instrus');
 $('order-shuffle').onclick=()=>setBeatOrder('shuffle');
 $('order-bpm').onclick=()=>setBeatOrder('bpm');
 $('beat-previous').onclick=()=>{const audio=player();if(audio.currentTime>3){audio.currentTime=0;drawWaves()}else stepBeat(-1)};
