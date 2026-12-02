@@ -103,6 +103,7 @@ summary.day-chip::after{content:'▾';margin-left:6px;color:var(--accent);transi
 .track-kind{width:auto;max-width:100%;min-height:32px;padding:3px 5px;font-size:12px;font-weight:700;background:#151514;color:#d9d7d0;border:1px solid #444;border-radius:8px}
 .track-kind.is-free{background:#0d2233;color:#bfe3ff;border-color:#4ea8de}.card.free-track{box-shadow:inset 3px 0 0 #4ea8de}
 .track-count.free{margin-left:6px;background:#0d2233;color:#bfe3ff;border-color:#4ea8de}
+.free-link{font-size:12px;color:#bfe3ff;margin-top:3px}.free-selects .track-kind{max-width:160px}.free-selects{margin:4px 0 0}
 .master-links{display:inline-flex;gap:8px;align-items:center}#player-source{width:auto;max-width:170px;min-height:36px;padding:4px 8px;font-size:13px;font-weight:700;background:#1b1208;color:var(--accent-soft);border:1px solid var(--accent);border-radius:9px}
 @media(max-width:760px){#player-source{grid-column:1/-1;max-width:none}}.depot-link #zip-all{margin-left:4px}
 .depot-link{margin:8px 0 0;font-size:14px;color:var(--muted)}.depot-link a{color:var(--accent-soft);font-weight:700}.depot-link button{margin-left:6px;padding:3px 10px;min-height:0;font-size:13px}
@@ -717,6 +718,61 @@ function addEntry(type,index,artist){
 const TRACK_LIMIT=5;
 const trackKinds=[['','Morceau programmé'],['pbo','Freestyle · PBO'],['pur','Freestyle pur']];
 const programmed=show=>(show.track||[]).filter(track=>!track.kind);
+const freeModes=['En studio','Appel audio','Visio'];
+function linkedTrack(show,entry){return entry.sound?.type==='track'?(show.track||[]).find(track=>(track.id||track.name)===entry.sound.id):null}
+function freeKind(show,entry){const track=linkedTrack(show,entry);return track?track.kind||'':entry.kind||''}
+function freeLinks(show,track){return (show.free||[]).filter(entry=>entry.sound?.type==='track'&&entry.sound.id===(track.id||track.name))}
+function updateFree(index,entry,message,change){
+ return save(message,board=>{
+  const show=board.shows[index];const position=entryPosition(show.free,entry);
+  if(position<0)return false;
+  return change(show,show.free[position]);
+ });
+}
+function freeSelects(entry,index,show){
+ const line=make('div','','track-selects free-selects');
+ const mode=make('select','','track-kind free-mode');mode.setAttribute('aria-label','Format du freestyle de '+entry.name);
+ const none=make('option','Format ?');none.value='';mode.append(none);
+ for(const value of freeModes){const option=make('option',value);option.value=value;mode.append(option)}
+ mode.value=freeModes.includes(entry.mode)?entry.mode:'';
+ mode.onchange=()=>updateFree(index,entry,'Format : '+(mode.value||'à définir')+'.',(s,e)=>{e.mode=mode.value});
+ const kind=make('select','','track-kind');kind.setAttribute('aria-label','Type de freestyle de '+entry.name);
+ for(const [value,label] of [['','Type ?'],['pbo','PBO'],['pur','Freestyle pur']]){const option=make('option',label);option.value=value;kind.append(option)}
+ const current=freeKind(show,entry);kind.value=current==='pbo'||current==='pur'?current:'';
+ kind.classList.toggle('is-free',!!kind.value);
+ kind.onchange=()=>updateFree(index,entry,'Type de freestyle mis à jour.',(s,e)=>{
+  const track=linkedTrack(s,e);
+  if(track){if(kind.value)track.kind=kind.value;else delete track.kind}
+  if(kind.value)e.kind=kind.value;else delete e.kind;
+ });
+ const sound=make('select','','track-kind free-sound');sound.setAttribute('aria-label','Son du freestyle de '+entry.name);
+ const empty=make('option','Son ?');empty.value='';sound.append(empty);
+ const tracks=make('optgroup');tracks.label='Titres à passer';
+ for(const track of show.track||[]){const option=make('option',track.name.split(' · ')[0]+(track.kind==='pbo'?' (PBO)':track.kind==='pur'?' (freestyle pur)':''));option.value='track:'+(track.id||track.name);tracks.append(option)}
+ const beats=make('optgroup');beats.label='Instrus de l’émission';
+ for(const id of show.beat||[]){const beat=state.items.find(item=>item.id===id&&item.type==='beat');if(!beat)continue;const option=make('option',beatDisplayName(beat));option.value='beat:'+id;beats.append(option)}
+ if(tracks.children.length)sound.append(tracks);
+ if(beats.children.length)sound.append(beats);
+ else{const hint=make('option','(glisse des instrus dans l’émission pour les proposer)');hint.disabled=true;sound.append(hint)}
+ sound.value=entry.sound?entry.sound.type+':'+entry.sound.id:'';
+ if(sound.value&&sound.selectedIndex<0)sound.value='';
+ sound.classList.toggle('is-free',!!sound.value);
+ sound.onchange=()=>{
+  const [type,...rest]=sound.value.split(':');const id=rest.join(':');
+  updateFree(index,entry,sound.value?'Son attribué au freestyle de '+entry.name+'.':'Son retiré du freestyle de '+entry.name+'.',(s,e)=>{
+   const previous=linkedTrack(s,e);
+   if(previous&&previous.kind)e.kind=previous.kind;
+   if(!sound.value){delete e.sound;return}
+   e.sound={type,id};
+   if(type==='track'){
+    const track=linkedTrack(s,e);
+    if(track){const k=track.kind||e.kind||'pbo';track.kind=k;e.kind=k}
+   }
+  });
+ };
+ line.append(mode,kind,sound);
+ return line;
+}
 function trackKindSelect(track,index){
  const select=make('select','','track-kind'+(track.kind?' is-free':''));
  select.setAttribute('aria-label','Type de passage pour '+track.name);
@@ -1344,10 +1400,11 @@ function renderShow(show,index){
      const list=board.shows[index][key];
      const position=entryPosition(list,entry);
      if(position>=0)list.splice(position,1);
-    }));if(key==='track'&&!entry.kind&&programmed(show).indexOf(entry)>=TRACK_LIMIT){row.classList.add('over-limit');row.title='Au-delà des '+TRACK_LIMIT+' morceaux programmés'}if(key==='track'&&entry.kind)row.classList.add('free-track');remove.setAttribute('aria-label','Retirer '+entry.name);const label=(key==='track'?(position+1)+'. ':'')+entry.name+(entry.mode?' · '+entry.mode:'');
+    }));if(key==='track'&&!entry.kind&&programmed(show).indexOf(entry)>=TRACK_LIMIT){row.classList.add('over-limit');row.title='Au-delà des '+TRACK_LIMIT+' morceaux programmés'}if(key==='track'&&entry.kind)row.classList.add('free-track');remove.setAttribute('aria-label','Retirer '+entry.name);const label=(key==='track'?(position+1)+'. ':'')+entry.name+(entry.mode&&key!=='free'?' · '+entry.mode:'');
     const details=make('div');
-    if(key==='track'){const line=make('div','','track-selects');line.append(trackMasterSelect(entry,index),trackKindSelect(entry,index));details.append(line)}
-    details.append(make('b',label));
+    if(key==='track'){const line=make('div','','track-selects');line.append(trackMasterSelect(entry,index),trackKindSelect(entry,index));details.append(line);const links=freeLinks(show,entry);if(links.length)details.append(make('div','🎤 Freestyle de '+links.map(link=>link.name).join(', '),'free-link'))}
+    if(key==='free'){details.append(freeSelects(entry,index,show));const target=entry.sound?.type==='beat'?state.items.find(item=>item.id===entry.sound.id):null;if(target)details.append(make('div','🎛️ Instru : '+beatDisplayName(target),'free-link'))}
+    const nameEl=make('b',label);if(key==='free')details.prepend(nameEl);else details.append(nameEl);
     if(entry.duration)details.append(make('div',entry.duration,'track-duration'));
     row.append(details,button('Déplacer',()=>chooseShow(item,index)),remove);content.append(row);
    }
