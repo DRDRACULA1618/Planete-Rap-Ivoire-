@@ -76,8 +76,10 @@ body.has-player{padding-bottom:84px}
 .principal-label{display:block;color:var(--diamond);font-size:12px;font-weight:700}
 .principal-slot p{margin:6px 0 0;color:#e9c9a6;font-size:13px}
 .principal-slot.over{outline-color:var(--diamond);background:#3a2410}
-.card .track-master{display:inline-flex;align-items:center;gap:5px;margin:6px 0 0;padding:4px 7px;min-height:32px;font-size:12px;font-weight:700;color:var(--accent-soft);border-color:var(--accent);background:#23180f;text-align:left}
-.card .track-master[aria-pressed=true]{color:#e1fff0;border-color:var(--green-soft);background:#0c3826}
+.card .track-master{display:flex;align-items:center;gap:5px;margin:0 0 5px;color:var(--accent-soft)}
+.track-master select{min-height:32px;width:auto;max-width:100%;padding:3px 5px;font-size:12px;font-weight:700;color:inherit;border-color:var(--accent);background:#23180f}
+.track-master[data-received=true],.track-master[data-received=true] select{color:#e1fff0}
+.track-master[data-received=true] select{border-color:var(--green-soft);background:#0c3826}
 .track-master svg{width:19px;height:19px;flex:none;fill:currentColor}
 .track-duration{font-size:12px;color:var(--muted);margin-top:3px}
 .column-icon{width:17px;height:17px;flex:none;color:var(--green-soft)}
@@ -355,25 +357,36 @@ function primaryArtist(show){
 function entryPosition(list,entry){
  return list.findIndex(value=>entry.id?value.id===entry.id:value.name===entry.name&&value.mode===entry.mode&&!value.id);
 }
-function trackMasterButton(track,index){
+function trackMasterSelect(track,index){
  const received=track.masterReceived===true;
- const toggle=button('',async()=>{
-  toggle.disabled=true;
+ const control=make('div','','track-master');
+ control.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h2a5 5 0 0 0 2.8 4.1C17 8.3 18 9.7 18 12h-2c0-1.5-.8-2.3-2.2-3.1-.7-.4-1.3-.8-1.8-1.3v2.8c.6.7 1.6 1.2 2.5 1.8C16 13.1 17 14.3 17 16h-2c0-1-.5-1.5-1.5-2.1l-1.5-1v5.4c0 2-1.8 3.7-4.2 3.7C5.7 22 4 20.8 4 19.2c0-1.8 1.8-3.2 4.1-3.2.7 0 1.3.1 1.9.4V3z"/></svg>';
+ const status=make('select');
+ status.setAttribute('aria-label','Statut du master de '+track.name);
+ for(const [value,label] of [['pending','Master à récupérer'],['received','Master reçu']]){
+  const option=make('option',label);
+  option.value=value;
+  status.append(option);
+ }
+ const savedValue=received?'received':'pending';
+ status.value=savedValue;
+ control.dataset.received=String(received);
+ status.onchange=async()=>{
+  const nextValue=status.value;
+  status.disabled=true;
   try{
-   await save(received?'Master marqué comme manquant.':'Master marqué comme reçu.',board=>{
+   const saved=await save(nextValue==='received'?'Master marqué comme reçu.':'Master marqué comme manquant.',board=>{
     const tracks=board.shows[index].track;
     const position=entryPosition(tracks,track);
     if(position<0)return false;
-    tracks[position].masterReceived=!received;
+    tracks[position].masterReceived=nextValue==='received';
    });
-  }finally{toggle.disabled=false}
- });
- toggle.className='track-master';
- toggle.setAttribute('aria-pressed',String(received));
- toggle.setAttribute('aria-label','Statut du master de '+track.name);
- toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h2a5 5 0 0 0 2.8 4.1C17 8.3 18 9.7 18 12h-2c0-1.5-.8-2.3-2.2-3.1-.7-.4-1.3-.8-1.8-1.3v2.8c.6.7 1.6 1.2 2.5 1.8C16 13.1 17 14.3 17 16h-2c0-1-.5-1.5-1.5-2.1l-1.5-1v5.4c0 2-1.8 3.7-4.2 3.7C5.7 22 4 20.8 4 19.2c0-1.8 1.8-3.2 4.1-3.2.7 0 1.3.1 1.9.4V3z"/></svg>';
- toggle.append(make('span',received?'Master reçu':'Master à récupérer'));
- return toggle;
+   if(saved)control.dataset.received=String(nextValue==='received');
+   else status.value=savedValue;
+  }finally{status.disabled=false}
+ };
+ control.append(status);
+ return control;
 }
 function transfer(item,index,principal=false,source){
  lastAssignedShow=index;
@@ -416,7 +429,7 @@ function chooseShow(item,source){
 function makeDraggable(el,item,source){
  el.draggable=true;
  el.ondragstart=event=>{
-  if(event.target.closest('a, button, .beat-genre-menu')){event.preventDefault();return}
+  if(event.target.closest('a, button, select, .beat-genre-menu')){event.preventDefault();return}
   dragged={item,source};
   event.dataTransfer.effectAllowed=source===undefined?'copy':'move';
   event.dataTransfer.setData('text/plain',item.id??item.name);
@@ -1082,9 +1095,9 @@ function renderShow(show,index){
      if(position>=0)list.splice(position,1);
     }));remove.setAttribute('aria-label','Retirer '+entry.name);const label=(key==='track'?(position+1)+'. ':'')+entry.name+(entry.mode?' · '+entry.mode:'');
     const details=make('div');
+    if(key==='track')details.append(trackMasterSelect(entry,index));
     details.append(make('b',label));
     if(entry.duration)details.append(make('div',entry.duration,'track-duration'));
-    if(key==='track')details.append(trackMasterButton(entry,index));
     row.append(details,button('Déplacer',()=>chooseShow(item,index)),remove);content.append(row);
    }
   });
