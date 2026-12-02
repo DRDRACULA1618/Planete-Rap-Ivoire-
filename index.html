@@ -103,6 +103,8 @@ summary.day-chip::after{content:'▾';margin-left:6px;color:var(--accent);transi
 .track-kind{width:auto;max-width:100%;min-height:32px;padding:3px 5px;font-size:12px;font-weight:700;background:#151514;color:#d9d7d0;border:1px solid #444;border-radius:8px}
 .track-kind.is-free{background:#0d2233;color:#bfe3ff;border-color:#4ea8de}.card.free-track{box-shadow:inset 3px 0 0 #4ea8de}
 .track-count.free{margin-left:6px;background:#0d2233;color:#bfe3ff;border-color:#4ea8de}
+.column .entry-card{flex-wrap:wrap;align-items:flex-start;gap:6px 8px;padding:10px 0;border-top:1px solid var(--line)}.column .entry-details{flex:1 1 190px;min-width:0}.entry-actions{display:flex;gap:6px;align-items:center;flex:none}.entry-actions button{margin-left:0!important}
+.entry-title{display:block;margin-bottom:5px}.track-duration.inline{display:inline;font-weight:400;font-size:12px;color:var(--muted)}.column .track-selects{margin:0 0 4px}
 .free-link{font-size:12px;color:#bfe3ff;margin-top:3px}.free-selects .track-kind{max-width:160px}.free-selects{margin:4px 0 0}
 .master-links{display:inline-flex;gap:8px;align-items:center}#player-source{width:auto;max-width:170px;min-height:36px;padding:4px 8px;font-size:13px;font-weight:700;background:#1b1208;color:var(--accent-soft);border:1px solid var(--accent);border-radius:9px}
 @media(max-width:760px){#player-source{grid-column:1/-1;max-width:none}}.depot-link #zip-all{margin-left:4px}
@@ -1404,9 +1406,11 @@ function renderShow(show,index){
     const details=make('div');
     if(key==='track'){const line=make('div','','track-selects');line.append(trackMasterSelect(entry,index),trackKindSelect(entry,index));details.append(line);const links=freeLinks(show,entry);if(links.length)details.append(make('div','🎤 Freestyle de '+links.map(link=>link.name).join(', '),'free-link'))}
     if(key==='free'){details.append(freeSelects(entry,index,show));const target=entry.sound?.type==='beat'?state.items.find(item=>item.id===entry.sound.id):null;if(target)details.append(make('div','🎛️ Instru : '+beatDisplayName(target),'free-link'))}
-    const nameEl=make('b',label);if(key==='free')details.prepend(nameEl);else details.append(nameEl);
-    if(entry.duration)details.append(make('div',entry.duration,'track-duration'));
-    row.append(details,button('Déplacer',()=>chooseShow(item,index)),remove);content.append(row);
+    const nameEl=make('b',label,'entry-title');
+    if(entry.duration&&key==='track')nameEl.append(make('span',' · '+entry.duration,'track-duration inline'));
+    details.prepend(nameEl);
+    if(entry.duration&&key!=='track')details.append(make('div',entry.duration,'track-duration'));
+    row.classList.add('entry-card');details.className='entry-details';const rowActions=make('div','','entry-actions');rowActions.append(button('Déplacer',()=>chooseShow(item,index)),remove);row.append(details,rowActions);content.append(row);
    }
   });
   return col;
