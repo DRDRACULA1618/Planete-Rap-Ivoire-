@@ -188,7 +188,7 @@ $('form').onsubmit=async event=>{
    ext='wav';
    if(file.size>LIMIT)throw new Error('Même converti, le fichier dépasse 50 Mo. Envoie un MP3 320.');
   }
-  const path='instrus/masters/'+crypto.randomUUID()+'.'+ext;
+  const path='instrus/'+crypto.randomUUID()+'.'+ext;
   $('d-progress').hidden=false;$('d-progress').value=0;
   status('Envoi du master…');
   await upload(file,path,formats[ext],p=>{$('d-progress').value=p;status('Envoi du master… '+Math.round(p*100)+' %')});
