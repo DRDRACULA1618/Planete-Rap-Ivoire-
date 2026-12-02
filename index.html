@@ -82,6 +82,10 @@ body.has-player{padding-bottom:84px}
 .track-master[data-received=true] select{border-color:var(--green-soft);background:#0c3826}
 .track-master svg{width:19px;height:19px;flex:none;fill:currentColor}
 .master-link{font-size:12px;font-weight:700;color:var(--green-soft);white-space:nowrap}.recurring .master-link{margin-left:10px}.recurring .unlock{margin-left:8px;font-size:12px;padding:2px 8px;min-height:0}
+.track-count{margin-left:auto;font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px;background:#23180f;color:var(--accent-soft);border:1px solid #F77F0066}.track-count.full{background:#0c3826;color:#e1fff0;border-color:var(--green-soft)}.track-count.over{background:#3a0d0d;color:#ffb4b4;border-color:#e5484d}
+.track-warning{margin:0 0 8px;padding:8px 10px;border-radius:9px;background:#3a0d0d;border:1px solid #e5484d;color:#ffd0d0;font-size:13px;font-weight:700}.show-warning{display:inline-block;margin:6px 0 0}
+.opening-track{border-left:3px solid var(--accent);padding-left:8px!important;margin-bottom:4px}.opening-label{display:block;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
+.card.over-limit{background:#1e0c0c;box-shadow:inset 3px 0 0 #e5484d}
 .master-links{display:inline-flex;gap:8px;align-items:center}#player-source{width:auto;max-width:170px;min-height:36px;padding:4px 8px;font-size:13px;font-weight:700;background:#1b1208;color:var(--accent-soft);border:1px solid var(--accent);border-radius:9px}
 @media(max-width:760px){#player-source{grid-column:1/-1;max-width:none}}.depot-link #zip-all{margin-left:4px}
 .depot-link{margin:8px 0 0;font-size:14px;color:var(--muted)}.depot-link a{color:var(--accent-soft);font-weight:700}.depot-link button{margin-left:6px;padding:3px 10px;min-height:0;font-size:13px}
@@ -695,6 +699,7 @@ function addEntry(type,index,artist){
   };
  });
 }
+const TRACK_LIMIT=5;
 let playlist=[];
 let playlistSource='beats';
 let lastBeats=[];
@@ -1147,6 +1152,7 @@ function renderShow(show,index){
  const actions=make('div','','actions');
  actions.append(button('+ Titre à passer',()=>addEntry('track',index)),button('+ Freestyle',()=>addEntry('free',index)));
  {const count=(show.track||[]).filter(track=>track.master).length;const listen=button('▶ Écouter l’émission',()=>{setPlaylistSource(index);if(playlist[0])selectBeat(playlist[0],true)});listen.disabled=!count;listen.title='Lire les masters reçus de cette émission dans l’ordre, après le titre d’ouverture';actions.append(listen);const zip=button('⬇ Masters ('+count+')',()=>downloadMasters(index));zip.title='Télécharger en zip les masters reçus de cette émission (avec le titre d’ouverture)';zip.disabled=!count;actions.append(zip)}
+ {const n=(show.track||[]).length;if(n>TRACK_LIMIT){const warn=make('p','⚠ '+n+' titres prévus : '+TRACK_LIMIT+' maximum + le titre d’ouverture','track-warning show-warning');meta.append(warn)}}
  toolbar.append(meta,actions);
  const board=make('div','','board');
  board.append(...[['artist','Artistes'],['track','Titres à passer'],['beat','Instrus'],['free','Freestyles']].map(([key,label])=>{
@@ -1174,7 +1180,23 @@ function renderShow(show,index){
   try{open=localStorage.getItem(storageKey)!=='0'}catch{}
   apply(open);
   heading.append(make('span',label,'column-label'),toggle);
+  if(key==='track'){
+   const n=(show.track||[]).length;
+   const badge=make('span',n+'/'+TRACK_LIMIT,'track-count'+(n>TRACK_LIMIT?' over':n===TRACK_LIMIT?' full':''));
+   badge.title=n+' titre(s) en plus du titre d’ouverture · '+TRACK_LIMIT+' attendus';
+   heading.append(badge);
+  }
   col.append(heading,content);
+  if(key==='track'){
+   const n=(show.track||[]).length;
+   if(n>TRACK_LIMIT)content.append(make('p','⚠ '+n+' titres : '+TRACK_LIMIT+' maximum en plus du titre d’ouverture (6 sons par émission). Retire '+(n-TRACK_LIMIT)+' titre(s).','track-warning'));
+   const opening=make('div','','card opening-track');
+   const info=make('div');
+   info.append(make('span','◯ Ouverture · son transversal','opening-label'),make('b',state.recurring||'Titre d’ouverture à définir'));
+   opening.append(info);
+   if(state.recurringMaster)opening.append(playButton(recurringItem(),true));
+   content.append(opening);
+  }
   dropTarget(col,index,key);
   let entries=show[key];
   if(key==='artist'){
@@ -1208,7 +1230,7 @@ function renderShow(show,index){
      const list=board.shows[index][key];
      const position=entryPosition(list,entry);
      if(position>=0)list.splice(position,1);
-    }));remove.setAttribute('aria-label','Retirer '+entry.name);const label=(key==='track'?(position+1)+'. ':'')+entry.name+(entry.mode?' · '+entry.mode:'');
+    }));if(key==='track'&&position>=TRACK_LIMIT){row.classList.add('over-limit');row.title='Au-delà des '+TRACK_LIMIT+' titres prévus'}remove.setAttribute('aria-label','Retirer '+entry.name);const label=(key==='track'?(position+1)+'. ':'')+entry.name+(entry.mode?' · '+entry.mode:'');
     const details=make('div');
     if(key==='track')details.append(trackMasterSelect(entry,index));
     details.append(make('b',label));
