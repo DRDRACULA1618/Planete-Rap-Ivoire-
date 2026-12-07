@@ -286,7 +286,14 @@ async function refreshShared(){
     if(!dragged){
      if(current.data?.dibyProgramVersion!==1||current.data?.dibyArtistLineupVersion!==1){
       await save('Programme DIBY Production chargé.',applyDibyProgram,true);
-     }else displayShared(current);
+     }else{
+      displayShared(current);
+      if(!current.data?.djSlotVersion)await save('Un DJ ajouté dans chaque émission.',board=>{
+       if(board.djSlotVersion)return false;
+       for(const show of board.shows||[])if(!(show.dj||[]).length)show.dj=[{id:crypto.randomUUID(),name:'DJ à confirmer',handle:''}];
+       board.djSlotVersion=1;
+      },true);
+     }
     }
    }
    $('sync-status').textContent='Régie partagée';
@@ -737,6 +744,17 @@ function addPerson(kind,index){
   };
  });
 }
+function editPerson(kind,index,person){
+ const info=peopleKinds[kind];
+ open('Modifier · '+person.name,()=>{
+  const name=input('Nom','text',true);name.value=person.name;
+  const detail=input(info.field,'text');detail.value=person[info.key]||'';
+  return()=>{
+   const title=name.value.trim();if(!title)return;
+   return save(info.button+' mis à jour.',board=>{const entry=(board.shows[index][kind]||[]).find(e=>e.id===person.id);if(!entry)return false;entry.name=title;entry[info.key]=detail.value.trim()});
+  };
+ });
+}
 function personZone(kind,show,index){
  const info=peopleKinds[kind];
  const zone=make('div','','influencer-zone '+kind+'-zone');
@@ -748,9 +766,11 @@ function personZone(kind,show,index){
  for(const person of list){
   const row=make('div','','card influencer-card '+kind+'-card');
   const details=make('div');details.append(make('b',person.name));if(person[info.key])details.append(make('div',person[info.key],'track-duration'));
+  const edit=button('✎',()=>editPerson(kind,index,person));edit.className='ghost-small';edit.setAttribute('aria-label','Modifier '+person.name);
   const remove=button('×',()=>save(info.removed,board=>{const target=board.shows[index];target[kind]=(target[kind]||[]).filter(entry=>entry.id!==person.id)}));
   remove.setAttribute('aria-label','Retirer '+person.name);
-  row.append(details,remove);zone.append(row);
+  const actions=make('div','','entry-actions');actions.append(edit,remove);
+  row.append(details,actions);zone.append(row);
  }
  return zone;
 }
