@@ -102,6 +102,7 @@ summary.day-chip::after{content:'▾';margin-left:6px;color:var(--accent);transi
 .track-selects{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:5px}.track-selects .track-master{margin:0}
 .track-kind{width:auto;max-width:100%;min-height:32px;padding:3px 5px;font-size:12px;font-weight:700;background:#151514;color:#d9d7d0;border:1px solid #444;border-radius:8px}
 .track-kind.is-free{background:#0d2233;color:#bfe3ff;border-color:#4ea8de}.card.free-track{box-shadow:inset 3px 0 0 #4ea8de}
+.influencer-zone{margin-top:14px;padding-top:10px;border-top:1px dashed #F77F0055}.influencer-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.influencer-head button{font-size:12px;padding:5px 9px}.influencer-empty{font-size:12px;color:var(--muted);margin:4px 0}.card.influencer-card{box-shadow:inset 3px 0 0 #c77dff;padding-left:14px}
 .track-count.time{margin-left:6px;background:#1b1b1b;color:#ddd;border-color:#555}.track-count.time.full{background:#0c3826;color:#e1fff0;border-color:var(--green-soft)}.track-count.time.over{background:#3a0d0d;color:#ffb4b4;border-color:#e5484d}
 .track-count.free{margin-left:6px;background:#0d2233;color:#bfe3ff;border-color:#4ea8de}
 .column .entry-card{flex-wrap:wrap;align-items:flex-start;gap:6px 8px;padding:10px 0;border-top:1px solid var(--line)}.column .entry-details{flex:1 1 190px;min-width:0}.entry-actions{display:flex;gap:6px;align-items:center;flex:none}.entry-actions button{margin-left:0!important}
@@ -773,6 +774,8 @@ function renderDayFilter(){
    row.append(photo,info);people.append(row);
   }
   panel.append(people);
+  const influencers=day.shows.flatMap(index=>(state.shows[index]?.influencer||[]).map(person=>person.name+(person.handle?' · '+person.handle:'')+' (É'+(index+1)+')'));
+  if(influencers.length)panel.append(make('p','📱 Influenceurs : '+influencers.join(' · '),'day-guests'));
   const guests=day.shows.flatMap(index=>(showInfo[index]?.guests||[]).map(name=>name+' (É'+(index+1)+')'));
   if(guests.length)panel.append(make('p','Prises de parole : '+guests.join(' · '),'day-guests'));
   details.append(panel);
@@ -937,6 +940,7 @@ function renderShow(show,index){
     row.classList.add('entry-card');details.className='entry-details';row.append(details);content.append(row);
    }
   });
+  if(key==='artist')content.append(influencerZone(show,index));
   return col;
  }));
  section.append(toolbar,board);
