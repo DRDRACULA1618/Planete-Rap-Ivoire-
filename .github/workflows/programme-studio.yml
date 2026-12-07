@@ -25,6 +25,40 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+      - name: Enregistrer les deux freestyles PBO
+        if: github.event_name == 'push' && github.event.head_commit.message == 'Programmer Noj et Purple Pix en freestyle PBO'
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          async function update(){
+            const html=fs.readFileSync('index.html','utf8');
+            const url=html.match(/const sharedUrl='([^']+)'/)[1];
+            const apikey=html.match(/const sharedKey='([^']+)'/)[1];
+            for(let attempt=0;attempt<5;attempt++){
+              const read=await fetch(url+'&select=revision,data',{headers:{apikey}});
+              if(!read.ok)throw Error('Lecture refusée '+read.status);
+              const [row]=await read.json();
+              const board=row.data;
+              if(board.freestylesNojPurplePixAdded)return;
+              for(const [index,name,id,title] of [[0,'Noj','noj','Mood A2FO Love'],[4,'Purple Pix','purple-pix','Titre à définir']]){
+                const show=board.shows[index];
+                let artist=board.items.find(i=>i.type==='artist'&&i.name.trim().toLowerCase()===name.toLowerCase());
+                if(!artist){artist={type:'artist',id:'roster-'+id,name,media:''};board.items.push(artist);}
+                const trackId='pbo-'+id;
+                if(!show.track.some(t=>t.id===trackId))show.track.push({id:trackId,name:title+' · '+name,kind:'pbo',mode:'En studio'});
+                const entry=show.free.find(e=>e.artistId===artist.id||e.name?.toLowerCase()===name.toLowerCase());
+                const fields={artistId:artist.id,name,kind:'pbo',mode:'En studio',sound:{type:'track',id:trackId}};
+                if(entry)Object.assign(entry,fields);else show.free.push({id:'free-'+id,...fields});
+              }
+              board.freestylesNojPurplePixAdded=true;
+              const write=await fetch(url+'&revision=eq.'+row.revision+'&select=revision',{method:'PATCH',headers:{apikey,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({revision:row.revision+1,data:board})});
+              if(!write.ok)throw Error('Écriture refusée '+write.status);
+              if((await write.json()).length)return;
+            }
+            throw Error('Révisions concurrentes');
+          }
+          update().catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE
       - name: Publier la régie en lecture seule et les convocations
         shell: bash
         run: |
