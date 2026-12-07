@@ -816,6 +816,7 @@ const columnIcons = {
 };
 
 const dibyProgram=themes.map(theme=>({theme}));
+function influencerZone(show){const zone=make('div','','influencer-zone');const head=make('div','','influencer-head');head.append(make('span','📱 Influenceurs','principal-label'));zone.append(head);const list=show.influencer||[];if(!list.length)zone.append(make('p','Aucun influenceur','influencer-empty'));for(const person of list){const row=make('div','','card influencer-card');const info=make('div');info.append(make('b',person.name));if(person.handle)info.append(make('div',person.handle,'track-duration'));row.append(info);zone.append(row)}return zone}
 const showInfo = [
  {diffusion: 'Lundi 21 déc.', tournage: 'lundi 21 · créneau 1', guests: ['Nomeledj Diby', 'Franck Kacou']},
  {diffusion: 'Mardi 22 déc.', tournage: 'lundi 21 · créneau 2', guests: []},
