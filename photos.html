@@ -97,7 +97,7 @@ function renderPeople(){
   select.append(g);
  }
  select.value=keep;
- const tags=people.map(p=>{const n=received[key(p.name)]||0;return make('span',p.name+(n?' ✓':' · manquante'),'tag '+(n?'ok':'no'))});
+ const tags=PHOTO_API?people.map(p=>{const n=received[key(p.name)]||0;return make('span',p.name+(n?' ✓':' · manquante'),'tag '+(n?'ok':'no'))}):[make('p','Le suivi des photos s’affichera dès que le dépôt sera activé.','status')];
  $('tags').replaceChildren(...tags);
  const missing=people.filter(p=>!received[key(p.name)]).length;
  $('count').textContent=PHOTO_API?(people.length-missing)+'/'+people.length+' reçues · '+missing+' manquante(s)':'';
@@ -109,8 +109,10 @@ function addFiles(list){
   const img=make('img');img.alt='';if(/jpeg|png|webp/.test(item.type))img.src=URL.createObjectURL(file);
   item.label=make('div',file.name+' · '+(file.size/1048576).toFixed(1)+' Mo');
   item.el.append(img,item.label);
+  if(item.type&&file.size<400*1024){item.small=true}
   if(!item.type){item.el.classList.add('err');item.label.textContent=file.name+' : format non accepté';item.bad=true}
   else if(file.size>LIMIT){item.el.classList.add('err');item.label.textContent=file.name+' : trop lourde (35 Mo max.)';item.bad=true}
+  if(item.small&&!item.bad){item.label.textContent+=' · ⚠ petite taille, sans doute compressée (WhatsApp ?) : envoie l’original si possible'}
   files.push(item);$('thumbs').append(item.el);
  }
 }
