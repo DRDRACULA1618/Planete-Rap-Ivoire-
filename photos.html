@@ -121,17 +121,16 @@ const drop=$('drop');
 ['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
 ['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
 drop.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
-function post(body,item,done){
- return new Promise((ok,ko)=>{
-  const xhr=new XMLHttpRequest();xhr.open('POST',PHOTO_API);xhr.responseType='json';
-  const name=item.file.name;
-  xhr.upload.onprogress=e=>{if(!e.lengthComputable)return;const part=e.loaded/e.total;$('progress').value=done+part*0.95;$('status').textContent='Envoi de '+name+' : '+Math.round(part*100)+' %'+(part>=1?' · enregistrement dans le Drive…':'')};
-  xhr.upload.onload=()=>{$('status').textContent='Envoi de '+name+' : 100 % · enregistrement dans le Drive…'};
-  xhr.onload=()=>xhr.response?ok(xhr.response):ko(new Error('réponse vide, réessaie'));
-  xhr.onerror=()=>ko(new Error('connexion coupée, réessaie'));
-  xhr.timeout=10*60*1000;xhr.ontimeout=()=>ko(new Error('trop long, réessaie'));
-  xhr.send(body);
- });
+// Envoi en requête « simple » (fetch sans en-tête) : Apps Script ne gère pas les requêtes de pré-vol CORS.
+// Le suivi d’octets d’un XMLHttpRequest en déclencherait une, donc on affiche le temps écoulé à la place.
+async function post(body,item){
+ const name=item.file.name,mo=(body.length/1048576).toFixed(1),start=Date.now();
+ const tick=setInterval(()=>{const sec=Math.round((Date.now()-start)/1000);$('status').textContent='Envoi de '+name+' ('+mo+' Mo) en cours… '+sec+' s · ne ferme pas la page'},1000);
+ try{
+  const r=await fetch(PHOTO_API,{method:'POST',body});
+  return await r.json();
+ }catch{throw new Error('connexion coupée, réessaie')}
+ finally{clearInterval(tick)}
 }
 const toBase64=file=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(file)});
 $('form').onsubmit=async e=>{
@@ -146,7 +145,7 @@ $('form').onsubmit=async e=>{
   $('status').textContent='Préparation de '+item.file.name+'… ('+(done+1)+'/'+todo.length+')';
   try{
    const body=JSON.stringify({artiste:$('artist').value,par:$('by').value.trim(),contact:$('contact').value.trim(),type:item.type,nomOrigine:item.file.name,data:await toBase64(item.file)});
-   const j=await post(body,item,done);
+   const j=await post(body,item);
    if(!j.ok)throw new Error(j.erreur);
    item.done=true;item.el.classList.add('ok');item.label.textContent='✓ '+j.nom;ok++;
   }catch(err){item.el.classList.add('err');item.label.textContent=item.file.name+' : '+(err.message||'échec, réessaie')}
