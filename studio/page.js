@@ -3,6 +3,7 @@
 (() => {
   const feed = 'https://raw.githubusercontent.com/DRDRACULA1618/Planete-Rap-Ivoire-/programme-studio-public/programme.json';
   const team = window.StudioTeam;
+  const planning = team && window.StudioPlanning;
   const program = document.getElementById('program');
   const status = document.getElementById('status');
   const parisClock = new Intl.DateTimeFormat('fr-FR', {timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
@@ -64,7 +65,7 @@
   }
 
   function openEditor(row, date, artist, current, trigger) {
-    if (editing?.saving) return;
+    if (editing?.saving || planning?.isBusy?.()) return;
     closeEditor(false);
     const form = el('form',undefined,'arrival-form');
     form.setAttribute('aria-label','Heure d’entrée de '+artist);
@@ -128,9 +129,31 @@
     }
   }
 
+  function radioSchedule(shows) {
+    const section = el('div',undefined,'artist-radio');
+    section.append(el('strong','Tournages Skyrock','schedule-label'));
+    if (!Array.isArray(shows)) {
+      section.append(el('span','Horaires en attente de publication.'));
+    } else if (!shows.length) {
+      section.append(el('span','Aucune émission attribuée.'));
+    } else {
+      const list = el('ul',undefined,'artist-shows');
+      for (const show of shows) {
+        const mode = ['Visio','Appel audio'].includes(show.mode) ? ' · '+show.mode : '';
+        list.append(el('li',show.dayLabel+' · Émission '+show.number+' · '+show.startDisplay+mode));
+      }
+      section.append(list);
+    }
+    return section;
+  }
+
   function render(data) {
-    const content = JSON.stringify([data.days,data.photos]);
-    if (editing || content === signature) return;
+    const content = JSON.stringify([data.days,data.photos,data.radioByArtist,data.assignments,data.transferMinutes]);
+    if (editing) return;
+    if (content === signature) {
+      planning?.reportConflicts?.(data);
+      return;
+    }
     const closed = new Set(Array.from(program.querySelectorAll('details:not([open])'),slot => slot.id));
     const focused = program.contains(document.activeElement) ? document.activeElement : null;
     const focusedSlot = focused?.closest('details')?.id;
@@ -161,7 +184,16 @@
           const value = slot.arrivalTimes?.[artist];
           const current = validTime(value) ? value : '';
           const arrival = el('span',current ? 'Entrée à '+displayTime(current) : 'Entrée non renseignée','arrival'+(current?' present':''));
-          info.append(name,arrival);
+          const call = slot.callTimes?.[artist] || slot.time;
+          const studioCall = el('span','Convocation studio · '+day.label+' · '+(validTime(call) ? displayTime(call) : slot.label),'artist-call');
+          const identity = el('div');
+          identity.append(name,studioCall,arrival);
+          info.append(identity,radioSchedule(data.radioByArtist?.[artist]));
+          const issues = slot.issues?.[artist];
+          if (team && issues) {
+            const conflicts = [...(issues.errors || []),...(issues.warnings || [])];
+            if (conflicts.length) info.append(el('p',conflicts.join(' '),'artist-conflict'));
+          }
           row.append(portrait(artist,data.photos?.[artist]),info);
           if (team) {
             const edit = button(current ? 'Modifier l’entrée' : 'Saisir l’entrée',() => openEditor(row,day.date,artist,current,edit));
@@ -170,20 +202,24 @@
             edit.dataset.date = day.date;
             row.append(edit);
           }
+          planning?.row(row,{date:day.date,artist,slot,program:data});
           list.append(row);
         }
         details.append(slot.artists.length ? list : el('p','Aucun artiste convoqué sur ce créneau.','empty'));
+        planning?.slot(details,{date:day.date,slot,program:data});
         section.append(details);
       }
       fragment.append(section);
     }
     program.replaceChildren(fragment);
+    if (planning) planning.config(document.getElementById('studio-planning-config'),data);
     if (focusedSlot) {
       const details = document.getElementById(focusedSlot);
       const edit = Array.from(details?.querySelectorAll('button[data-artist]') || []).find(btn => btn.dataset.artist === focused.dataset.artist);
       (edit || details?.querySelector('summary'))?.focus({preventScroll:true});
     }
     signature = content;
+    planning?.reportConflicts?.(data);
   }
 
   async function readPublic() {
@@ -193,13 +229,13 @@
   }
 
   async function refresh() {
-    if (document.hidden || editing) return;
+    if (document.hidden || editing || planning?.isBusy?.()) return;
     if (busy) {refreshPending = true;return;}
     busy = true;
     const revision = editRevision;
     try {
       const data = validate(await (team ? team.load() : readPublic()));
-      if (editing || revision !== editRevision) return;
+      if (editing || planning?.isBusy?.() || revision !== editRevision) return;
       render(data);
       const stamp = new Date(data.updatedAt || NaN);
       status.textContent = Number.isFinite(stamp.getTime()) ? 'Dernière mise à jour le '+stamp.toLocaleString('fr-FR',{
@@ -214,6 +250,15 @@
     }
   }
 
+  planning?.bind(team,{
+    busy:() => !!editing,
+    accept(snapshot) {
+      const data = validate(snapshot);
+      editRevision++;
+      render(data);
+    },
+    reload:refresh
+  });
   document.addEventListener('visibilitychange',refresh);
   window.addEventListener('online',refresh);
   window.addEventListener('pageshow',refresh);

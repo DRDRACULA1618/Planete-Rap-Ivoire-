@@ -34,7 +34,8 @@ async function main() {
   const [row] = await response.json();
   const board = projectPublicBoard(row?.data);
   writeSnapshot('regie.json', {version:1, revision:row.revision, board});
-  writeSnapshot('programme.json', {...projectStudio(board), photos:studioPhotos(board, defaults)});
+  const program = projectStudio({...board, studioSchedule:row.data.studioSchedule});
+  writeSnapshot('programme.json', {...program, photos:studioPhotos(board, defaults)});
   writeFileSync('regie.html', reader);
 }
 

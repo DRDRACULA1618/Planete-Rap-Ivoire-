@@ -53,74 +53,167 @@ const StudioProgram = (() => {
     return result;
   }
 
-  function projectStudio(board) {
+  // En heure de Paris. Les fins du lundi sont des estimations communiquées par
+  // la production. Le mardi, la durée habituelle d'une heure reste indicative.
+  const filming = [
+    {call:'13:30', start:'14:00', startDisplay:'14 h 00', end:'15:00'},
+    {call:'15:15', start:'15:30', startDisplay:'vers 15 h 30', end:'16:20'},
+    {call:'16:20', start:'16:35', startDisplay:'entre 16 h 35 et 16 h 40', end:'17:45'},
+    {call:'13:30', start:'14:00', startDisplay:'14 h 00', end:null, estimatedEnd:'15:00'},
+    {call:'15:00', start:'15:20', startDisplay:'15 h 20 (à confirmer)', end:null, estimatedEnd:'16:20'}
+  ];
+  const defaultTransferMinutes = 45;
+  const validTransferMinutes = value => Number.isInteger(value) && value >= 0 && value <= 240;
+  const minutes = time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+  const clockLabel = time => time.replace(':', ' h ');
+  const clockAt = minute => Math.floor(minute / 60) + ' h ' + String(minute % 60).padStart(2, '0');
+
+  function studioRoster(board) {
     if (!Array.isArray(board?.items) || !Array.isArray(board.shows)) {
       throw new Error('Affectations studio indisponibles.');
     }
     const artistItems = board.items.filter(item => item?.type === 'artist' && typeof item.name === 'string');
-    const roster = artistNames.map(name => {
+    return artistNames.map(name => {
       const key = artistKey(name);
       const keys = [key, ...(artistAliases[key] || [])];
-      // Les anciennes affectations peuvent référencer une fiche, un alias ou un identifiant de catalogue.
       const ids = new Set(keys.map(value => 'roster-' + value));
       for (const item of artistItems) {
         if (keys.includes(artistKey(item.name)) || ids.has(item.id)) ids.add(item.id);
       }
       return {name, key, keys, ids};
     }).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  }
 
+  function radioAssignments(board, roster) {
+    const result = Object.fromEntries(roster.map(artist => [artist.name, []]));
+    for (const day of shootDays) {
+      for (const index of day.shows) {
+        const show = board.shows[index];
+        if (!Array.isArray(show?.artist)) throw new Error('Affectations manquantes pour l’émission ' + (index + 1));
+        const onSite = new Set([...show.artist, primaryArtist(show)]);
+        for (const artist of roster) {
+          const free = (show.free || []).filter(entry => entry && (entry.artistId ?
+            artist.ids.has(entry.artistId) : typeof entry.name === 'string' && artist.keys.includes(artistKey(entry.name))));
+          const physical = [...artist.ids].some(id => onSite.has(id)) ||
+            free.some(entry => !['Visio','Appel audio'].includes(entry.mode));
+          if (physical || free.length) {
+            result[artist.name].push({
+              number:index + 1, date:day.date, dayLabel:day.label, ...filming[index],
+              releaseKnown:filming[index].end !== null, mode:physical ? 'En studio' : free[0].mode
+            });
+          }
+        }
+      }
+    }
+    return result;
+  }
+
+  function timingIssues(radio, date, time, transfer) {
+    const errors = [], warnings = [];
+    if (!time) {
+      warnings.push('L’heure de la convocation studio reste à fixer. La compatibilité avec le plateau et le trajet reste à vérifier.');
+      return {errors,warnings};
+    }
+    const target = minutes(time);
+    for (const show of radio) {
+      if (show.date !== date || show.mode !== 'En studio') continue;
+      const call = minutes(show.call);
+      const label = 'l’émission '+show.number;
+      if (target < call) {
+        if (call - target < transfer) {
+          errors.push('Il reste '+(call-target)+' min avant le rendez-vous à Skyrock à '+clockLabel(show.call)+
+            ' pour '+label+'. Avec '+transfer+' min de trajet, départ de l’Atelier au plus tard à '+clockAt(call-transfer)+'.');
+        }
+        continue;
+      }
+      const end = minutes(show.end || show.estimatedEnd);
+      if (target < end) {
+        errors.push('Présence prévue à Skyrock pour '+label+' dès '+clockLabel(show.call)+
+          ', jusqu’à environ '+clockLabel(show.end || show.estimatedEnd)+
+          (show.releaseKnown ? '.' : ' d’après la durée estimée. La sortie reste à confirmer.'));
+      } else if (target-end < transfer) {
+        errors.push('Après '+label+', la sortie est estimée à '+clockLabel(show.end || show.estimatedEnd)+
+          (show.releaseKnown ? '.' : ' (à confirmer).')+' Il reste '+(target-end)+
+          ' min pour rejoindre l’Atelier. Avec '+transfer+' min de trajet, arrivée possible à partir de '+clockAt(end+transfer)+'.');
+      } else if (!show.releaseKnown) {
+        warnings.push('La fin de '+label+' reste à confirmer (estimation '+clockLabel(show.estimatedEnd)+
+          '). Vérifiez la sortie du plateau avant le départ pour l’Atelier.');
+      }
+    }
+    return {errors,warnings};
+  }
+
+  function defaultGroup(radio, dayIndex) {
+    const visits = radio.filter(show => show.mode === 'En studio');
+    const monday = visits.filter(show => show.date === shootDays[0].date).at(-1)?.number;
+    if (dayIndex === 0) return monday ?? 0;
+    const tuesday = visits.filter(show => show.date === shootDays[1].date).at(-1)?.number;
+    if (tuesday) return tuesday === 4 ? 2 : 3;
+    return monday === 1 ? 0 : 1;
+  }
+
+  function assessStudioMove(board, date, name, slotId, time, transferMinutes) {
+    const dayIndex = shootDays.findIndex(day => day.date === date);
+    if (dayIndex < 0 || !artistNames.includes(name)) return {errors:['Artiste ou jour inconnu.'],warnings:[]};
+    if (slotId === '' && time) return {errors:['Le créneau automatique suit l’heure de convocation proposée.'],warnings:[]};
+    if (time != null && time !== '' && !validArrivalTime(time)) {
+      return {errors:['Saisissez une heure de convocation valide.'],warnings:[]};
+    }
+    const saved = board.studioSchedule?.transferMinutes;
+    const transfer = transferMinutes === undefined ? (validTransferMinutes(saved) ? saved : defaultTransferMinutes) : transferMinutes;
+    if (!validTransferMinutes(transfer)) return {errors:['Le trajet doit durer de 0 à 240 minutes entières.'],warnings:[]};
+    const radio = radioAssignments(board,studioRoster(board))[name];
+    const slot = slotId === '' ? calls[dayIndex][defaultGroup(radio, dayIndex)] : calls[dayIndex].find(([id]) => id === slotId);
+    if (!slot) return {errors:['Créneau inconnu pour ce jour.'],warnings:[]};
+    return timingIssues(radio, date, time || slot[1], transfer);
+  }
+
+  function projectStudio(board) {
+    const roster = studioRoster(board);
+    const radioByArtist = radioAssignments(board, roster);
+    const schedule = board.studioSchedule || {};
+    const transferMinutes = validTransferMinutes(schedule.transferMinutes) ? schedule.transferMinutes : defaultTransferMinutes;
+    const assignments = {};
     const days = shootDays.map((day, index) => ({
       label: day.label,
       date: day.date,
       slots: calls[index].map(([id, time, label]) => ({
-        id, time, label, artists: [], tentativeArtists: [], arrivalTimes: {}
+        id, time, label, artists: [], tentativeArtists: [], arrivalTimes: {}, callTimes: {}, issues: {}
       }))
     }));
-
-    // Une fiche invitée, un artiste principal ou un freestyle sur place engage l’artiste.
-    // Les crédits d’un morceau et les freestyles à distance ne le retiennent pas au plateau.
-    const lastShows = shootDays.map(day => {
-      const last = new Map();
-      for (const index of day.shows) {
-        const show = board.shows[index];
-        if (!Array.isArray(show?.artist)) throw new Error('Affectations manquantes pour l’émission ' + (index + 1));
-        const ids = new Set([...show.artist, primaryArtist(show)]);
-        const names = new Set();
-        for (const free of show.free || []) {
-          if (!free || free.mode === 'Visio' || free.mode === 'Appel audio') continue;
-          if (free.artistId) ids.add(free.artistId);
-          else if (typeof free.name === 'string') names.add(artistKey(free.name));
-        }
-        for (const artist of roster) {
-          if ([...artist.ids].some(id => ids.has(id)) || artist.keys.some(key => names.has(key))) last.set(artist.key, index);
-        }
-      }
-      return last;
-    });
 
     for (const [dayIndex, day] of days.entries()) {
       const arrivals = board.studioArrivals?.[day.date];
       for (const artist of roster) {
-        const monday = lastShows[0].get(artist.key);
-        const tuesday = lastShows[1].get(artist.key);
-        let group;
-        if (dayIndex === 0) group = monday === undefined ? 0 : monday + 1;
-        else if (tuesday !== undefined) group = tuesday === 3 ? 2 : 3;
-        else group = monday === 0 ? 0 : 1;
-        const slot = day.slots[group];
+        const visits = radioByArtist[artist.name];
+        const override = schedule.assignments?.[day.date]?.[artist.key];
+        let slot = day.slots[defaultGroup(visits, dayIndex)];
+        const requested = day.slots.find(candidate => candidate.id === override?.slotId);
+        if (requested && (override.time == null || override.time === '' || validArrivalTime(override.time))) {
+          slot = requested;
+          const assignment = {slotId:slot.id};
+          if (override.time) {
+            assignment.time = override.time;
+            slot.callTimes[artist.name] = override.time;
+          }
+          (assignments[day.date] ??= {})[artist.name] = assignment;
+        }
         slot.artists.push(artist.name);
         if (artist.key === 'fababy') slot.tentativeArtists.push(artist.name);
         const time = arrivals?.[artist.key];
         if (validArrivalTime(time)) slot.arrivalTimes[artist.name] = time;
+        const issues = timingIssues(visits, day.date, slot.callTimes[artist.name] || slot.time, transferMinutes);
+        if (issues.errors.length || issues.warnings.length) slot.issues[artist.name] = issues;
       }
     }
-    // À 13 h 30 lundi, les artistes de mardi passent en premier dans la liste.
-    const hasTuesdayShow = name => Number(lastShows[1].has(artistKey(name)));
+    const hasTuesdayShow = name => Number(radioByArtist[name].some(show =>
+      show.date === days[1].date && show.mode === 'En studio'));
     days[0].slots[0].artists.sort((a, b) => hasTuesdayShow(b) - hasTuesdayShow(a));
-    return {version: 2, days};
+    return {version:2, days, radioByArtist, transferMinutes, assignments};
   }
 
-  return {artistAliases, artistKey, artistNames, primaryArtist, shootDays, themes, projectStudio, studioPhotos, validArrivalTime};
+  return {artistAliases, artistKey, artistNames, primaryArtist, shootDays, themes, projectStudio, studioPhotos,
+    validArrivalTime, validTransferMinutes, assessStudioMove};
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = StudioProgram;
