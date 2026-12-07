@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "days": [
+    {
+      "label": "lundi 21 déc.",
+      "slots": [
+        {
+          "number": 1,
+          "theme": "La nouvelle génération",
+          "artists": [
+            "Ameka Zrai",
+            "Arii",
+            "Bad Jess",
+            "Dre A",
+            "Fababy",
+            "L’Oiseau Rare",
+            "LA M1M1",
+            "Le Juiice",
+            "OG Mahilet",
+            "Sindika",
+            "Toumalewe",
+            "TRK"
+          ]
+        },
+        {
+          "number": 2,
+          "theme": "Ameka Zrai",
+          "artists": [
+            "Arii",
+            "Bad Jess",
+            "Big Chekete",
+            "Dre A",
+            "Fababy",
+            "Goh Dedi",
+            "KRM",
+            "LA M1M1",
+            "Lamine Lossa",
+            "Le Juiice",
+            "Rbib",
+            "THB",
+            "Toumalewe"
+          ]
+        },
+        {
+          "number": 3,
+          "theme": "Dre A / Les Girls",
+          "artists": [
+            "Big Chekete",
+            "Fababy",
+            "Goh Dedi",
+            "KRM",
+            "L’Oiseau Rare",
+            "Lamine Lossa",
+            "OG Mahilet",
+            "Rbib",
+            "Sindika",
+            "THB",
+            "Toumalewe",
+            "TRK"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "mardi 22 déc.",
+      "slots": [
+        {
+          "number": 4,
+          "theme": "TRK",
+          "artists": [
+            "Arii",
+            "Bad Jess",
+            "Big Chekete",
+            "Dre A",
+            "Fababy",
+            "Goh Dedi",
+            "Hoodbaby",
+            "KRM",
+            "LA M1M1",
+            "Lamine Lossa",
+            "Le Juiice",
+            "Rbib",
+            "Sindika",
+            "THB"
+          ]
+        },
+        {
+          "number": 5,
+          "theme": "Sindika",
+          "artists": [
+            "Arii",
+            "Bad Jess",
+            "Big Chekete",
+            "Dre A",
+            "Fababy",
+            "Goh Dedi",
+            "KRM",
+            "L’Oiseau Rare",
+            "LA M1M1",
+            "Lamine Lossa",
+            "Le Juiice",
+            "OG Mahilet",
+            "Rbib",
+            "THB",
+            "Toumalewe"
+          ]
+        }
+      ]
+    }
+  ],
+  "updatedAt": "2026-12-07T13:48:12.909Z"
+}
