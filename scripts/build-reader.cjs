@@ -133,8 +133,8 @@ function buildReader(editor) {
     fn(editor,'function convocations(day){'),
     renderBoard,section('const columnIcons =','const dibyProgram ='),
     'const dibyProgram=themes.map(theme=>({theme}));',
-    // Lecture seule : la zone Influenceurs de la régie, sans ajout ni retrait.
-    "function influencerZone(show){const zone=make('div','','influencer-zone');const head=make('div','','influencer-head');head.append(make('span','📱 Influenceurs','principal-label'));zone.append(head);const list=show.influencer||[];if(!list.length)zone.append(make('p','Aucun influenceur','influencer-empty'));for(const person of list){const row=make('div','','card influencer-card');const info=make('div');info.append(make('b',person.name));if(person.handle)info.append(make('div',person.handle,'track-duration'));row.append(info);zone.append(row)}return zone}",
+    // Lecture seule : zones Influenceurs / DJ / Staff de la régie, sans ajout ni retrait.
+    "function personZone(kind,show){const info=peopleKinds[kind];const zone=make('div','','influencer-zone '+kind+'-zone');const head=make('div','','influencer-head');head.append(make('span',info.label,'principal-label'));zone.append(head);const list=show[kind]||[];if(!list.length)zone.append(make('p',info.empty,'influencer-empty'));for(const person of list){const row=make('div','','card influencer-card '+kind+'-card');const details=make('div');details.append(make('b',person.name));if(person[info.key])details.append(make('div',person[info.key],'track-duration'));row.append(details);zone.append(row)}return zone}",
     section('const showInfo = [','function setRecurring('),
     readerShow(editor), "$('zip-all').onclick=()=>downloadMasters('all');",
     section('function setupLibraryToggle(',"$('import-local').onclick="),

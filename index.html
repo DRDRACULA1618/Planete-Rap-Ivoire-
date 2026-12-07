@@ -102,6 +102,7 @@ summary.day-chip::after{content:'▾';margin-left:6px;color:var(--accent);transi
 .track-selects{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:5px}.track-selects .track-master{margin:0}
 .track-kind{width:auto;max-width:100%;min-height:32px;padding:3px 5px;font-size:12px;font-weight:700;background:#151514;color:#d9d7d0;border:1px solid #444;border-radius:8px}
 .track-kind.is-free{background:#0d2233;color:#bfe3ff;border-color:#4ea8de}.card.free-track{box-shadow:inset 3px 0 0 #4ea8de}
+.people-count{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:12px;color:var(--muted);margin:0 0 10px}.people-count b{color:#f6f5ef}.people-count.big{font-size:15px;gap:8px 18px;margin:0}.people-count.big b{color:var(--accent-soft)}#people-total{background:#151514;border:1px solid #2c2c2a;border-radius:12px;padding:10px 14px;margin:0 0 14px}.people-title{margin:0 0 4px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.card.staff-card{box-shadow:inset 3px 0 0 #4ea8de;padding-left:14px}.card.dj-card{box-shadow:inset 3px 0 0 #ffd23f;padding-left:14px}
 .influencer-zone{margin-top:14px;padding-top:10px;border-top:1px dashed #F77F0055}.influencer-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.influencer-head button{font-size:12px;padding:5px 9px}.influencer-empty{font-size:12px;color:var(--muted);margin:4px 0}.card.influencer-card{box-shadow:inset 3px 0 0 #c77dff;padding-left:14px}
 .track-count.time{margin-left:6px;background:#1b1b1b;color:#ddd;border-color:#555}.track-count.time.full{background:#0c3826;color:#e1fff0;border-color:var(--green-soft)}.track-count.time.over{background:#3a0d0d;color:#ffb4b4;border-color:#e5484d}
 .track-count.free{margin-left:6px;background:#0d2233;color:#bfe3ff;border-color:#4ea8de}
@@ -724,34 +725,58 @@ function addEntry(type,index,artist){
   };
  });
 }
-function addInfluencer(index){
- open('Ajouter un influenceur',()=>{
-  const name=input('Nom de l’influenceur','text',true);
-  const handle=input('Réseau / compte (ex. TikTok @pseudo)','text');
+function addPerson(kind,index){
+ const info=peopleKinds[kind];
+ open('Ajouter '+info.article,()=>{
+  const name=input('Nom','text',true);
+  const detail=input(info.field,'text');
   return()=>{
    const title=name.value.trim();if(!title)return;
-   const entry={id:crypto.randomUUID(),name:title,handle:handle.value.trim()};
-   return save('Influenceur ajouté.',board=>{const show=board.shows[index];(show.influencer=show.influencer||[]).push(entry)});
+   const entry={id:crypto.randomUUID(),name:title,[info.key]:detail.value.trim()};
+   return save(info.added,board=>{const show=board.shows[index];(show[kind]=show[kind]||[]).push(entry)});
   };
  });
 }
-function influencerZone(show,index){
- const zone=make('div','','influencer-zone');
+function personZone(kind,show,index){
+ const info=peopleKinds[kind];
+ const zone=make('div','','influencer-zone '+kind+'-zone');
  const head=make('div','','influencer-head');
- head.append(make('span','📱 Influenceurs','principal-label'),button('+ Influenceur',()=>addInfluencer(index)));
+ head.append(make('span',info.label,'principal-label'),button('+ '+info.button,()=>addPerson(kind,index)));
  zone.append(head);
- const list=show.influencer||[];
- if(!list.length)zone.append(make('p','Aucun influenceur','influencer-empty'));
+ const list=show[kind]||[];
+ if(!list.length)zone.append(make('p',info.empty,'influencer-empty'));
  for(const person of list){
-  const row=make('div','','card influencer-card');
-  const info=make('div');info.append(make('b',person.name));if(person.handle)info.append(make('div',person.handle,'track-duration'));
-  const remove=button('×',()=>save('Influenceur retiré.',board=>{const target=board.shows[index];target.influencer=(target.influencer||[]).filter(entry=>entry.id!==person.id)}));
+  const row=make('div','','card influencer-card '+kind+'-card');
+  const details=make('div');details.append(make('b',person.name));if(person[info.key])details.append(make('div',person[info.key],'track-duration'));
+  const remove=button('×',()=>save(info.removed,board=>{const target=board.shows[index];target[kind]=(target[kind]||[]).filter(entry=>entry.id!==person.id)}));
   remove.setAttribute('aria-label','Retirer '+person.name);
-  row.append(info,remove);zone.append(row);
+  row.append(details,remove);zone.append(row);
  }
  return zone;
 }
 const TRACK_LIMIT=5;
+const peopleKinds={
+ influencer:{label:'📱 Influenceurs',button:'Influenceur',article:'un influenceur',field:'Réseau / compte (ex. TikTok @pseudo)',key:'handle',empty:'Aucun influenceur',added:'Influenceur ajouté.',removed:'Influenceur retiré.'},
+ dj:{label:'🎧 DJ',button:'DJ',article:'un DJ',field:'Contact ou compte (facultatif)',key:'handle',empty:'Aucun DJ',added:'DJ ajouté.',removed:'DJ retiré.'},
+ staff:{label:'🛠 Staff',button:'Staff',article:'un membre du staff',field:'Rôle (ex. manager, maquilleuse, DJ)',key:'role',empty:'Aucun membre du staff',added:'Membre du staff ajouté.',removed:'Membre du staff retiré.'}
+};
+const personKey=name=>String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'').toLowerCase();
+function peopleCount(indexes){
+ const artists=new Set(),influencers=new Set(),dj=new Set(),staff=new Set();
+ for(const index of indexes){
+  const show=state.shows[index];if(!show)continue;
+  for(const id of show.artist||[])if(state.items.some(item=>item.id===id&&item.type==='artist'))artists.add(id);
+  for(const person of show.influencer||[])influencers.add(personKey(person.name));
+  for(const person of show.dj||[])dj.add(personKey(person.name));
+  for(const person of show.staff||[])staff.add(personKey(person.name));
+ }
+ return {artists:artists.size,influencers:influencers.size,dj:dj.size,staff:staff.size,total:artists.size+influencers.size+dj.size+staff.size};
+}
+function peopleSummary(count,big){
+ const line=make('div','','people-count'+(big?' big':''));
+ line.append(make('b','👥 '+count.total+' personne'+(count.total>1?'s':'')),make('span','🎤 '+count.artists+' artiste'+(count.artists>1?'s':'')),make('span','📱 '+count.influencers+' influenceur'+(count.influencers>1?'s':'')),make('span','🎧 '+count.dj+' DJ'),make('span','🛠 '+count.staff+' staff'));
+ return line;
+}
 const trackKinds=[['','Morceau programmé'],['pbo','Freestyle · PBO'],['pur','Freestyle pur']];
 const programmed=show=>(show.track||[]).filter(track=>!track.kind);
 const freeModes=['En studio','Appel audio','Visio'];
@@ -1220,6 +1245,10 @@ function renderDayFilter(){
   panel.append(people);
   const influencers=day.shows.flatMap(index=>(state.shows[index]?.influencer||[]).map(person=>person.name+(person.handle?' · '+person.handle:'')+' (É'+(index+1)+')'));
   if(influencers.length)panel.append(make('p','📱 Influenceurs : '+influencers.join(' · '),'day-guests'));
+  const djList=day.shows.flatMap(index=>(state.shows[index]?.dj||[]).map(person=>person.name+' (É'+(index+1)+')'));
+  if(djList.length)panel.append(make('p','🎧 DJ : '+djList.join(' · '),'day-guests'));
+  const staffList=day.shows.flatMap(index=>(state.shows[index]?.staff||[]).map(person=>person.name+(person.role?' · '+person.role:'')+' (É'+(index+1)+')'));
+  if(staffList.length)panel.append(make('p','🛠 Staff : '+staffList.join(' · '),'day-guests'));
   const guests=day.shows.flatMap(index=>(showInfo[index]?.guests||[]).map(name=>name+' (É'+(index+1)+')'));
   if(guests.length)panel.append(make('p','Prises de parole : '+guests.join(' · '),'day-guests'));
   details.append(panel);
@@ -1246,6 +1275,10 @@ function render(){
  $('beat-count').textContent='('+beats.length+')';
  $('beat-catalog').replaceChildren(...(beats.length?beats.map(item=>card(item,true)):[make('p','Ajoute une instru, puis glisse-la dans une émission.','empty')]));
  $('shows').replaceChildren(...state.shows.map(renderShow));
+ {let total=$('people-total');if(!total){total=make('div');total.id='people-total';$('shows').before(total)}
+  const indexes=activeDay?activeDay.shows:state.shows.map((_,i)=>i);
+  const head=make('p',activeDay?'Présents au tournage du '+activeDay.label:'Toute la campagne (sans doublon)','people-title');
+  total.replaceChildren(head,peopleSummary(peopleCount(indexes),true))}
  [...$('shows').children].forEach((section,index)=>section.hidden=!!activeDay&&!activeDay.shows.includes(index));
  renderDayFilter();
  renderRecurring();
@@ -1489,7 +1522,7 @@ function renderShow(show,index){
     row.classList.add('entry-card');details.className='entry-details';const rowActions=make('div','','entry-actions');rowActions.append(button('Déplacer',()=>chooseShow(item,index)),remove);row.append(details,rowActions);content.append(row);
    }
   });
-  if(key==='artist')content.append(influencerZone(show,index));
+  if(key==='artist'){content.prepend(peopleSummary(peopleCount([index])));content.append(personZone('influencer',show,index),personZone('dj',show,index),personZone('staff',show,index))}
   return col;
  }));
  section.append(toolbar,board);
