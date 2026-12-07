@@ -121,6 +121,18 @@ const drop=$('drop');
 ['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
 ['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
 drop.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+function post(body,item,done){
+ return new Promise((ok,ko)=>{
+  const xhr=new XMLHttpRequest();xhr.open('POST',PHOTO_API);xhr.responseType='json';
+  const name=item.file.name;
+  xhr.upload.onprogress=e=>{if(!e.lengthComputable)return;const part=e.loaded/e.total;$('progress').value=done+part*0.95;$('status').textContent='Envoi de '+name+' : '+Math.round(part*100)+' %'+(part>=1?' · enregistrement dans le Drive…':'')};
+  xhr.upload.onload=()=>{$('status').textContent='Envoi de '+name+' : 100 % · enregistrement dans le Drive…'};
+  xhr.onload=()=>xhr.response?ok(xhr.response):ko(new Error('réponse vide, réessaie'));
+  xhr.onerror=()=>ko(new Error('connexion coupée, réessaie'));
+  xhr.timeout=10*60*1000;xhr.ontimeout=()=>ko(new Error('trop long, réessaie'));
+  xhr.send(body);
+ });
+}
 const toBase64=file=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(file)});
 $('form').onsubmit=async e=>{
  e.preventDefault();
@@ -129,17 +141,16 @@ $('form').onsubmit=async e=>{
  if(!$('artist').value){$('status').textContent='Choisis d’abord l’artiste.';return}
  if(!todo.length){$('status').textContent='Ajoute au moins une photo.';return}
  $('send').disabled=true;$('progress').hidden=false;$('progress').max=todo.length;$('progress').value=0;
- let ok=0;
+ let ok=0,done=0;
  for(const item of todo){
-  $('status').textContent='Envoi de '+item.file.name+'…';
+  $('status').textContent='Préparation de '+item.file.name+'… ('+(done+1)+'/'+todo.length+')';
   try{
    const body=JSON.stringify({artiste:$('artist').value,par:$('by').value.trim(),contact:$('contact').value.trim(),type:item.type,nomOrigine:item.file.name,data:await toBase64(item.file)});
-   const r=await fetch(PHOTO_API,{method:'POST',body});
-   const j=await r.json();
+   const j=await post(body,item,done);
    if(!j.ok)throw new Error(j.erreur);
    item.done=true;item.el.classList.add('ok');item.label.textContent='✓ '+j.nom;ok++;
   }catch(err){item.el.classList.add('err');item.label.textContent=item.file.name+' : '+(err.message||'échec, réessaie')}
-  $('progress').value++;
+  done++;$('progress').value=done;
  }
  $('send').disabled=false;$('progress').hidden=true;
  $('status').textContent=ok===todo.length?'Merci ! '+ok+' photo(s) bien reçue(s) pour '+$('artist').value+'.':ok+'/'+todo.length+' photo(s) envoyée(s). Réessaie pour celles en rouge.';
