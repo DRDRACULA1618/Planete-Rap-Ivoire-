@@ -34,6 +34,8 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
 .status{min-height:22px;font-size:14px;color:var(--accent-soft);margin:6px 0 0}
 .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
 .search{margin:0 0 6px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}.chip{min-height:36px;padding:6px 14px;border-radius:999px;background:transparent;color:#f6f5ef;border:1px solid #555;font-size:14px}.chip b{margin-left:4px}.chip.active{background:var(--accent);color:#111;border-color:var(--accent)}.chip.miss b{color:#ffb4b4}.chip.miss.active b{color:#111}
+h2 small.miss{color:#ffb4b4;margin-left:8px}
 .lock{grid-column:1/-1;font-size:13px;color:var(--muted)}
 footer{max-width:980px;margin:30px auto 40px;padding:0 clamp(16px,4vw,48px);color:#777;font-size:13px}
 @media(max-width:560px){.row{grid-template-columns:1fr}.row button{width:100%}}
@@ -43,6 +45,7 @@ footer{max-width:980px;margin:30px auto 40px;padding:0 clamp(16px,4vw,48px);colo
 <main>
 <div class="intro">Choisis le titre que tu envoies, puis dépose son <b>master</b> (WAV, AIFF, FLAC ou MP3 320, 50 Mo max.). <b>Un seul dépôt par titre :</b> une fois le master reçu, le titre est verrouillé. Pour le remplacer, contacte les admins : Ced ou Gaoussou.</div>
 <input class="search" id="search" type="search" placeholder="Rechercher un titre ou un artiste" aria-label="Rechercher un titre ou un artiste">
+<div class="filters" id="filters" role="group" aria-label="Filtrer les titres"></div>
 <div id="lists"><p class="status">Chargement du programme…</p></div>
 </main>
 <footer>Diby Production · Universal Music Africa · Virgin Music Afrique. Les fichiers déposés servent uniquement à la préparation des émissions.</footer>
@@ -100,18 +103,35 @@ function entries(){
  }));
  return list;
 }
+let statusFilter='all';
+function renderFilters(all){
+ const missing=all.filter(e=>!e.master).length,received=all.length-missing;
+ const chips=[['all','Tous',all.length],['missing','Manquants',missing],['received','Reçus',received]].map(([key,label,count])=>{
+  const b=make('button','','chip'+(key==='missing'?' miss':'')+(statusFilter===key?' active':''));b.type='button';
+  b.append(label,make('b',String(count)));b.setAttribute('aria-pressed',String(statusFilter===key));
+  b.onclick=()=>{statusFilter=key;render()};return b;
+ });
+ $('filters').replaceChildren(...chips);
+}
 function render(){
  const q=norm($('search').value.trim());
- const groups=new Map();
- for(const entry of entries()){
+ const all=entries();renderFilters(all);
+ const groups=new Map(),totals=new Map();
+ for(const entry of all){
+  if(!totals.has(entry.show))totals.set(entry.show,{n:0,done:0});
+  const t=totals.get(entry.show);t.n++;if(entry.master)t.done++;
+ }
+ for(const entry of all){
   if(q&&!norm(entry.title+' '+entry.artists).includes(q))continue;
+  if(statusFilter==='missing'&&entry.master||statusFilter==='received'&&!entry.master)continue;
   if(!groups.has(entry.show))groups.set(entry.show,[]);
   groups.get(entry.show).push(entry);
  }
  const out=[];
  for(const [show,list] of [...groups].sort((a,b)=>a[0]-b[0])){
-  const done=list.filter(e=>e.master).length;
-  const h=make('h2',show<0?'Titre d’ouverture des 5 émissions':shows[show]);h.append(make('small',done+'/'+list.length+' master(s) reçu(s)'));
+  const t=totals.get(show);
+  const h=make('h2',show<0?'Titre d’ouverture des 5 émissions':shows[show]);h.append(make('small',t.done+'/'+t.n+' master(s) reçu(s)'));
+  if(t.n>t.done)h.append(make('small',(t.n-t.done)+' manquant(s)','miss'));
   const box=make('div','','list');
   for(const entry of list){
    const row=make('div','','row'+(entry.master?' done':'')+(show<0?' rec':''));
@@ -128,7 +148,7 @@ function render(){
   }
   out.push(h,box);
  }
- $('lists').replaceChildren(...(out.length?out:[make('p','Aucun titre ne correspond.','status')]));
+ $('lists').replaceChildren(...(out.length?out:[make('p',statusFilter==='missing'&&!q?'Tous les masters sont reçus 🎉':'Aucun titre ne correspond.','status')]));
 }
 function openDialog(entry){
  current=entry;
