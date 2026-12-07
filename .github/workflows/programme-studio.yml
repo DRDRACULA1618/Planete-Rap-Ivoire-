@@ -25,8 +25,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Enregistrer les deux freestyles PBO
-        if: github.event_name == 'push' && github.event.head_commit.message == 'Programmer Noj et Purple Pix en freestyle PBO'
+      - name: Corriger le nom affiché de Puppx
+        if: github.event_name == 'push' && github.event.head_commit.message == 'Corriger le nom de Puppx dans la régie'
         run: |
           node <<'NODE'
           const fs=require('node:fs');
@@ -39,18 +39,22 @@ jobs:
               if(!read.ok)throw Error('Lecture refusée '+read.status);
               const [row]=await read.json();
               const board=row.data;
-              if(board.freestylesNojPurplePixAdded)return;
-              for(const [index,name,id,title] of [[0,'Noj','noj','Mood A2FO Love'],[4,'Purple Pix','purple-pix','Titre à définir']]){
-                const show=board.shows[index];
-                let artist=board.items.find(i=>i.type==='artist'&&i.name.trim().toLowerCase()===name.toLowerCase());
-                if(!artist){artist={type:'artist',id:'roster-'+id,name,media:''};board.items.push(artist);}
-                const trackId='pbo-'+id;
-                if(!show.track.some(t=>t.id===trackId))show.track.push({id:trackId,name:title+' · '+name,kind:'pbo',mode:'En studio'});
-                const entry=show.free.find(e=>e.artistId===artist.id||e.name?.toLowerCase()===name.toLowerCase());
-                const fields={artistId:artist.id,name,kind:'pbo',mode:'En studio',sound:{type:'track',id:trackId}};
-                if(entry)Object.assign(entry,fields);else show.free.push({id:'free-'+id,...fields});
+              const artist=board.items.find(item=>item.type==='artist'&&item.id==='roster-purple-pix');
+              if(!artist)throw Error('Fiche introuvable');
+              const oldName=/^(?:Purple Pix|Purple X)$/i;
+              let changed=false;
+              if(oldName.test(artist.name)){artist.name='Puppx';changed=true;}
+              for(const show of board.shows){
+                for(const entry of show.free){
+                  if(entry.artistId===artist.id&&oldName.test(entry.name)){entry.name='Puppx';changed=true;}
+                }
+                for(const track of show.track){
+                  if(track.id!=='pbo-purple-pix')continue;
+                  const corrected=track.name.replace(/ · Purple (?:Pix|X)$/i,' · Puppx');
+                  if(track.name!==corrected){track.name=corrected;changed=true;}
+                }
               }
-              board.freestylesNojPurplePixAdded=true;
+              if(!changed)return;
               const write=await fetch(url+'&revision=eq.'+row.revision+'&select=revision',{method:'PATCH',headers:{apikey,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({revision:row.revision+1,data:board})});
               if(!write.ok)throw Error('Écriture refusée '+write.status);
               if((await write.json()).length)return;
