@@ -1,0 +1,49 @@
+name: Actualiser le programme studio public
+on:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - studio-program.js
+      - scripts/publish-studio.cjs
+      - .github/workflows/programme-studio.yml
+  schedule:
+    - cron: '2-59/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+concurrency:
+  group: publier-programme-studio
+  cancel-in-progress: false
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Actualiser uniquement les informations du studio
+        shell: bash
+        run: |
+          set -euo pipefail
+          ref=refs/heads/programme-studio-public
+          parents=()
+          if git ls-remote --exit-code --heads origin "$ref" >/dev/null; then
+            git fetch --depth=1 origin "$ref"
+            parents=(-p "$(git rev-parse FETCH_HEAD)")
+            git show FETCH_HEAD:programme.json > programme.json
+          else
+            result=$?
+            if [[ $result != 2 ]]; then exit "$result"; fi
+          fi
+          node scripts/publish-studio.cjs
+          blob=$(git hash-object -w programme.json)
+          tree=$(printf '100644 blob %s\tprogramme.json\n' "$blob" | git mktree)
+          if [[ ${#parents[@]} -gt 0 && "$tree" == "$(git rev-parse 'FETCH_HEAD^{tree}')" ]]; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          commit=$(git commit-tree "$tree" "${parents[@]}" -m 'Actualiser le programme studio en lecture seule')
+          git push origin "$commit:$ref"
