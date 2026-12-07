@@ -69,6 +69,7 @@ function publicShow(show) {
     artist:strings(show.artist),
     beat:strings(show.beat),
     noFreestyle:strings(show.noFreestyle),
+    influencer:namedEntries(show.influencer).map(entry => ({name:entry.name, handle:text(entry.handle)})),
     track:namedEntries(show.track).map(entry => ({
       ...publicEntry(entry), masterDeposited:!!entry.master, masterReceived:entry.masterReceived === true || !!entry.master,
       master:publicMaster(entry.master, entry.name)
