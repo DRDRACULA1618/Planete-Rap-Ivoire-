@@ -72,6 +72,7 @@ function publicShow(show) {
     influencer:namedEntries(show.influencer).map(entry => ({name:entry.name, handle:text(entry.handle)})),
     staff:namedEntries(show.staff).map(entry => ({name:entry.name, role:text(entry.role)})),
     dj:namedEntries(show.dj).map(entry => ({name:entry.name, handle:text(entry.handle)})),
+    extraSeats:show.extraSeats && Number.isFinite(Number(show.extraSeats.count)) ? {count:Math.max(0, Math.min(99, Math.round(Number(show.extraSeats.count)))), note:text(show.extraSeats.note)} : null,
     track:namedEntries(show.track).map(entry => ({
       ...publicEntry(entry), masterDeposited:!!entry.master, masterReceived:entry.masterReceived === true || !!entry.master,
       master:publicMaster(entry.master, entry.name)
