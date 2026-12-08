@@ -102,7 +102,7 @@ summary.day-chip::after{content:'▾';margin-left:6px;color:var(--accent);transi
 .track-selects{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:5px}.track-selects .track-master{margin:0}
 .track-kind{width:auto;max-width:100%;min-height:32px;padding:3px 5px;font-size:12px;font-weight:700;background:#151514;color:#d9d7d0;border:1px solid #444;border-radius:8px}
 .track-kind.is-free{background:#0d2233;color:#bfe3ff;border-color:#4ea8de}.card.free-track{box-shadow:inset 3px 0 0 #4ea8de}
-.people-count{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:12px;color:var(--muted);margin:0 0 10px}.people-count b{color:#f6f5ef}.people-extra{color:var(--accent-soft)}.people-count.big{font-size:15px;gap:8px 18px;margin:0}.people-count.big b{color:var(--accent-soft)}#people-total{background:#151514;border:1px solid #2c2c2a;border-radius:12px;padding:10px 14px;margin:0 0 14px}.people-title{margin:0 0 4px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.card.staff-card{box-shadow:inset 3px 0 0 #4ea8de;padding-left:14px}.card.dj-card{box-shadow:inset 3px 0 0 #ffd23f;padding-left:14px}
+.people-count{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:12px;color:var(--muted);margin:0 0 10px}.people-count b{color:#f6f5ef}.qualifier{font-weight:400;font-size:.82em;color:var(--muted)}.person-card .initials{width:40px;height:40px;border-radius:50%;display:inline-grid;place-items:center;background:#222;border:2px solid #555;font-weight:800;font-size:13px;flex:none}.person-card.staff-card .initials{border-color:#4ea8de}.person-card.influencer-card .initials{border-color:#c77dff}.person-card.dj-card .initials{border-color:#ffd23f}.people-extra{color:var(--accent-soft)}.people-count.big{font-size:15px;gap:8px 18px;margin:0}.people-count.big b{color:var(--accent-soft)}#people-total{background:#151514;border:1px solid #2c2c2a;border-radius:12px;padding:10px 14px;margin:0 0 14px}.people-title{margin:0 0 4px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.card.staff-card{box-shadow:inset 3px 0 0 #4ea8de;padding-left:14px}.card.dj-card{box-shadow:inset 3px 0 0 #ffd23f;padding-left:14px}
 .influencer-zone{margin-top:14px;padding-top:10px;border-top:1px dashed #F77F0055}.influencer-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.influencer-head button{font-size:12px;padding:5px 9px}.influencer-empty{font-size:12px;color:var(--muted);margin:4px 0}.card.influencer-card{box-shadow:inset 3px 0 0 #c77dff;padding-left:14px}
 .track-count.time{margin-left:6px;background:#1b1b1b;color:#ddd;border-color:#555}.track-count.time.full{background:#0c3826;color:#e1fff0;border-color:var(--green-soft)}.track-count.time.over{background:#3a0d0d;color:#ffb4b4;border-color:#e5484d}
 .track-count.free{margin-left:6px;background:#0d2233;color:#bfe3ff;border-color:#4ea8de}
@@ -137,7 +137,7 @@ html.studio-view,html.studio-view body{height:100%;margin:0;padding:0}
 <main>
 <div class="library" id="library">
 <section aria-labelledby="artists-title">
-<div class="toolbar"><button type="button" class="collapse-toggle" id="toggle-artists" aria-expanded="true" aria-controls="artist-catalog"><span class="chevron" aria-hidden="true"></span><h2 id="artists-title">Artistes <span class="count" id="artist-count"></span></h2></button><button class="primary" id="add-artist">+ Artiste</button></div>
+<div class="toolbar"><button type="button" class="collapse-toggle" id="toggle-artists" aria-expanded="true" aria-controls="artist-catalog"><span class="chevron" aria-hidden="true"></span><h2 id="artists-title">Le Gbonhi <span class="count" id="artist-count"></span></h2></button><button class="primary" id="add-artist">+ Artiste</button></div>
 <div id="artist-catalog" class="catalog"></div>
 </section>
 <section aria-labelledby="beats-title">
@@ -692,7 +692,7 @@ function card(item,inCatalog,index){
    }
   }
  }
- if(item.type==='artist')info.append(name);
+ if(item.type==='artist'){name.append(make('span',' (artiste)','qualifier'));info.append(name)}
  const source=inCatalog?undefined:index;
  makeDraggable(el,item,source);
  el.append(button(inCatalog?'Affecter':'Déplacer',()=>chooseShow(item,source)));
@@ -775,6 +775,25 @@ function personZone(kind,show,index){
  return zone;
 }
 const TRACK_LIMIT=5;
+const peopleLabels={influencer:'influenceur',dj:'DJ',staff:'staff'};
+function peopleCards(indexes){
+ const seen=new Map();
+ for(const index of indexes)for(const kind of ['influencer','dj','staff'])for(const person of state.shows[index]?.[kind]||[]){
+  const key=kind+':'+personKey(person.name);
+  if(!seen.has(key))seen.set(key,{kind,person,shows:[]});
+  seen.get(key).shows.push(index+1);
+ }
+ const order={staff:0,influencer:1,dj:2};
+ return [...seen.values()].sort((a,b)=>order[a.kind]-order[b.kind]||a.person.name.localeCompare(b.person.name,'fr')).map(({kind,person,shows})=>{
+  const el=make('div','','card person-card '+kind+'-card');
+  const badge=make('span',person.name.split(/\s+/).filter(word=>word.length>1).slice(0,2).map(word=>word[0]).join('').toUpperCase(),'initials');
+  const info=make('div');const name=make('b',person.name);
+  const detail=kind==='staff'?person.role:person.handle;
+  name.append(make('span',' ('+peopleLabels[kind]+(detail?' · '+detail:'')+')','qualifier'));
+  info.append(name,make('div','Émission'+(shows.length>1?'s ':' ')+shows.join(', '),'track-duration'));
+  el.append(badge,info);return el;
+ });
+}
 const peopleKinds={
  influencer:{label:'📱 Influenceurs',button:'Influenceur',article:'un influenceur',field:'Réseau / compte (ex. TikTok @pseudo)',key:'handle',empty:'Aucun influenceur',added:'Influenceur ajouté.',removed:'Influenceur retiré.'},
  dj:{label:'🎧 DJ',button:'DJ',article:'un DJ',field:'Contact ou compte (facultatif)',key:'handle',empty:'Aucun DJ',added:'DJ ajouté.',removed:'DJ retiré.'},
@@ -1293,8 +1312,9 @@ function render(){
  const activeDay=shootDays.find(day=>day.key===dayFilter);
  const convoked=activeDay?new Set(convocations(activeDay).map(entry=>entry.artist.id)):null;
  const shown=convoked?artists.filter(item=>convoked.has(item.id)):artists;
- $('artist-catalog').replaceChildren(...shown.map(item=>card(item,true)));
- $('artist-count').textContent=convoked?'('+shown.length+' convoqués · '+activeDay.label+')':'('+artists.length+')';
+ const others=peopleCards(activeDay?activeDay.shows:state.shows.map((_,i)=>i));
+ $('artist-catalog').replaceChildren(...shown.map(item=>card(item,true)),...others);
+ $('artist-count').textContent=convoked?'('+(shown.length+others.length)+' convoqués · '+activeDay.label+')':'('+(artists.length+others.length)+')';
  $('beat-count').textContent='('+beats.length+')';
  $('beat-catalog').replaceChildren(...(beats.length?beats.map(item=>card(item,true)):[make('p','Ajoute une instru, puis glisse-la dans une émission.','empty')]));
  $('shows').replaceChildren(...state.shows.map(renderShow));
@@ -1446,7 +1466,7 @@ function renderShow(show,index){
  {const n=programmed(show).length;if(n>TRACK_LIMIT){const warn=make('p','⚠ '+n+' morceaux programmés : '+TRACK_LIMIT+' maximum + le titre d’ouverture','track-warning show-warning');meta.append(warn)}}
  toolbar.append(meta,actions);
  const board=make('div','','board');
- board.append(...[['artist','Artistes'],['track','Titres à passer'],['beat','Instrus'],['free','Freestyles']].map(([key,label])=>{
+ board.append(...[['artist','Le Gbonhi'],['track','Titres à passer'],['beat','Instrus'],['free','Freestyles']].map(([key,label])=>{
   const col=make('div','','column');
   const heading=make('h3');
   heading.innerHTML='<svg class="column-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+columnIcons[key]+'</svg>';
