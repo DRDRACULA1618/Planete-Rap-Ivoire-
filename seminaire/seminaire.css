@@ -27,3 +27,5 @@ button,input,select{font:inherit;color:inherit;border-radius:.45rem;border:1px s
 .match-popover strong{color:#ffca88}
 .match-popover .member-match{margin:.35rem 0 0;color:inherit;overflow-wrap:anywhere}
 @media(pointer:coarse){.member-name-line .match-trigger{min-width:2.5rem;min-height:2.5rem}}
+
+.return-available{display:block;width:fit-content;margin-top:.35rem;padding:.3rem .5rem;border:1px solid #4aa66a;border-radius:.45rem;background:#163420;color:#b8f4c7;font-size:.78rem;font-weight:800}.filmed-artist{margin:.45rem 0;padding:.4rem .5rem;border-radius:.45rem;background:#1a211b}.filmed-artist strong{color:#f8f5ef}

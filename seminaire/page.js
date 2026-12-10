@@ -183,6 +183,20 @@
     return [trigger,bubble];
   }
 
+  function radioReturnLabel(radio,possible,appointments) {
+    const ordered = radio.filter(item => /^\d{2} h \d{2}$/.test(item.availableAfter || ''))
+      .sort((a,b) => a.availableAfter.localeCompare(b.availableAfter));
+    if (!ordered.length) return '';
+    const last = ordered[ordered.length-1];
+    const time = last.availableAfter;
+    const duringBreak = time >= '17 h 30' && time < '18 h 30';
+    const travel = last.mode && last.mode !== 'En studio' ? ' · à distance' : ' · trajet inclus';
+    return 'Disponible à l’Atelier dès '+time+travel+
+      (duringBreak ? ' · pause jusqu’à 18 h 30' : '')+
+      (possible.length ? ' · autre présence radio à confirmer' : '')+
+      (appointments.length ? ' · rendez-vous à vérifier' : '');
+  }
+
   function members(group,date) {
     const section = el('div');
     section.append(el('span','Artistes','label'));
@@ -190,7 +204,7 @@
     const members = group.artistIds.map(id => current.artists.find(artist => artist.id === id)).filter(Boolean);
     const ordered = members.map((artist,index) => ({artist,index,...availability(artist,date)}))
       .sort((a,b) => a.rank-b.rank || a.index-b.index);
-    for (const {artist,known,radio,possible,tentative,available} of ordered) {
+    for (const {artist,known,radio,possible,tentative,appointments,available} of ordered) {
       const row = el('li',undefined,'member'+(available?' available':''));
       if (/^data:image\/(?:png|jpe?g|webp);base64,/i.test(artist.media)) {
         const image = el('img',undefined,'portrait');image.alt = '';image.src = artist.media;row.append(image);
@@ -207,12 +221,11 @@
       for (const appearance of radio) {
         const slot = current.broadcasts?.find(day => day.date === date)?.shows?.find(show => show.number === appearance.show);
         const range = slot?.start && slot?.end ? ' : '+timeLabel(slot.start)+' – '+timeLabel(slot.end) : '';
-        const remote = appearance.mode && appearance.mode !== 'En studio';
-        const after = remote ? appearance.mode+' · fin à '+appearance.availableAfter :
-          'arrivée à l’Atelier estimée dès '+appearance.availableAfter+' (trajet inclus)';
-        info.append(el('span','Radio · émission '+appearance.show+range+' · '+after+
+        info.append(el('span','Radio · émission '+appearance.show+range+
           (appearance.callUnconfirmed ? ' · convocation à confirmer' : ''),'radio-conflict'));
       }
+      const returnTime = radioReturnLabel(radio,possible,appointments);
+      if (returnTime) info.append(el('span',returnTime,'return-available'));
       for (const appearance of possible) info.append(el('span','Titre prévu · émission '+appearance.show+' : présence à confirmer','availability-pending'));
       if (tentative) info.append(el('span','Participation au séminaire à confirmer','availability-pending'));
       const others = current.teams.filter(other => other.id !== group.id && other.artistIds.includes(artist.id));
@@ -404,11 +417,15 @@
     }
     const filmed = ordered.filter(entry => entry.radio.length);
     if (filmed.length) {
-      const detail = el('details',undefined,'availability-details');
+      const detail = el('details',undefined,'availability-details');detail.open = true;
       detail.append(el('summary','En émission mardi · '+filmed.length));
       for (const entry of filmed) {
-        const times = entry.radio.map(item => 'émission '+item.show+' jusqu’à '+item.availableAfter).join(' ; ');
-        detail.append(el('p',entry.artist.name+' · '+times));
+        const item = el('p',undefined,'filmed-artist');
+        const shows = entry.radio.map(appearance => 'émission '+appearance.show).join(' et ');
+        item.append(el('strong',entry.artist.name),el('span',' · '+shows));
+        const available = radioReturnLabel(entry.radio,entry.possible,entry.appointments);
+        if (available) item.append(el('span',available,'return-available'));
+        detail.append(item);
       }
       section.append(detail);
     }
