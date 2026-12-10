@@ -192,6 +192,61 @@ window.StudioTeam = (() => {
     });
   }
 
+  async function createSeminarAppointment(input) {
+    if (!input || typeof input.id !== 'string' || !/^[a-z0-9-]{5,100}$/i.test(input.id)) throw new Error('Rendez-vous invalide');
+    return changeBoard(board => {
+      const existing = board.seminar?.appointments;
+      if (existing != null && !Array.isArray(existing)) throw new Error('Planning des rendez-vous indisponible');
+      if ((existing || []).some(item => item?.id === input.id)) throw conflict('seminar-conflict','Ce rendez-vous existe déjà.');
+      const issues = SeminarProgram.assessAppointment(board,input);
+      if (issues.errors.length) throw conflict('seminar-appointment',issues.errors.join(' '),issues);
+      const seminar = board.seminar ??= {};
+      const appointments = seminar.appointments ??= [];
+      appointments.push({id:input.id,date:input.date,roomId:input.roomId,start:input.start,end:input.end,
+        artistIds:[...input.artistIds],beatIds:[]});
+      return true;
+    });
+  }
+
+  async function joinSeminarAppointment(id,artistId) {
+    return changeBoard(board => {
+      const appointment = (board.seminar?.appointments || []).find(item => item?.id === id);
+      if (!appointment) throw conflict('seminar-conflict','Ce rendez-vous n’existe plus.');
+      const ids = Array.isArray(appointment.artistIds) ? appointment.artistIds : [];
+      if (ids.includes(artistId)) return false;
+      const next = {...appointment,artistIds:[...ids,artistId]};
+      const issues = SeminarProgram.assessAppointment(board,next,id);
+      if (issues.errors.length) throw conflict('seminar-appointment',issues.errors.join(' '),issues);
+      appointment.artistIds = next.artistIds;
+      return true;
+    });
+  }
+
+  async function deleteSeminarAppointment(id,previous) {
+    return changeBoard(board => {
+      const appointments = board.seminar?.appointments;
+      const index = Array.isArray(appointments) ? appointments.findIndex(item => item?.id === id) : -1;
+      if (index < 0) return false;
+      const current = SeminarProgram.projectSeminar(board).appointments.find(item => item.id === id);
+      const signature = item => JSON.stringify([item.roomId,item.start,item.end,item.artistIds || [],item.beatIds || []]);
+      if (!previous || !current || signature(current) !== signature(previous)) throw conflict('seminar-conflict','Ce rendez-vous vient d’être modifié.');
+      appointments.splice(index,1);
+      return true;
+    });
+  }
+
+  async function changeAppointmentBeat(id,beatId,add) {
+    return changeBoard(board => {
+      const appointment = (board.seminar?.appointments || []).find(item => item?.id === id);
+      if (!appointment) throw conflict('seminar-conflict','Ce rendez-vous n’existe plus.');
+      if (add && !board.items.some(item => item?.type === 'beat' && item.id === beatId)) throw new Error('Prod indisponible');
+      const list = Array.isArray(appointment.beatIds) ? appointment.beatIds : [];
+      if (list.includes(beatId) === add) return false;
+      appointment.beatIds = add ? [...list,beatId] : list.filter(item => item !== beatId);
+      return true;
+    });
+  }
+
   async function saveSeminarStaff(id, name, pending, previous) {
     const defaults = SeminarProgram.staffDefaults.find(item => item.id === id);
     if (!defaults || typeof name !== 'string' || name.length > 120 || typeof pending !== 'boolean') throw new Error('Membre invalide');
@@ -229,5 +284,6 @@ window.StudioTeam = (() => {
   }
 
   return {load, saveArrival, assessMove, moveArtist, saveTransferMinutes, changeSessionBeat,
-    changeSeminarArtist, saveSeminarRole, changeSeminarBeat, saveSeminarStaff, randomizeSeminar, initializeSeminarLineup};
+    changeSeminarArtist, saveSeminarRole, changeSeminarBeat, saveSeminarStaff, randomizeSeminar, initializeSeminarLineup,
+    createSeminarAppointment,joinSeminarAppointment,deleteSeminarAppointment,changeAppointmentBeat};
 })();

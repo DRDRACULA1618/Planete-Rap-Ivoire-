@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
 const {runInNewContext} = require('node:vm');
 const SeminarProgram = require('../seminar-program.js');
+const StudioProgram = require('../studio-program.js');
 
 class Element {
   constructor(tag) {
@@ -56,8 +57,9 @@ test('Le séminaire affiche cinq équipes et dépose une prod sur la journée ch
   assert.equal(elements.days.children.length,2);
   assert.equal(elements['program-days'].querySelectorAll('.day-accordion').length,3);
   assert.equal(elements['program-days'].querySelectorAll('.team').length,15);
-  assert.equal(elements['program-days'].children[0].open,true);
+  assert.equal(elements['program-days'].children[0].open,false);
   assert.equal(elements['program-days'].children[1].open,false);
+  assert.equal(elements['program-days'].children[2].open,true);
   const mondayShows=elements['program-days'].children[1].querySelectorAll('.broadcast-card');
   assert.deepEqual(mondayShows.map(card=>card.querySelector('span').textContent),['14 h 00 – 15 h 00','15 h 00 – 16 h 00','16 h 00 – 17 h 00']);
   assert.equal(mondayShows[1].querySelector('small').textContent,'Convocation à confirmer');
@@ -153,4 +155,83 @@ test('Les groupes affichent tous les artistes sans objectif ou limite de nombre'
   assert.equal(group.querySelectorAll('.member').length,10);
   assert.equal(group.querySelector('.group-count').textContent,'10 artistes');
   assert.doesNotMatch(group.querySelector('.group-count').className,/over/);
+});
+
+test('Mardi : artistes libres en tête, studios et rendez-vous avec invités et prods', async()=>{
+  const board={items:[{id:'busy',type:'artist',name:'Artiste en radio'},
+    {id:'a',type:'artist',name:'Artiste libre'},{id:'b',type:'artist',name:'Artiste invité'},
+    {id:'c',type:'artist',name:'Artiste invité 2'},{id:'krm',type:'artist',name:'KRM'},
+    {id:'fab',type:'artist',name:'Fababy'},{id:'beat',type:'beat',name:'Prod test',media:'https://example.test/prod.mp3'}],
+    shows:Array.from({length:5},()=>({artist:[],track:[],free:[]})),
+    seminar:{castAdjustments:{visionnaires:{added:['a','b','c']}},
+      teams:{visionnaires:{beats:{'2026-12-22':['beat']}}}}};
+  board.shows[0].artist=['busy','krm'];board.shows[4].artist=['busy'];
+  board.shows[3].track=[{name:'AKWABA · TRK x KRM',kind:'pbo'}];
+  const row={revision:1,data:board};
+  const elements=Object.fromEntries(['days','program-days','catalog','status','staffing'].map(id=>[id,new Element('div')]));
+  const document={hidden:false,getElementById:id=>elements[id],createElement:tag=>new Element(tag),
+    addEventListener(){},querySelectorAll(){return []}};
+  const context={window:{addEventListener(){}},document,setInterval(){},console,StudioProgram,SeminarProgram,
+    readShared:async()=>structuredClone(row),
+    requestShared:async(_query,options)=>{Object.assign(row,JSON.parse(options.body));return [structuredClone(row)]}};
+  runInNewContext(readFileSync(require.resolve('../studio/editor.js'),'utf8'),context);
+  runInNewContext(readFileSync(require.resolve('../studio/library-player.js'),'utf8'),context);
+  runInNewContext(readFileSync(require.resolve('../seminaire/page.js'),'utf8'),context);
+  await new Promise(resolve=>setImmediate(resolve));
+  const mondayGroup=elements['program-days'].children[1].querySelector('.team');
+  const members=mondayGroup.querySelectorAll('.member');
+  assert.equal(members[0].querySelector('strong').textContent,'Artiste libre');
+  assert.match(members[0].className,/available/);
+  assert.equal(members.at(-1).querySelector('strong').textContent,'KRM');
+  const tuesday=elements['program-days'].children[2];
+  const free=tuesday.querySelectorAll('.available-chip').map(item=>item.textContent);
+  assert.ok(free.includes('Artiste libre'));
+  assert.ok(!free.includes('Artiste en radio'));
+  assert.ok(!free.includes('KRM'));
+  assert.ok(!free.includes('Fababy'));
+  const rooms=tuesday.querySelectorAll('.studio-room');
+  assert.deepEqual(rooms.map(room=>room.children.find(child=>child.tagName==='H3').textContent),
+    ['Grand studio','Studio voix 1','Studio voix 2','Studio prod 1','Studio prod 2']);
+  assert.match(rooms[0].querySelector('.player').querySelector('p').textContent,/Prod test/);
+  const form=rooms[0].querySelector('.appointment-form');
+  const selects=form.querySelectorAll('select');
+  selects[1].value='a';selects[1].fire('change');selects[2].value='b';selects[2].fire('change');
+  form.querySelector('button').fire('click');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(row.data.seminar.appointments.length,1);
+  assert.deepEqual(row.data.seminar.appointments[0].artistIds,['a','b']);
+  assert.equal(row.data.seminar.appointments[0].start,'14:00');
+  assert.equal(row.data.seminar.appointments[0].end,'15:30');
+  let room=elements['program-days'].children[2].querySelector('.studio-room');
+  assert.equal(room.querySelectorAll('.appointment').length,1);
+  assert.equal(room.querySelector('.appointment').querySelectorAll('audio').length,1);
+  const transfer={types:['application/x-planete-rap-prod-seminaire'],setData(){}};
+  elements.catalog.querySelector('.prod').fire('dragstart',{dataTransfer:transfer});
+  room.querySelector('.appointment').querySelector('.drop').fire('drop',{dataTransfer:transfer,preventDefault(){}});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(row.data.seminar.appointments[0].beatIds,['beat']);
+  room=elements['program-days'].children[2].querySelector('.studio-room');
+  const join=room.querySelector('.appointment-join');
+  join.querySelector('select').value='c';join.querySelector('select').fire('change');join.querySelector('button').fire('click');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(row.data.seminar.appointments[0].artistIds,['a','b','c']);
+});
+
+test('La version de consultation affiche les rendez-vous sans commandes de modification', async()=>{
+  const board={items:[{id:'a',type:'artist',name:'Artiste A'},{id:'beat',type:'beat',name:'Prod test',media:'https://example.test/beat.mp3'}],
+    shows:Array.from({length:5},()=>({artist:[],track:[],free:[]})),
+    seminar:{appointments:[{id:'rdv-read',date:'2026-12-22',roomId:'visionnaires',start:'14:00',end:'15:30',artistIds:['a'],beatIds:['beat']}]}};
+  const elements=Object.fromEntries(['days','program-days','catalog','status','staffing'].map(id=>[id,new Element('div')]));
+  const document={hidden:false,getElementById:id=>elements[id],createElement:tag=>new Element(tag),
+    addEventListener(){},querySelectorAll(){return []}};
+  const context={window:{StudioTeam:{load:async()=>({seminar:SeminarProgram.projectSeminar(board)})},addEventListener(){}},
+    document,setInterval(){},console};
+  runInNewContext(readFileSync(require.resolve('../studio/library-player.js'),'utf8'),context);
+  runInNewContext(readFileSync(require.resolve('../seminaire/page.js'),'utf8'),context);
+  await new Promise(resolve=>setImmediate(resolve));
+  const room=elements['program-days'].children[2].querySelector('.studio-room');
+  assert.equal(room.querySelectorAll('.appointment-form').length,0);
+  assert.equal(room.querySelectorAll('.appointment').length,1);
+  assert.equal(room.querySelector('.appointment').querySelectorAll('audio').length,1);
+  assert.equal(room.querySelector('.appointment').querySelectorAll('.drop').length,0);
 });

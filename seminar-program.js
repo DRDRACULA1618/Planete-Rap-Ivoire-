@@ -26,15 +26,13 @@ const SeminarProgram = (() => {
       {time:'21 h – 22 h',title:'Écoute collective',detail:'Retour au grand studio pour écouter et faire le point.'}
     ]},
     {date:'2026-12-22',label:'Mardi 22 décembre',steps:[
-      {time:'14 h – 14 h 30',title:'Accueil et point sur les rendez-vous',detail:'Vérifier les disponibilités, les passages radio et les trajets.'},
-      {time:'14 h 30 – 15 h',title:'Organisation des créneaux',detail:'Sessions libres en binômes ou trios : studios et horaires à définir avec la production.'},
-      {time:'15 h – 16 h 30',title:'Sessions libres en studio',detail:'Créer des collaborations et avancer sur les morceaux commencés dimanche et lundi.'},
-      {time:'16 h 30 – 17 h 30',title:'Écoute collective et débrief',detail:'Dans le grand studio, relever les corrections à terminer.'},
+      {time:'14 h – 15 h 30',title:'Premiers rendez-vous',detail:'Séances libres de 1 h 30 ; chaque artiste peut inviter un ou deux collaborateurs.'},
+      {time:'15 h 30 – 17 h',title:'Rendez-vous suivants',detail:'Séances proposées ; leur fin chevauche l’écoute collective prévue.'},
+      {time:'16 h 30 – 17 h 30',title:'Écoute collective et débrief',detail:'Écoute prévue dans le grand studio ; horaire à coordonner avec les rendez-vous.'},
       {time:'17 h 30 – 18 h 30',title:'Pause',detail:'Une heure de pause pour tous.'},
-      {time:'18 h 30 – 19 h',title:'Reprise et brief',detail:'Point avec les artistes présents dans le grand studio.'},
-      {time:'19 h – 19 h 30',title:'Point sur les prods et les créneaux',detail:'Fixer les collaborations et les dernières priorités de finalisation.'},
-      {time:'19 h 30 – 21 h',title:'Sessions libres et finalisation',detail:'Terminer les morceaux commencés et poursuivre les collaborations sur rendez-vous.'},
-      {time:'21 h – 22 h',title:'Écoute finale',detail:'Dans le grand studio, écouter les versions obtenues et noter les dernières corrections.'}
+      {time:'18 h 30 – 20 h',title:'Rendez-vous du soir',detail:'Reprise des collaborations et finalisation des morceaux.'},
+      {time:'20 h – 21 h 30',title:'Derniers rendez-vous',detail:'Séances proposées ; leur fin chevauche l’écoute finale prévue.'},
+      {time:'21 h – 22 h',title:'Écoute finale',detail:'Écoute prévue ; horaire à coordonner avec les derniers rendez-vous.'}
     ]}
   ];
   const groups = [
@@ -59,6 +57,7 @@ const SeminarProgram = (() => {
   ];
   const toMinutes = value => Number(value.slice(0,2))*60 + Number(value.slice(3));
   const clock = value => String(Math.floor(Math.max(0,value)/60)).padStart(2,'0')+' h '+String(Math.max(0,value)%60).padStart(2,'0');
+  const tuesday = '2026-12-22';
 
   function defaultArtist(artist) {
     if (!artist || typeof artist.name !== 'string') return null;
@@ -125,6 +124,7 @@ const SeminarProgram = (() => {
     const ids = [...(show.artist || []),show.primaryArtist].filter(Boolean);
     if (ids.includes(artist.id)) return true;
     return (show.free || []).some(entry => {
+      if (!entry) return false;
       if (['Visio','Appel audio'].includes(entry.mode)) return false;
       return entry.artistId ? entry.artistId === artist.id :
         typeof entry.name === 'string' && studio.artistKey(entry.name) === studio.artistKey(artist.name);
@@ -139,6 +139,7 @@ const SeminarProgram = (() => {
     const valid = new Set(artists.map(artist => artist.id));
     const ids = [...(Array.isArray(show.artist) ? show.artist : []),show.primaryArtist].filter(id => valid.has(id));
     for (const entry of show.free || []) {
+      if (!entry) continue;
       if (['Visio','Appel audio'].includes(entry.mode)) continue;
       const artist = artists.find(item => entry.artistId ? item.id === entry.artistId :
         typeof entry.name === 'string' && studio.artistKey(entry.name) === studio.artistKey(item.name));
@@ -180,23 +181,106 @@ const SeminarProgram = (() => {
       radio[artist.id] = [];
       for (const day of studio.shootDays) for (const index of day.shows) {
         const show = board.shows[index];
-        if (!show || (!onSite(show,artist) && defaultArtist(artist)?.show !== index+1)) continue;
+        if (!show) continue;
+        const onsite = onSite(show,artist) || defaultArtist(artist)?.show === index+1;
+        const remote = (show.free || []).find(entry => entry && ['Visio','Appel audio'].includes(entry.mode) &&
+          (entry.artistId ? entry.artistId === artist.id : typeof entry.name === 'string' &&
+            studio.artistKey(entry.name) === studio.artistKey(artist.name)));
+        if (!onsite && !remote) continue;
         const filming = studio.filming[index];
         const end = filming.end || filming.estimatedEnd;
+        const travel = onsite ? transfer : 0;
         radio[artist.id].push({date:day.date,show:index+1,
-          unavailableFrom:clock(toMinutes(filming.call || filming.start)-transfer),
-          availableAfter:clock(toMinutes(end)+transfer),estimated:!filming.end,
-          callUnconfirmed:!filming.call});
+          unavailableFrom:clock(toMinutes(filming.call || filming.start)-travel),
+          availableAfter:clock(toMinutes(end)+travel),estimated:!filming.end,
+          callUnconfirmed:!filming.call,mode:onsite ? 'En studio' : remote.mode});
+      }
+    }
+    const possibleRadio = Object.fromEntries(artists.map(artist => [artist.id,[]]));
+    for (const artist of artists) {
+      const key = studio.artistKey(artist.name);
+      const aliases = new Set([key]);
+      for (const [canonical,variants] of Object.entries(studio.artistAliases)) {
+        const names = [canonical,...variants];
+        if (names.includes(key)) for (const name of names) aliases.add(name);
+      }
+      for (const day of studio.shootDays) for (const index of day.shows) {
+        const show = board.shows[index];
+        if (!show || radio[artist.id].some(item => item.date === day.date && item.show === index+1)) continue;
+        const hasCredit = (show.track || []).some(track => {
+          if (!track || (track.kind !== 'pbo' && track.mode !== 'En studio') || typeof track.name !== 'string' || !track.name.includes(' · ')) return false;
+          const credits = track.name.split(' · ').slice(1).join(' · ')
+            .split(/\s+(?:x|feat\.?|ft\.?|avec)\s+|\s*[&,]\s*/i).map(name => studio.artistKey(name.trim()));
+          return credits.some(name => aliases.has(name));
+        });
+        if (hasCredit) possibleRadio[artist.id].push({date:day.date,show:index+1});
       }
     }
     const broadcasts = studio.shootDays.map(day => ({date:day.date,shows:day.shows.map(index => ({
       number:index+1,start:studio.filming[index].start,end:studio.filming[index].end,
       call:studio.filming[index].call
     }))}));
-    return {days,teams,artists,beats,staff,radio,broadcasts,matches:studioData.matches || {},transferMinutes:transfer};
+    const rosterIds = new Set();
+    for (const roster of studio.studioRoster(board)) for (const artist of artists) {
+      if (roster.ids.has(artist.id) || roster.keys.includes(studio.artistKey(artist.name))) rosterIds.add(artist.id);
+    }
+    for (const group of teams) for (const id of group.artistIds) rosterIds.add(id);
+    const tentativeNames = new Set((studioData.days || []).flatMap(day => day.slots || [])
+      .flatMap(slot => slot.tentativeArtists || []).map(studio.artistKey));
+    const tentativeArtists = artists.filter(artist => tentativeNames.has(studio.artistKey(artist.name))).map(artist => artist.id);
+    const appointments = (Array.isArray(board.seminar?.appointments) ? board.seminar.appointments : [])
+      .filter(item => item && typeof item.id === 'string' && item.date === tuesday &&
+        groups.some(group => group.id === item.roomId) && studio.validArrivalTime(item.start) && studio.validArrivalTime(item.end))
+      .map(item => ({id:item.id,date:item.date,roomId:item.roomId,start:item.start,end:item.end,
+        artistIds:[...new Set((Array.isArray(item.artistIds) ? item.artistIds : []).filter(id => validArtists.has(id)))],
+        beatIds:[...new Set((Array.isArray(item.beatIds) ? item.beatIds : []).filter(id => validBeats.has(id)))]}))
+      .sort((a,b) => a.start.localeCompare(b.start) || a.roomId.localeCompare(b.roomId));
+    const model = {days,teams,artists,beats,staff,radio,possibleRadio,broadcasts,appointments,
+      studioCandidateIds:[...rosterIds],tentativeArtists,matches:studioData.matches || {},transferMinutes:transfer};
+    for (const appointment of appointments) appointment.issues = assessAppointmentModel(model,appointment,appointment.id);
+    return model;
+  }
+
+  function assessAppointmentModel(model, appointment, excludeId) {
+    const errors = [], warnings = [];
+    const ids = Array.isArray(appointment?.artistIds) ? appointment.artistIds : [];
+    if (appointment?.date !== tuesday || !groups.some(group => group.id === appointment.roomId)) errors.push('Studio ou jour invalide.');
+    if (!studio.validArrivalTime(appointment?.start) || !studio.validArrivalTime(appointment?.end)) {
+      errors.push('Renseigne une heure de début et une heure de fin valides.');
+      return {errors,warnings};
+    }
+    const start = toMinutes(appointment.start), end = toMinutes(appointment.end);
+    if (start < 14*60 || end > 22*60 || end <= start) errors.push('Choisis un créneau entre 14 h et 22 h.');
+    if (end-start !== 90) errors.push('Les séances du mardi durent 1 h 30.');
+    if (start < 18*60+30 && end > 17*60+30) errors.push('La pause est prévue de 17 h 30 à 18 h 30.');
+    if (start < 17*60+30 && end > 16*60+30) warnings.push('Une écoute collective est prévue de 16 h 30 à 17 h 30.');
+    if (start < 22*60 && end > 21*60) warnings.push('L’écoute finale est prévue de 21 h à 22 h.');
+    if (ids.length < 1 || ids.length > 3 || new Set(ids).size !== ids.length) errors.push('Choisis un artiste et jusqu’à deux invités différents.');
+    const artists = ids.map(id => model.artists.find(artist => artist.id === id));
+    if (artists.some(artist => !artist)) errors.push('Un artiste sélectionné est introuvable.');
+    if (artists.some(a => artists.some(b => a !== b && incompatibleArtists(a,b)))) errors.push('THB et TRK doivent rester dans deux studios différents.');
+    const parseClock = label => Number(label.slice(0,2))*60 + Number(label.slice(-2));
+    for (const artist of artists.filter(Boolean)) {
+      for (const appearance of model.radio[artist.id] || []) {
+        if (appearance.date === tuesday && start < parseClock(appearance.availableAfter) && end > parseClock(appearance.unavailableFrom)) {
+          errors.push(artist.name+' est pris par l’émission '+appearance.show+' et son trajet sur ce créneau.');
+        }
+      }
+      if ((model.possibleRadio[artist.id] || []).some(item => item.date === tuesday)) warnings.push(artist.name+' : présence radio à confirmer.');
+      if (model.tentativeArtists.includes(artist.id)) warnings.push(artist.name+' : participation au séminaire à confirmer.');
+    }
+    for (const existing of model.appointments) {
+      if (existing.id === excludeId || start >= toMinutes(existing.end) || end <= toMinutes(existing.start)) continue;
+      if (existing.roomId === appointment.roomId) errors.push('Ce studio est déjà réservé sur ce créneau.');
+      if (existing.artistIds.some(id => ids.includes(id))) errors.push('Un artiste est déjà inscrit à un autre rendez-vous sur ce créneau.');
+    }
+    return {errors:[...new Set(errors)],warnings:[...new Set(warnings)]};
+  }
+  function assessAppointment(board, appointment, excludeId) {
+    return assessAppointmentModel(projectSeminar(board),appointment,excludeId);
   }
   return {days,groups,staffDefaults,projectSeminar,incompatibleArtists,randomLineup,applyLineup,
-    defaultArtist,activeDefaultAssignment,castArtists};
+    defaultArtist,activeDefaultAssignment,castArtists,assessAppointment};
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = SeminarProgram;

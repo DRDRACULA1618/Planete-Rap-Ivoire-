@@ -27,6 +27,7 @@ test('Trois journées, cinq studios et quatre prods par équipe le dimanche', ()
   assert.deepEqual(model.staff.slice(0,2).map(person=>[person.name,person.pending]),[['Shado Chris',false],['Daphé',true]]);
   assert.equal(model.staff.filter(person=>!person.name).length,3);
   assert.match(model.days[0].steps[1].detail,/quatre prods/);
+  assert.equal(model.days[2].steps[0].time,'14 h – 15 h 30');
   for (const day of model.days) {
     assert.equal(day.steps.find(step=>step.title==='Pause').time,'17 h 30 – 18 h 30');
     assert.equal(day.steps.at(-1).time,'21 h – 22 h');
@@ -107,8 +108,74 @@ test('La radio et les trajets rendent l’artiste indisponible aux bons horaires
     ['2026-12-21',1,'12 h 45','15 h 45',false],
     ['2026-12-22',4,'12 h 45','15 h 45',false]
   ]);
-  assert.deepEqual(model.radio.remote,[]);
+  assert.deepEqual(model.radio.remote.map(item=>[item.date,item.show,item.unavailableFrom,item.availableAfter,item.mode]),
+    [['2026-12-21',2,'15 h 00','16 h 00','Visio']]);
   assert.equal(model.radio.krm.some(item=>item.date==='2026-12-20'),false);
+});
+
+test('Un crédit en performance sans présence confirmée reste à vérifier', () => {
+  const data=board();
+  data.shows[3].artist=[];
+  data.shows[3].track=[{name:'AKWABA · TRK x KRM',kind:'pbo'}];
+  const model=SeminarProgram.projectSeminar(data);
+  assert.deepEqual(model.possibleRadio.krm,[{date:'2026-12-22',show:4}]);
+  assert.equal(model.radio.krm.some(item=>item.date==='2026-12-22'),false);
+});
+
+test('Les rendez-vous du mardi contrôlent les horaires, la radio et les doubles réservations', async () => {
+  const row={revision:1,data:board()};
+  row.data.items.push({id:'a',type:'artist',name:'Artist A'},{id:'b',type:'artist',name:'Artist B'},
+    {id:'thb',type:'artist',name:'THB'},{id:'trk',type:'artist',name:'TRK'});
+  const context={window:{},StudioProgram,SeminarProgram,readShared:async()=>structuredClone(row),
+    requestShared:async(_query,options)=>{Object.assign(row,JSON.parse(options.body));return [structuredClone(row)]}};
+  runInNewContext(readFileSync(require.resolve('../studio/editor.js'),'utf8'),context);
+  const team=context.window.StudioTeam;
+  const first={id:'rdv-001',date:'2026-12-22',roomId:'visionnaires',start:'14:00',end:'15:30',artistIds:['a']};
+  await team.createSeminarAppointment(first);
+  await team.joinSeminarAppointment('rdv-001','b');
+  await team.changeAppointmentBeat('rdv-001','beat-1',true);
+  let model=SeminarProgram.projectSeminar(row.data);
+  assert.deepEqual(model.appointments[0].artistIds,['a','b']);
+  assert.deepEqual(model.appointments[0].beatIds,['beat-1']);
+  await assert.rejects(team.createSeminarAppointment({...first,id:'rdv-002',artistIds:['thb']}),{code:'seminar-appointment'});
+  await assert.rejects(team.createSeminarAppointment({...first,id:'rdv-003',roomId:'alchimistes',artistIds:['b']}),{code:'seminar-appointment'});
+  await assert.rejects(team.createSeminarAppointment({...first,id:'rdv-004',roomId:'alchimistes',artistIds:['krm']}),{code:'seminar-appointment'});
+  await assert.rejects(team.createSeminarAppointment({...first,id:'rdv-005',roomId:'alchimistes',artistIds:['thb','trk']}),{code:'seminar-appointment'});
+  await assert.rejects(team.createSeminarAppointment({...first,id:'rdv-006',roomId:'alchimistes',end:'15:00',artistIds:['thb']}),{code:'seminar-appointment'});
+  const warning=SeminarProgram.assessAppointment(row.data,{...first,id:'rdv-007',roomId:'alchimistes',start:'15:30',end:'17:00',artistIds:['thb']});
+  assert.equal(warning.errors.length,0);
+  assert.match(warning.warnings.join(' '),/écoute collective/i);
+  await assert.rejects(team.deleteSeminarAppointment('rdv-001',first),{code:'seminar-conflict'});
+  await team.deleteSeminarAppointment('rdv-001',model.appointments[0]);
+  model=SeminarProgram.projectSeminar(row.data);
+  assert.equal(model.appointments.length,0);
+});
+
+test('Une réservation concurrente est revérifiée sans écraser le rendez-vous déjà créé', async () => {
+  const row={revision:1,data:board()};
+  row.data.items.push({id:'a',type:'artist',name:'Artist A'},{id:'b',type:'artist',name:'Artist B'});
+  const context={window:{},StudioProgram,SeminarProgram,readShared:async()=>structuredClone(row),
+    requestShared:async(_query,options)=>{
+      if (row.revision===1) {
+        row.data.seminar={appointments:[{id:'rdv-other',date:'2026-12-22',roomId:'visionnaires',
+          start:'14:00',end:'15:30',artistIds:['b'],beatIds:[]}]};
+        row.revision++;return [];
+      }
+      Object.assign(row,JSON.parse(options.body));return [structuredClone(row)];
+    }};
+  runInNewContext(readFileSync(require.resolve('../studio/editor.js'),'utf8'),context);
+  await assert.rejects(context.window.StudioTeam.createSeminarAppointment({id:'rdv-user',date:'2026-12-22',
+    roomId:'visionnaires',start:'14:00',end:'15:30',artistIds:['a']}),{code:'seminar-appointment'});
+  assert.equal(row.data.seminar.appointments.length,1);
+  assert.equal(row.data.seminar.appointments[0].id,'rdv-other');
+});
+
+test('Une participation à distance rend l’artiste indisponible pendant son émission', () => {
+  const data=board();
+  data.shows[4].free.push({name:'Distant',artistId:'remote',mode:'Visio'});
+  const early={id:'rdv-visio',date:'2026-12-22',roomId:'visionnaires',start:'14:00',end:'15:30',artistIds:['remote']};
+  assert.match(SeminarProgram.assessAppointment(data,early).errors.join(' '),/émission 5/);
+  assert.equal(SeminarProgram.assessAppointment(data,{...early,start:'16:00',end:'17:30'}).errors.length,0);
 });
 
 test('Les cinq équipes suivent les castings, y compris les artistes de plusieurs émissions', () => {

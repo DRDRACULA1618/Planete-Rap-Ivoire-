@@ -11,8 +11,10 @@
   const type = 'application/x-planete-rap-prod-seminaire';
   const drafts = new Map();
   const staffDrafts = new Map();
+  const appointmentDrafts = new Map();
+  const joinDrafts = new Map();
   let current, searchText = '', dragged = null, busy = false, signature = '', catalogPlayer, catalogOpen = true;
-  const openDays = new Set(['2026-12-20']);
+  const openDays = new Set(['2026-12-22']);
 
   function el(tag,text,cls) {
     const node = document.createElement(tag);
@@ -23,18 +25,19 @@
   function button(label,action,cls) {
     const node = el('button',label,cls);node.type = 'button';node.addEventListener('click',action);return node;
   }
-  async function change(action,message,done) {
+  async function change(action,message,done,feedback) {
     if (busy) return;
-    busy = true;status.textContent = 'Enregistrement…';
+    busy = true;status.textContent = 'Enregistrement…';if (feedback) feedback.textContent = '';
     try {
       const result = await action();
       if (done) done();
       current = result.seminar;signature = '';render();
       status.textContent = message;
     } catch (error) {
-      status.textContent = error?.code === 'seminar-incompatible' ? error.message : error?.code === 'seminar-conflict' ?
+      status.textContent = ['seminar-incompatible','seminar-appointment'].includes(error?.code) ? error.message : error?.code === 'seminar-conflict' ?
         'Une modification vient d’être faite par l’équipe. Recharge la page avant de réessayer.' :
         'La modification n’a pas été enregistrée. Réessaie.';
+      if (feedback) feedback.textContent = status.textContent;
     } finally {busy = false;}
   }
 
@@ -121,22 +124,44 @@
     catalogPlayer.restore(saved);
   }
 
+  function availability(artist,date) {
+    const known = Array.isArray(current.radio?.[artist.id]) && Array.isArray(current.possibleRadio?.[artist.id]);
+    const radio = (Array.isArray(current.radio?.[artist.id]) ? current.radio[artist.id] : []).filter(item => item.date === date);
+    const possible = (Array.isArray(current.possibleRadio?.[artist.id]) ? current.possibleRadio[artist.id] : []).filter(item => item.date === date);
+    const tentative = Array.isArray(current.tentativeArtists) && current.tentativeArtists.includes(artist.id);
+    const appointments = (Array.isArray(current.appointments) ? current.appointments : [])
+      .filter(item => item.date === date && Array.isArray(item.artistIds) && item.artistIds.includes(artist.id));
+    const available = known && !radio.length && !possible.length && !tentative && !appointments.length;
+    return {known,radio,possible,tentative,appointments,available,rank:available?0:radio.length?2:1};
+  }
+
   function members(group,date) {
     const section = el('div');
     section.append(el('span','Artistes','label'));
     const list = el('ul',undefined,'members');
     const members = group.artistIds.map(id => current.artists.find(artist => artist.id === id)).filter(Boolean);
-    for (const artist of members) {
-      const row = el('li',undefined,'member');
+    const ordered = members.map((artist,index) => ({artist,index,...availability(artist,date)}))
+      .sort((a,b) => a.rank-b.rank || a.index-b.index);
+    for (const {artist,known,radio,possible,tentative,available} of ordered) {
+      const row = el('li',undefined,'member'+(available?' available':''));
       if (/^data:image\/(?:png|jpe?g|webp);base64,/i.test(artist.media)) {
         const image = el('img',undefined,'portrait');image.alt = '';image.src = artist.media;row.append(image);
       }
       const info = el('div',undefined,'member-main');info.append(el('strong',artist.name));
-      for (const radio of (current.radio[artist.id] || []).filter(item => item.date === date)) {
-        info.append(el('span','Radio · émission '+radio.show+' : indisponible de '+radio.unavailableFrom+' à '+radio.availableAfter+
-          (radio.estimated ? ' (retour estimé)' : '')+' · trajet inclus'+
-          (radio.callUnconfirmed ? ' · convocation à confirmer' : ''),'radio-conflict'));
+      if (available) {
+        const badge = el('span','Disponible · aucune émission prévue ce jour','availability-ok');
+        badge.setAttribute('title','Disponibilité selon le programme radio ; les autres engagements restent à confirmer.');info.append(badge);
+      } else if (!known && !radio.length) {
+        info.append(el('span','Disponibilité radio à vérifier','availability-pending'));
       }
+      for (const appearance of radio) {
+        info.append(el('span','Radio · émission '+appearance.show+' : indisponible de '+appearance.unavailableFrom+' à '+appearance.availableAfter+
+          (appearance.estimated ? ' (retour estimé)' : '')+
+          (appearance.mode && appearance.mode !== 'En studio' ? ' · '+appearance.mode : ' · trajet inclus')+
+          (appearance.callUnconfirmed ? ' · convocation à confirmer' : ''),'radio-conflict'));
+      }
+      for (const appearance of possible) info.append(el('span','Titre prévu · émission '+appearance.show+' : présence à confirmer','availability-pending'));
+      if (tentative) info.append(el('span','Participation au séminaire à confirmer','availability-pending'));
       const others = current.teams.filter(other => other.id !== group.id && other.artistIds.includes(artist.id));
       if (others.length) info.append(el('span','Également dans : '+others.map(other => other.name).join(', ')+' · prévoir un roulement','multi-group'));
       const matches = (current.matches[artist.name] || []).filter(match => members.some(other => other.name === match.name));
@@ -155,14 +180,14 @@
     const controls = el('div',undefined,'assign');controls.append(select,add);section.append(controls);return section;
   }
 
-  function roles(group) {
+  function roles(group,byRoom = false) {
     const box = el('div',undefined,'roles');
     for (const [field,label] of [['engineer','Ingénieur·e du son'],['beatmaker','Beatmaker']]) {
       const key = group.id+':'+field, existing = drafts.get(key);
       const wrapper = el('div',undefined,'role');
       const text = el('label',label);const input = el('input');
       input.type = 'text';input.maxLength = 120;input.placeholder = 'À renseigner';input.value = existing?.value ?? group[field];
-      input.setAttribute('aria-label',label+' · '+group.name);
+      input.setAttribute('aria-label',label+' · '+(byRoom ? group.room : group.name));
       input.addEventListener('input',() => {
         const draft = drafts.get(key) || {previous:group[field]};draft.value = input.value;drafts.set(key,draft);
       });
@@ -206,12 +231,15 @@
     return figure;
   }
 
-  function beatSession(group,date) {
-    const assigned = group.beats[date] || [];
+  function beatSession(group,date,appointment,byRoom = false) {
+    const assigned = appointment ? appointment.beatIds : group.beats[date] || [];
+    const sessionLabel = appointment || byRoom ? group.room : group.name;
     const chosen = assigned.map(id => current.beats.find(beat => beat.id === id)).filter(Boolean);
     const box = el('div',undefined,'session');
     const count = date === '2026-12-20' ? chosen.length+' / 4 prods' : chosen.length+' prod'+(chosen.length>1?'s':'');
     box.append(el('p','Prods de la session · '+count,'session-title'));
+    const canEdit = !appointment || typeof team.changeAppointmentBeat === 'function';
+    const saveBeat = (id,add) => appointment ? team.changeAppointmentBeat(appointment.id,id,add) : team.changeSeminarBeat(date,group.id,id,add);
     const drop = el('div','Déposer une prod ici','drop');
     drop.addEventListener('dragover',event => {
       if (!dragged || !event.dataTransfer.types.includes(type)) return;
@@ -221,16 +249,16 @@
     drop.addEventListener('drop',event => {
       if (!dragged || !event.dataTransfer.types.includes(type)) return;
       event.preventDefault();drop.classList.remove('over');const beat = dragged;dragged = null;
-      change(() => team.changeSeminarBeat(date,group.id,beat,true),'Prod ajoutée à la session.');
+      if (canEdit) change(() => saveBeat(beat,true),'Prod ajoutée à la session.');
     });
-    box.append(drop);
-    const select = el('select');select.setAttribute('aria-label','Choisir une prod pour '+group.name);
+    if (canEdit) box.append(drop);
+    const select = el('select');select.setAttribute('aria-label','Choisir une prod pour '+sessionLabel);
     const placeholder = el('option','Ajouter une prod…');placeholder.value = '';select.append(placeholder);
     for (const beat of current.beats.filter(item => !assigned.includes(item.id))) {
       const option = el('option',beat.name);option.value = beat.id;select.append(option);
     }
-    const add = button('Ajouter',() => {if (select.value) change(() => team.changeSeminarBeat(date,group.id,select.value,true),'Prod ajoutée à la session.');});
-    const controls = el('div',undefined,'assign');controls.append(select,add);box.append(controls);
+    const add = button('Ajouter',() => {if (select.value) change(() => saveBeat(select.value,true),'Prod ajoutée à la session.');});
+    const controls = el('div',undefined,'assign');controls.append(select,add);if (canEdit) box.append(controls);
     if (!chosen.length) box.append(el('p','Aucune prod attribuée.','empty'));
     const list = el('ul',undefined,'beat-list');
     for (const beat of chosen) {
@@ -238,14 +266,14 @@
       if (beat.media && /(?:soundcloud\.com|snd\.sc)/i.test(beat.media)) {
         const link = el('a','Ouvrir');link.href = beat.media;link.target = '_blank';link.rel = 'noopener noreferrer';row.append(link);
       }
-      const remove = button('×',() => change(() => team.changeSeminarBeat(date,group.id,beat.id,false),'Prod retirée de la session.'));
-      remove.setAttribute('aria-label','Retirer '+beat.name+' de '+group.name);row.append(remove);list.append(row);
+      const remove = button('×',() => change(() => saveBeat(beat.id,false),'Prod retirée de la session.'));
+      remove.setAttribute('aria-label','Retirer '+beat.name+' de '+sessionLabel);if (canEdit) row.append(remove);list.append(row);
     }
     box.append(list);
     const playable = chosen.filter(beat => /^https?:\/\//i.test(beat.media) && !/(?:soundcloud\.com|snd\.sc)/i.test(beat.media));
     const player = el('div',undefined,'player');const caption = el('p',playable.length?'':'Ajoute une prod pour l’écouter ici.');const audio = el('audio');
-    audio.controls = true;audio.preload = 'none';audio.dataset.session = date+':'+group.id;
-    audio.setAttribute('aria-label','Lecteur des prods de '+group.name);
+    audio.controls = true;audio.preload = 'none';audio.dataset.session = appointment ? 'rdv:'+appointment.id : date+':'+group.id;
+    audio.setAttribute('aria-label','Lecteur des prods de '+sessionLabel);
     let position = 0;
     function selectBeat(index,play) {
       if (!playable.length) return;
@@ -266,6 +294,169 @@
     audio.addEventListener('play',() => document.querySelectorAll('audio').forEach(other => {if (other !== audio) other.pause();}));
     audio.addEventListener('ended',() => {if (position < playable.length-1) selectBeat(position+1,true);});
     selectBeat(0,false);player.append(caption,previous,audio,next);box.append(player);return box;
+  }
+
+  const tuesdayDate = '2026-12-22';
+  const appointmentStarts = ['14:00','14:30','15:00','15:30','16:00','18:30','19:00','19:30','20:00','20:30'];
+  function timeLabel(value) {return value.replace(':',' h ');}
+  function endTime(value) {
+    const minutes = Number(value.slice(0,2))*60 + Number(value.slice(3))+90;
+    return String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
+  }
+  function roomTaken(appointments,start) {
+    const end = endTime(start);
+    return appointments.some(item => start < item.end && end > item.start);
+  }
+  function rankedArtists(date,ids) {
+    const allowed = ids ? new Set(ids) : null;
+    return current.artists.filter(artist => !allowed || allowed.has(artist.id))
+      .map((artist,index) => ({artist,index,...availability(artist,date)}))
+      .sort((a,b) => a.rank-b.rank || a.index-b.index);
+  }
+  function artistSelect(label,date,initial,exclude = []) {
+    const select = el('select');select.setAttribute('aria-label',label);
+    const empty = el('option','Choisir un artiste…');empty.value = '';select.append(empty);
+    for (const entry of rankedArtists(date)) {
+      if (exclude.includes(entry.artist.id)) continue;
+      const suffix = entry.available ? ' · libre selon le planning' : entry.radio.length ? ' · radio ce jour' :
+        entry.appointments.length ? ' · rendez-vous prévu' : ' · à confirmer';
+      const option = el('option',entry.artist.name+suffix);option.value = entry.artist.id;select.append(option);
+    }
+    select.value = initial || '';return select;
+  }
+  function tuesdayAvailability() {
+    const section = el('section',undefined,'tuesday-availability');
+    section.append(el('h2','Artistes disponibles mardi'),
+      el('p','En vert : aucune émission ni rendez-vous prévu ce jour dans le planning. Les autres engagements et la présence restent à confirmer.'));
+    const candidates = Array.isArray(current.studioCandidateIds) ? current.studioCandidateIds : current.teams.flatMap(group => group.artistIds);
+    const ordered = rankedArtists(tuesdayDate,candidates);
+    const free = ordered.filter(entry => entry.available);
+    const chips = el('div',undefined,'available-artists');
+    for (const entry of free) chips.append(el('span',entry.artist.name,'available-chip'));
+    if (!free.length) chips.append(el('p','Aucune disponibilité confirmable à partir de la régie.','empty'));
+    section.append(chips);
+    const pending = ordered.filter(entry => !entry.available && !entry.radio.length);
+    if (pending.length) {
+      const detail = el('details',undefined,'availability-details');
+      detail.append(el('summary','À vérifier · '+pending.length));
+      for (const entry of pending) {
+        const reason = entry.tentative ? 'participation au séminaire à confirmer' :
+          entry.possible.length ? 'titre prévu en émission, présence à confirmer' : entry.appointments.length ?
+          'déjà inscrit à un rendez-vous ; autres créneaux possibles' : 'disponibilité radio à vérifier';
+        detail.append(el('p',entry.artist.name+' · '+reason));
+      }
+      section.append(detail);
+    }
+    const filmed = ordered.filter(entry => entry.radio.length);
+    if (filmed.length) {
+      const detail = el('details',undefined,'availability-details');
+      detail.append(el('summary','En émission mardi · '+filmed.length));
+      for (const entry of filmed) {
+        const times = entry.radio.map(item => 'émission '+item.show+' jusqu’à '+item.availableAfter).join(' ; ');
+        detail.append(el('p',entry.artist.name+' · '+times));
+      }
+      section.append(detail);
+    }
+    return section;
+  }
+
+  function appointmentCard(group,appointment) {
+    const card = el('article',undefined,'appointment');
+    card.append(el('strong',timeLabel(appointment.start)+' – '+timeLabel(appointment.end)));
+    const names = appointment.artistIds.map(id => current.artists.find(artist => artist.id === id)?.name).filter(Boolean);
+    card.append(el('p',names.join(' + ') || 'Artiste à préciser','appointment-artists'));
+    card.append(el('p',names.length < 2 ? 'Proposition ouverte à un invité · à confirmer' : 'Proposition de collaboration · à confirmer','appointment-status'));
+    for (const warning of [...(appointment.issues?.errors || []),...(appointment.issues?.warnings || [])]) {
+      card.append(el('p',warning,'appointment-warning'));
+    }
+    const feedback = el('p','','form-feedback');feedback.setAttribute('role','status');
+    if (typeof team.joinSeminarAppointment === 'function' && appointment.artistIds.length < 3) {
+      const select = artistSelect('Rejoindre ce rendez-vous',tuesdayDate,joinDrafts.get(appointment.id),appointment.artistIds);
+      select.addEventListener('change',() => joinDrafts.set(appointment.id,select.value));
+      const join = button('Ajouter un invité',() => {
+        if (!select.value) {feedback.textContent = 'Choisis un artiste à ajouter.';return;}
+        change(() => team.joinSeminarAppointment(appointment.id,select.value),'Invité ajouté au rendez-vous.',
+          () => joinDrafts.delete(appointment.id),feedback);
+      });
+      const joinRow = el('div',undefined,'appointment-join');joinRow.append(select,join);card.append(joinRow);
+    }
+    if (typeof team.deleteSeminarAppointment === 'function') {
+      card.append(button('Retirer le rendez-vous',() => change(() => team.deleteSeminarAppointment(appointment.id,appointment),
+        'Rendez-vous retiré.',undefined,feedback),'appointment-delete'));
+    }
+    card.append(feedback,beatSession(group,tuesdayDate,appointment));
+    return card;
+  }
+
+  function appointmentForm(group,appointments) {
+    const availableStarts = appointmentStarts.filter(start => !roomTaken(appointments,start));
+    let draft = appointmentDrafts.get(group.id);
+    if (!draft) {
+      draft = {start:availableStarts[0] || '',host:'',guest:'',third:''};appointmentDrafts.set(group.id,draft);
+    }
+    const form = el('div',undefined,'appointment-form');
+    form.append(el('strong','Proposer une session de 1 h 30'));
+    const start = el('select');start.setAttribute('aria-label','Créneau · '+group.room);
+    const placeholder = el('option','Choisir un créneau…');placeholder.value = '';start.append(placeholder);
+    for (const time of appointmentStarts) {
+      const taken = roomTaken(appointments,time);
+      const end = endTime(time);
+      const listening = (time < '17:30' && end > '16:30') || end > '21:00';
+      const option = el('option',timeLabel(time)+' – '+timeLabel(end)+(taken?' · studio occupé':listening?' · écoute à ajuster':''));
+      option.value = time;option.disabled = taken;start.append(option);
+    }
+    start.value = availableStarts.includes(draft.start) ? draft.start : '';
+    start.addEventListener('change',() => {draft.start = start.value;});
+    const host = artistSelect('Artiste qui propose · '+group.room,tuesdayDate,draft.host);
+    const guest = artistSelect('Premier invité · '+group.room,tuesdayDate,draft.guest);
+    const third = artistSelect('Deuxième invité · '+group.room,tuesdayDate,draft.third);
+    host.addEventListener('change',() => {draft.host = host.value;});
+    guest.addEventListener('change',() => {draft.guest = guest.value;});
+    third.addEventListener('change',() => {draft.third = third.value;});
+    const feedback = el('p','','form-feedback');feedback.setAttribute('role','status');
+    const save = button('Proposer le rendez-vous',() => {
+      if (!start.value || !host.value) {feedback.textContent = 'Choisis un créneau et un artiste.';return;}
+      const input = {id:'rdv-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10),
+        date:tuesdayDate,roomId:group.id,start:start.value,end:endTime(start.value),
+        artistIds:[host.value,guest.value,third.value].filter(Boolean)};
+      change(() => team.createSeminarAppointment(input),'Rendez-vous proposé dans le planning.',
+        () => appointmentDrafts.delete(group.id),feedback);
+    });
+    const field = (label,control) => {const wrap = el('label');wrap.append(el('span',label),control);return wrap;};
+    form.append(field('Créneau de 1 h 30',start),field('Artiste qui propose',host),
+      field('Invité 1 · facultatif',guest),field('Invité 2 · facultatif',third),save,feedback,
+      el('p','Les invités sont facultatifs. La proposition est visible sur le planning ; aucun message n’est envoyé automatiquement.','appointment-note'));
+    return form;
+  }
+
+  function tuesdayRooms() {
+    const section = el('section',undefined,'tuesday-rooms');
+    section.append(el('h2','Studios · rendez-vous du mardi'),
+      el('p','Séances de 1 h 30 à partir de 14 h. Un artiste peut proposer un créneau et inviter jusqu’à deux artistes.','tuesday-note'));
+    const rooms = el('div',undefined,'teams');
+    const all = Array.isArray(current.appointments) ? current.appointments : [];
+    for (const [index,group] of current.teams.entries()) {
+      const card = el('article',undefined,'team studio-room');card.dataset.team = String(index);
+      card.append(el('h3',group.room),el('p',group.kind,'room'),roomPicture(group),roomConfiguration(group),roles(group,true),
+        beatSession(group,tuesdayDate,null,true));
+      const appointments = all.filter(item => item.roomId === group.id);
+      const slots = el('div',undefined,'slot-preview');
+      for (const start of ['14:00','15:30','18:30','20:00']) {
+        const taken = roomTaken(appointments,start);
+        const end = endTime(start);
+        const listening = (start < '17:30' && end > '16:30') || end > '21:00';
+        const state = taken ? 'occupé' : listening ? 'libre · écoute à ajuster' : 'studio libre';
+        slots.append(el('span',timeLabel(start)+' – '+timeLabel(end)+' · '+state,
+          'slot-chip'+(taken?' occupied':'')));
+      }
+      card.append(slots);
+      if (!Array.isArray(current.appointments)) card.append(el('p','Rendez-vous en cours d’actualisation.','empty'));
+      else if (!appointments.length) card.append(el('p','Aucun rendez-vous proposé.','empty'));
+      for (const appointment of appointments) card.append(appointmentCard(group,appointment));
+      if (typeof team.createSeminarAppointment === 'function') card.append(appointmentForm(group,appointments));
+      rooms.append(card);
+    }
+    section.append(rooms);return section;
   }
 
   function broadcasts(day) {
@@ -303,7 +494,8 @@
       const section = el('details',undefined,'day-accordion');section.dataset.date = day.date;
       section.open = openDays.has(day.date);
       const heading = el('summary');
-      heading.append(el('strong',day.label),el('span','14 h – 22 h · 5 groupes','day-subtitle'));
+      heading.append(el('strong',day.label),el('span',day.date === tuesdayDate ?
+        '14 h – 22 h · 5 studios · rendez-vous' : '14 h – 22 h · 5 groupes','day-subtitle'));
       section.addEventListener('toggle',() => {if (section.open) openDays.add(day.date);else openDays.delete(day.date);});
       const body = el('div',undefined,'day-body');
       body.append(el('h2','Programme de la journée'));
@@ -313,10 +505,13 @@
         card.append(el('time',step.time),el('strong',step.title),el('p',step.detail));timeline.append(card);
       }
       body.append(timeline,broadcasts(day));
+      if (day.date === tuesdayDate) {
+        body.append(tuesdayAvailability(),tuesdayRooms());section.append(heading,body);return section;
+      }
       const head = el('div',undefined,'teams-head');
       head.append(el('h2','Les 5 équipes · castings des émissions'),
         el('p','Chaque groupe reprend les artistes de son émission, sans limite de nombre. Un artiste présent dans plusieurs groupes doit passer d’un studio à l’autre : prévoir des rotations. Les passages radio et trajets priment sur la présence au studio.'));
-      if (day.date === '2026-12-22') head.append(el('p','Mardi : sessions libres en binômes ou trios sur rendez-vous ; les castings ci-dessous servent de repères. Créneaux à définir avec la production.'));
+      head.append(el('p','En vert : aucune émission prévue ce jour selon la régie. Autres engagements à confirmer.','availability-legend'));
       body.append(head);
       const teams = el('div',undefined,'teams');
       for (const [index,group] of current.teams.entries()) {
