@@ -15,6 +15,10 @@
   let busy = false;
   let refreshPending = false;
   let editRevision = 0;
+  let beatBusy = 0;
+  let draggedBeat = null;
+  let beatSearch = '';
+  const beatDragType = 'application/x-planete-rap-prod';
 
   function el(tag, value, css) {
     const node = document.createElement(tag);
@@ -69,7 +73,7 @@
     closeEditor(false);
     const form = el('form',undefined,'arrival-form');
     form.setAttribute('aria-label','Heure d’entrée de '+artist);
-    const label = el('label','Entrée réelle · heure de Paris');
+    const label = el('label','Heure réelle d’arrivée · heure de Paris');
     const input = el('input');
     input.type = 'time';
     input.required = true;
@@ -147,25 +151,164 @@
     return section;
   }
 
+  async function changeBeat(date, slot, beatId, add) {
+    if (!team || editing || planning?.isBusy?.()) return;
+    beatBusy++;
+    status.textContent = 'Enregistrement des prods…';
+    try {
+      const updated = validate(await team.changeSessionBeat(date,slot.id,beatId,add));
+      editRevision++;
+      render(updated);
+      status.textContent = add ? 'Prod ajoutée à la session.' : 'Prod retirée de la session.';
+    } catch {
+      status.textContent = 'La modification n’a pas été enregistrée. Réessayez.';
+    } finally {beatBusy--;}
+  }
+
+  function renderCatalog(data) {
+    const sidebar = document.getElementById('studio-beats');
+    if (!sidebar || !team) return;
+    const beats = data.beats || [];
+    const title = el('h2','Prods · '+beats.length);
+    const hint = el('p','Glisse une prod vers une session. Tu peux aussi utiliser le menu « Ajouter une prod ».','catalog-hint');
+    const search = el('input');
+    search.type = 'search';
+    search.placeholder = 'Rechercher une prod';
+    search.setAttribute('aria-label','Rechercher une prod');
+    search.value = beatSearch;
+    const list = el('div',undefined,'catalog-list');
+    for (const beat of beats) {
+      const card = el('div',undefined,'catalog-beat');
+      card.draggable = true;
+      card.append(el('strong',beat.name));
+      if (beat.genre) card.append(el('span',beat.genre));
+      card.dataset.search = (beat.name+' '+beat.genre).toLocaleLowerCase('fr');
+      card.addEventListener('dragstart',event => {
+        draggedBeat = beat.id;
+        event.dataTransfer.setData(beatDragType,beat.id);
+        event.dataTransfer.effectAllowed = 'copy';
+        card.classList.add('beat-dragging');
+      });
+      card.addEventListener('dragend',() => {
+        draggedBeat = null;
+        card.classList.remove('beat-dragging');
+        document.querySelectorAll('.beat-over').forEach(node => node.classList.remove('beat-over'));
+      });
+      list.append(card);
+    }
+    const filter = () => {
+      beatSearch = search.value;
+      const query = beatSearch.trim().toLocaleLowerCase('fr');
+      for (const card of list.children) card.hidden = !card.dataset.search.includes(query);
+    };
+    search.addEventListener('input',filter);
+    filter();
+    const scroll = sidebar.querySelector('.catalog-list')?.scrollTop || 0;
+    sidebar.replaceChildren(title,hint,search,list);
+    list.scrollTop = scroll;
+  }
+
+  function sessionBeats(day, slot, data) {
+    const all = data.beats || [];
+    const chosen = (slot.beatIds || []).map(id => all.find(beat => beat.id === id)).filter(Boolean);
+    const box = el('div',undefined,'session-beats');
+    box.append(el('strong','Prods de la session · '+chosen.length,'session-beats-title'));
+    if (team) {
+      const drop = el('div','Déposer une prod ici','beat-drop');
+      drop.addEventListener('dragover',event => {
+        if (!draggedBeat || !event.dataTransfer.types.includes(beatDragType)) return;
+        event.preventDefault();event.dataTransfer.dropEffect = 'copy';drop.classList.add('beat-over');
+      });
+      drop.addEventListener('dragleave',event => {if (!drop.contains(event.relatedTarget)) drop.classList.remove('beat-over');});
+      drop.addEventListener('drop',event => {
+        if (!draggedBeat || !event.dataTransfer.types.includes(beatDragType)) return;
+        event.preventDefault();drop.classList.remove('beat-over');
+        const id = draggedBeat;draggedBeat = null;changeBeat(day.date,slot,id,true);
+      });
+      const add = el('div',undefined,'beat-add');
+      const select = el('select');
+      select.setAttribute('aria-label','Choisir une prod pour '+(slot.time ? displayTime(slot.time) : slot.label));
+      const placeholder = el('option','Ajouter une prod…');placeholder.value = '';select.append(placeholder);
+      for (const beat of all.filter(item => !slot.beatIds?.includes(item.id))) {
+        const option = el('option',beat.name);option.value = beat.id;select.append(option);
+      }
+      const submit = button('Ajouter',() => {if (select.value) changeBeat(day.date,slot,select.value,true);});
+      add.append(select,submit);box.append(drop,add);
+    }
+    if (!chosen.length) box.append(el('p','Aucune prod attribuée.','beat-empty'));
+    else {
+      const list = el('ul',undefined,'session-beat-list');
+      for (const beat of chosen) {
+        const row = el('li');row.append(el('span',beat.name));
+        if (team) {
+          const remove = button('×',() => changeBeat(day.date,slot,beat.id,false));
+          remove.setAttribute('aria-label','Retirer '+beat.name+' de cette session');row.append(remove);
+        }
+        if (beat.media && /(?:soundcloud\.com|snd\.sc)/i.test(beat.media)) {
+          const link = el('a','Ouvrir');link.href = beat.media;link.target = '_blank';link.rel = 'noopener noreferrer';row.append(link);
+        }
+        list.append(row);
+      }
+      box.append(list);
+      const playable = chosen.filter(beat => /^https?:\/\//i.test(beat.media) && !/(?:soundcloud\.com|snd\.sc)/i.test(beat.media));
+      if (playable.length) {
+        const controls = el('div',undefined,'session-player');
+        const title = el('p',undefined,'session-playing');
+        const audio = el('audio');audio.controls = true;audio.preload = 'none';audio.dataset.slot = slot.id;
+        let position = 0;
+        function select(index,play) {
+          position = (index+playable.length)%playable.length;
+          const beat = playable[position];
+          if (audio.getAttribute('src') !== beat.media) audio.src = beat.media;
+          title.textContent = (position+1)+' / '+playable.length+' · '+beat.name;
+          if (play) audio.play().catch(() => {title.textContent = 'Lecture impossible · '+beat.name;});
+        }
+        audio.restoreBeat = (url,time,playing) => {
+          const index = playable.findIndex(beat => beat.media === url);
+          if (index < 0) return;
+          select(index,false);
+          const seek = () => {try {audio.currentTime = time;} catch {}};
+          if (audio.readyState) seek(); else audio.addEventListener('loadedmetadata',seek,{once:true});
+          if (playing) audio.play().catch(() => {});
+        };
+        const previous = button('⏮',() => select(position-1,true));
+        previous.setAttribute('aria-label','Prod précédente');
+        const next = button('⏭',() => select(position+1,true));
+        next.setAttribute('aria-label','Prod suivante');
+        previous.disabled = next.disabled = playable.length < 2;
+        audio.addEventListener('play',() => document.querySelectorAll('.session-player audio').forEach(other => {if (other !== audio) other.pause();}));
+        audio.addEventListener('ended',() => {if (position < playable.length-1) select(position+1,true);});
+        select(0,false);controls.append(title,previous,audio,next);box.append(controls);
+      }
+    }
+    return box;
+  }
+
   function render(data) {
-    const content = JSON.stringify([data.days,data.photos,data.radioByArtist,data.assignments,data.transferMinutes]);
+    const content = JSON.stringify([data.days,data.photos,data.radioByArtist,data.assignments,data.transferMinutes,data.beats,data.matches]);
     if (editing) return;
     if (content === signature) {
       planning?.reportConflicts?.(data);
       return;
     }
     const closed = new Set(Array.from(program.querySelectorAll('details:not([open])'),slot => slot.id));
+    const playing = Array.from(program.querySelectorAll('.session-player audio')).map(audio => ({
+      slot:audio.dataset.slot,url:audio.getAttribute('src'),time:audio.currentTime || 0,playing:!audio.paused
+    }));
     const focused = program.contains(document.activeElement) ? document.activeElement : null;
     const focusedSlot = focused?.closest('details')?.id;
     const fragment = document.createDocumentFragment();
     for (const day of data.days) {
       const section = el('section',undefined,'day');
       section.append(el('h2',day.label));
-      for (const slot of day.slots) {
-        const details = el('details');
+      const columns = el('div',undefined,'session-columns');
+      for (const [group,slot] of day.slots.entries()) {
+        const details = el('details',undefined,'session');
+        details.dataset.group = String(group+1);
         details.id = slot.id;
         details.open = !closed.has(slot.id);
         const summary = el('summary');
+        summary.append(el('span','Groupe '+(group+1),'group-badge'));
         if (slot.time) {
           const time = el('time',displayTime(slot.time),'call-time');
           time.dateTime = day.date+'T'+slot.time;
@@ -183,12 +326,18 @@
           if (slot.tentativeArtists?.includes(artist)) name.append(el('span','À confirmer','tentative'));
           const value = slot.arrivalTimes?.[artist];
           const current = validTime(value) ? value : '';
-          const arrival = el('span',current ? 'Entrée à '+displayTime(current) : 'Entrée non renseignée','arrival'+(current?' present':''));
+          const arrival = el('span',current ? 'Arrivée à '+displayTime(current) : 'Arrivée non renseignée','arrival'+(current?' present':''));
           const call = slot.callTimes?.[artist] || slot.time;
           const studioCall = el('span','Convocation studio · '+day.label+' · '+(validTime(call) ? displayTime(call) : slot.label),'artist-call');
           const identity = el('div');
           identity.append(name,studioCall,arrival);
           info.append(identity,radioSchedule(data.radioByArtist?.[artist]));
+          const matches = (data.matches?.[artist] || []).filter(match => slot.artists.includes(match.name));
+          if (matches.length) {
+            const matchBox = el('div',undefined,'artist-matches');
+            for (const match of matches) matchBox.append(el('p','Match possible : '+match.name+' · '+match.reason));
+            info.append(matchBox);
+          }
           const issues = slot.issues?.[artist];
           if (team && issues) {
             const conflicts = [...(issues.errors || []),...(issues.warnings || [])];
@@ -196,7 +345,7 @@
           }
           row.append(portrait(artist,data.photos?.[artist]),info);
           if (team) {
-            const edit = button(current ? 'Modifier l’entrée' : 'Saisir l’entrée',() => openEditor(row,day.date,artist,current,edit));
+            const edit = button(current ? 'Modifier l’arrivée' : 'Saisir l’arrivée',() => openEditor(row,day.date,artist,current,edit));
             edit.setAttribute('aria-label',(current ? 'Modifier' : 'Saisir')+' l’entrée de '+artist+' · '+day.label);
             edit.dataset.artist = artist;
             edit.dataset.date = day.date;
@@ -206,12 +355,16 @@
           list.append(row);
         }
         details.append(slot.artists.length ? list : el('p','Aucun artiste convoqué sur ce créneau.','empty'));
+        details.append(sessionBeats(day,slot,data));
         planning?.slot(details,{date:day.date,slot,program:data});
-        section.append(details);
+        columns.append(details);
       }
+      section.append(columns);
       fragment.append(section);
     }
     program.replaceChildren(fragment);
+    for (const saved of playing) program.querySelector('audio[data-slot="'+saved.slot+'"]')?.restoreBeat?.(saved.url,saved.time,saved.playing);
+    renderCatalog(data);
     if (planning) planning.config(document.getElementById('studio-planning-config'),data);
     if (focusedSlot) {
       const details = document.getElementById(focusedSlot);
@@ -229,7 +382,7 @@
   }
 
   async function refresh() {
-    if (document.hidden || editing || planning?.isBusy?.()) return;
+    if (document.hidden || editing || beatBusy || draggedBeat || planning?.isBusy?.()) return;
     if (busy) {refreshPending = true;return;}
     busy = true;
     const revision = editRevision;

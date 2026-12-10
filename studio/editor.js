@@ -12,7 +12,9 @@ window.StudioTeam = (() => {
     if (!row?.data) throw new Error('Programme indisponible');
     if (row.revision < lastRevision) return lastSnapshot;
     lastRevision = row.revision;
-    lastSnapshot = {...projectStudio(row.data), photos:studioPhotos(row.data, defaults)};
+    const projected = projectStudio(row.data);
+    lastSnapshot = {...projected, photos:studioPhotos(row.data, defaults),
+      seminar:typeof SeminarProgram === 'undefined' ? undefined : SeminarProgram.projectSeminar(row.data,projected)};
     return lastSnapshot;
   }
 
@@ -112,5 +114,77 @@ window.StudioTeam = (() => {
     });
   }
 
-  return {load, saveArrival, assessMove, moveArtist, saveTransferMinutes};
+  async function changeSessionBeat(date, slotId, beatId, add) {
+    return changeBoard(board => {
+      const slot = projectStudio(board).days.find(day => day.date === date)?.slots.find(entry => entry.id === slotId);
+      if (!slot) throw new Error('Session inconnue');
+      if (add && !board.items.some(item => item?.type === 'beat' && item.id === beatId)) {
+        throw new Error('Cette prod n’est plus disponible');
+      }
+      const has = slot.beatIds.includes(beatId);
+      if (has === add) return false;
+      const schedule = board.studioSchedule ??= {};
+      const byDay = schedule.beats ??= {};
+      const day = byDay[date] ??= {};
+      // Rejouer une opération ciblée sur la dernière révision, sans remplacer
+      // les autres prods ajoutées simultanément par l'équipe.
+      const current = Array.isArray(day[slotId]) ? day[slotId] : [];
+      day[slotId] = add ? [...current, beatId] : current.filter(id => id !== beatId);
+      return true;
+    });
+  }
+
+  async function changeSeminarArtist(groupId, artistId, add) {
+    if (!SeminarProgram.groups.some(group => group.id === groupId)) throw new Error('Équipe inconnue');
+    return changeBoard(board => {
+      if (add && !board.items.some(item => item?.type === 'artist' && item.id === artistId)) throw new Error('Artiste indisponible');
+      const teams = board.seminar?.teams || {};
+      const existing = Array.isArray(teams[groupId]?.artists) ? teams[groupId].artists : [];
+      if (existing.includes(artistId) === add) return false;
+      if (add && Object.entries(teams).some(([id,group]) => id !== groupId && Array.isArray(group?.artists) && group.artists.includes(artistId))) {
+        throw conflict('seminar-conflict','Cet artiste vient d’être attribué à une autre équipe.');
+      }
+      const seminar = board.seminar ??= {};
+      const all = seminar.teams ??= {};
+      const group = all[groupId] ??= {};
+      group.artists = add ? [...existing,artistId] : existing.filter(id => id !== artistId);
+      return true;
+    });
+  }
+
+  async function saveSeminarRole(groupId, field, value, previous) {
+    if (!SeminarProgram.groups.some(group => group.id === groupId) || !['engineer','beatmaker'].includes(field) ||
+        typeof value !== 'string' || value.length > 120) throw new Error('Rôle invalide');
+    const next = value.trim();
+    return changeBoard(board => {
+      const current = board.seminar?.teams?.[groupId]?.[field] || '';
+      if (current === next) return false;
+      if (current !== previous) throw conflict('seminar-conflict','Ce rôle vient d’être modifié.');
+      const seminar = board.seminar ??= {};
+      const teams = seminar.teams ??= {};
+      (teams[groupId] ??= {})[field] = next;
+      return true;
+    });
+  }
+
+  async function changeSeminarBeat(date, groupId, beatId, add) {
+    if (!SeminarProgram.days.some(day => day.date === date) || !SeminarProgram.groups.some(group => group.id === groupId)) {
+      throw new Error('Session inconnue');
+    }
+    return changeBoard(board => {
+      if (add && !board.items.some(item => item?.type === 'beat' && item.id === beatId)) throw new Error('Prod indisponible');
+      const current = board.seminar?.teams?.[groupId]?.beats?.[date];
+      const list = Array.isArray(current) ? current : [];
+      if (list.includes(beatId) === add) return false;
+      const seminar = board.seminar ??= {};
+      const teams = seminar.teams ??= {};
+      const group = teams[groupId] ??= {};
+      const byDate = group.beats ??= {};
+      byDate[date] = add ? [...list,beatId] : list.filter(id => id !== beatId);
+      return true;
+    });
+  }
+
+  return {load, saveArrival, assessMove, moveArtist, saveTransferMinutes, changeSessionBeat,
+    changeSeminarArtist, saveSeminarRole, changeSeminarBeat};
 })();

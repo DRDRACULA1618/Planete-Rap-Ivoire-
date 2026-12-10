@@ -108,6 +108,31 @@ const StudioProgram = (() => {
     return result;
   }
 
+  // Les rapprochements proviennent des crédits des titres réellement inscrits
+  // dans la régie. Une suggestion reste distincte d'une collaboration connue.
+  function possibleMatches(board, roster) {
+    const result = Object.fromEntries(roster.map(artist => [artist.name, []]));
+    function add(a, b, reason) {
+      if (a === b || result[a].some(match => match.name === b)) return;
+      result[a].push({name:b, reason});
+    }
+    for (const [index, show] of board.shows.entries()) {
+      for (const track of show.track || []) {
+        if (typeof track?.name !== 'string' || !track.name.includes(' · ')) continue;
+        const [title, credits] = track.name.split(' · ');
+        const names = credits.split(/\s+(?:x|feat\.?|ft\.?|avec)\s+|\s*[&,]\s*/i)
+          .map(name => artistKey(name.trim()));
+        const artists = roster.filter(artist => artist.keys.some(key => names.includes(key)));
+        for (const a of artists) for (const b of artists) {
+          if (a !== b) add(a.name,b.name,'Titre commun : '+title+' · émission '+(index+1));
+        }
+      }
+    }
+    add('Big Chekete','KRM','Suggestion de l’équipe');
+    add('KRM','Big Chekete','Suggestion de l’équipe');
+    return result;
+  }
+
   function timingIssues(radio, date, time, transfer) {
     const errors = [], warnings = [];
     if (!time) {
@@ -171,14 +196,22 @@ const StudioProgram = (() => {
   function projectStudio(board) {
     const roster = studioRoster(board);
     const radioByArtist = radioAssignments(board, roster);
+    const matches = possibleMatches(board, roster);
     const schedule = board.studioSchedule || {};
+    const beats = board.items.filter(item => item?.type === 'beat' && typeof item.id === 'string' &&
+      typeof item.name === 'string').map(item => ({id:item.id,name:item.name,
+        genre:typeof item.genre === 'string' ? item.genre : '',
+        media:typeof item.media === 'string' && /^https?:\/\//i.test(item.media) ? item.media : ''}));
+    const beatIds = new Set(beats.map(beat => beat.id));
     const transferMinutes = validTransferMinutes(schedule.transferMinutes) ? schedule.transferMinutes : defaultTransferMinutes;
     const assignments = {};
     const days = shootDays.map((day, index) => ({
       label: day.label,
       date: day.date,
       slots: calls[index].map(([id, time, label]) => ({
-        id, time, label, artists: [], tentativeArtists: [], arrivalTimes: {}, callTimes: {}, issues: {}
+        id, time, label, artists: [], tentativeArtists: [], arrivalTimes: {}, callTimes: {}, issues: {},
+        beatIds:[...new Set((Array.isArray(schedule.beats?.[day.date]?.[id]) ? schedule.beats[day.date][id] : [])
+          .filter(beat => typeof beat === 'string' && beatIds.has(beat)))]
       }))
     }));
 
@@ -209,10 +242,10 @@ const StudioProgram = (() => {
     const hasTuesdayShow = name => Number(radioByArtist[name].some(show =>
       show.date === days[1].date && show.mode === 'En studio'));
     days[0].slots[0].artists.sort((a, b) => hasTuesdayShow(b) - hasTuesdayShow(a));
-    return {version:2, days, radioByArtist, transferMinutes, assignments};
+    return {version:2, days, radioByArtist, transferMinutes, assignments, beats, matches};
   }
 
-  return {artistAliases, artistKey, artistNames, primaryArtist, shootDays, themes, projectStudio, studioPhotos,
+  return {artistAliases, artistKey, artistNames, primaryArtist, shootDays, themes, filming, projectStudio, studioPhotos,
     validArrivalTime, validTransferMinutes, assessStudioMove};
 })();
 

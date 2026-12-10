@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d0d0c">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; media-src https:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>Programme Séminaire · Planète Rap Ivoire</title>
+  <link rel="stylesheet" href="./seminaire.css">
+  <script defer src="./equipe.js"></script>
+  <script defer src="./page.js"></script>
+</head>
+<body>
+  <main>
+    <nav><a href="../" target="_top">← Retour à la régie</a><a href="../?vue=studio" target="_top">Programme studio</a></nav>
+    <header>
+      <p class="brand">Planète Rap Ivoire · Atelier Saint-Jacques</p>
+      <h1>Programme Séminaire</h1>
+      <p>20, 21 et 22 décembre · à partir de 14 h · heure de Paris</p>
+      <p>5 studios en simultané · 2 studios de prod équipés avec les micros apportés</p>
+    </header>
+    <div class="layout">
+      <div class="content">
+        <div id="days" class="day-tabs" aria-label="Choisir une journée"></div>
+        <section aria-labelledby="timeline-title"><h2 id="timeline-title">Programme de la journée</h2><div id="timeline"></div></section>
+        <div class="teams-head"><div><h2>Les 5 équipes · noms proposés</h2><p>Objectif : environ 5 artistes par équipe. La composition reste modifiable. Une personne reste dans son équipe pendant ses passages radio, mais n’est pas disponible au studio pendant les horaires indiqués.</p></div></div>
+        <div id="teams" class="teams"></div>
+      </div>
+      <aside id="catalog" aria-label="Bibliothèque de prods"></aside>
+    </div>
+    <footer><p id="status" role="status">Chargement du séminaire…</p></footer>
+    <noscript>Activez JavaScript pour utiliser le programme du séminaire.</noscript>
+  </main>
+</body>
+</html>

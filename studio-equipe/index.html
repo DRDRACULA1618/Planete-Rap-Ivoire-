@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0d0d0c">
   <meta name="color-scheme" content="dark">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; connect-src https://raw.githubusercontent.com/DRDRACULA1618/Planete-Rap-Ivoire-/programme-studio-public/programme.json; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; media-src https:; connect-src https://raw.githubusercontent.com/DRDRACULA1618/Planete-Rap-Ivoire-/programme-studio-public/programme.json; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>Programme Studio · Planète Rap Ivoire</title>
   <link rel="stylesheet" href="../studio/studio.css">
   <link rel="stylesheet" href="../studio/planning.css">
@@ -22,8 +22,12 @@
       <h1>Programme Studio</h1>
       <p>Atelier Saint-Jacques · Horaires de convocation prévisionnels · Heure de Paris</p>
     </header>
+    <p class="studio-help"><strong>Saisir l’entrée</strong> : enregistrer l’heure réelle d’arrivée au studio. <strong>Déplacer</strong> : changer le créneau de convocation de l’artiste.</p>
     <div id="studio-planning-config"></div>
-    <div id="program"></div>
+    <div class="studio-layout">
+      <div id="program"></div>
+      <aside id="studio-beats" aria-label="Bibliothèque de prods"></aside>
+    </div>
     <footer><p id="status" role="status">Chargement des convocations…</p></footer>
     <noscript>Activez JavaScript pour consulter le programme à jour.</noscript>
   </main>

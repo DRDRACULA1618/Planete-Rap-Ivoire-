@@ -49,7 +49,54 @@ button:disabled{opacity:.55;cursor:default}
 .empty{padding:.5rem .9rem .9rem}
 footer{margin:1.2rem 0}
 [hidden]{display:none!important}
-@media(min-width:57rem){#program{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.studio-help{margin:1rem 0;color:var(--muted);font-size:.9rem;line-height:1.55}
+.studio-help strong{color:var(--ink)}
+.studio-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:1.5rem;align-items:start}
+.session-columns{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(17.5rem,1fr);gap:.8rem;overflow-x:auto;padding:0 0 .8rem;align-items:start;scrollbar-color:#885328 #211c18}
+.session{margin:0;background:#171717;border:1px solid #654939;border-top:4px solid #f5a74f;min-width:0}
+.session[data-group="2"]{border-top-color:#69b8d9}
+.session[data-group="3"]{border-top-color:#d692d4}
+.session[data-group="4"]{border-top-color:#9aca84}
+.session summary{align-items:flex-start;flex-wrap:wrap;gap:.4rem .55rem;background:#24201c}
+.session .group-badge{flex:0 0 100%;font-size:.7rem;text-transform:uppercase;letter-spacing:.09em;font-weight:800;color:#f5a74f}
+.session[data-group="2"] .group-badge{color:#85d4f3}
+.session[data-group="3"] .group-badge{color:#ecb1e9}
+.session[data-group="4"] .group-badge{color:#b4e6a2}
+.session .slot-label{flex:1 1 10rem}
+.session summary::after{margin-left:auto}
+.session .artist-info{display:block}
+.session .artist-radio{margin-top:.35rem}
+.session .artist{align-items:flex-start}
+.session .artist>button{min-height:2rem;padding:.3rem .45rem}
+.artist-matches{margin-top:.45rem;padding:.45rem .55rem;border-radius:.45rem;background:#25322a;color:#c7f2d1;font-size:.79rem;line-height:1.35}
+.artist-matches p+p{margin-top:.3rem}
+.session-beats{margin:.65rem .75rem .85rem;padding:.7rem;border:1px solid #55443a;border-radius:.6rem;background:#111}
+.session-beats-title{display:block;color:#ffca8a;font-size:.85rem;margin-bottom:.5rem}
+.beat-drop{border:1px dashed #b47d48;color:#e9bf90;border-radius:.45rem;padding:.6rem;text-align:center;font-size:.8rem}
+.beat-over{outline:2px solid #ffc06c;background:#392716}
+.beat-add{display:flex;gap:.35rem;margin-top:.45rem}
+.beat-add select{flex:1;min-width:0;background:#272523;color:inherit;border:1px solid #55514a;border-radius:.45rem;padding:.35rem;font:inherit;font-size:.8rem}
+.beat-add button{min-height:2rem;padding:.3rem .45rem}
+.beat-empty{color:var(--muted);font-size:.8rem;margin:.55rem 0 0}
+.session-beat-list{margin:.5rem 0;padding:0;display:grid;gap:.35rem}
+.session-beat-list li{display:flex;align-items:center;gap:.35rem;font-size:.78rem;overflow-wrap:anywhere}
+.session-beat-list li span{flex:1;min-width:0}
+.session-beat-list button{min-height:1.65rem;line-height:1;padding:.1rem .4rem}
+.session-player{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.3rem;border-top:1px solid #40352b;margin-top:.6rem;padding-top:.55rem}
+.session-player .session-playing{grid-column:1/-1;font-size:.76rem;color:#ffd39b;overflow-wrap:anywhere}
+.session-player audio{width:100%;min-width:0;height:2.3rem}
+.session-player button{min-height:2rem;padding:.25rem .35rem}
+#studio-beats{background:#1b1917;border:1px solid #6d4a2b;border-radius:.8rem;padding:.85rem;min-width:0}
+#studio-beats h2{margin:0 0 .3rem;font-size:1.15rem;color:#ffca8a}
+.catalog-hint{font-size:.8rem;color:var(--muted);margin:.3rem 0 .7rem}
+#studio-beats input{width:100%;font-size:.85rem}
+.catalog-list{display:grid;gap:.4rem;max-height:60vh;overflow:auto;margin-top:.7rem;padding-right:.2rem}
+.catalog-beat{background:#2b2621;border:1px solid #4d4238;border-radius:.5rem;padding:.55rem .65rem;cursor:grab;overflow-wrap:anywhere;font-size:.82rem}
+.catalog-beat strong,.catalog-beat span{display:block}
+.catalog-beat span{font-size:.75rem;color:#e3bb8f;margin-top:.2rem}
+.beat-dragging{opacity:.5}
+@media(min-width:60rem){.studio-layout{grid-template-columns:minmax(0,1fr) 18rem}#studio-beats{position:sticky;top:1rem;order:2}}
+@media(max-width:59.99rem){#studio-beats{order:-1}.catalog-list{max-height:15rem}}
 @media print{
   :root{color-scheme:light;--ink:#111;--muted:#333;--line:#aaa;--accent:#523111;--green:#124b25}
   body,details{background:#fff}main{width:100%;padding:0}nav,footer,button,form{display:none}
