@@ -135,6 +135,54 @@
     return {known,radio,possible,tentative,appointments,available,rank:available?0:radio.length?2:1};
   }
 
+  function matchInfo(artist,matches,id) {
+    const trigger = el('button','ⓘ','match-trigger');
+    trigger.type = 'button';
+    trigger.setAttribute('aria-label','Voir les matchs possibles de '+artist);
+    trigger.setAttribute('popovertarget',id);
+    const bubble = el('div',undefined,'match-popover');
+    bubble.id = id;
+    bubble.setAttribute('popover','auto');
+    bubble.append(el('strong','Matchs possibles'));
+    for (const match of matches) bubble.append(el('p',match.name+' · '+match.reason,'member-match'));
+    let hover = false, closeTimer;
+    const cancel = () => clearTimeout(closeTimer);
+    const leave = () => {
+      cancel();
+      if (hover) closeTimer = setTimeout(() => {
+        if (bubble.matches(':popover-open') && !trigger.matches(':hover') && !bubble.matches(':hover')) bubble.hidePopover();
+      },140);
+    };
+    trigger.addEventListener('pointerenter',event => {
+      if (event.pointerType !== 'mouse') return;
+      cancel();
+      if (!bubble.matches(':popover-open')) {
+        hover = true;
+        bubble.showPopover();
+      }
+    });
+    trigger.addEventListener('pointerleave',leave);
+    trigger.addEventListener('click',event => {
+      if (event.detail && hover && bubble.matches(':popover-open')) {
+        event.preventDefault();
+        hover = false;
+        cancel();
+      }
+    });
+    bubble.addEventListener('pointerenter',cancel);
+    bubble.addEventListener('pointerleave',leave);
+    bubble.addEventListener('beforetoggle',event => {
+      if (event.newState === 'closed') { hover = false; cancel(); return; }
+      const anchor = trigger.getBoundingClientRect();
+      bubble.style.left = Math.max(8,Math.min(anchor.left,window.innerWidth-Math.min(352,window.innerWidth-16)-8))+'px';
+      const above = window.innerHeight-anchor.bottom < 180 && anchor.top > 180;
+      bubble.style.top = above?'auto':anchor.bottom+4+'px';
+      bubble.style.bottom = above?window.innerHeight-anchor.top+4+'px':'auto';
+      bubble.style.maxHeight = Math.max(70,Math.min(320,above?anchor.top-12:window.innerHeight-anchor.bottom-12))+'px';
+    });
+    return [trigger,bubble];
+  }
+
   function members(group,date) {
     const section = el('div');
     section.append(el('span','Artistes','label'));
@@ -147,7 +195,9 @@
       if (/^data:image\/(?:png|jpe?g|webp);base64,/i.test(artist.media)) {
         const image = el('img',undefined,'portrait');image.alt = '';image.src = artist.media;row.append(image);
       }
-      const info = el('div',undefined,'member-main');info.append(el('strong',artist.name));
+      const info = el('div',undefined,'member-main');
+      const nameLine = el('div',undefined,'member-name-line');
+      nameLine.append(el('strong',artist.name));info.append(nameLine);
       if (available) {
         const badge = el('span','Disponible · aucune émission prévue ce jour','availability-ok');
         badge.setAttribute('title','Disponibilité selon le programme radio ; les autres engagements restent à confirmer.');info.append(badge);
@@ -165,7 +215,7 @@
       const others = current.teams.filter(other => other.id !== group.id && other.artistIds.includes(artist.id));
       if (others.length) info.append(el('span','Également dans : '+others.map(other => other.name).join(', ')+' · prévoir un roulement','multi-group'));
       const matches = (current.matches[artist.name] || []).filter(match => members.some(other => other.name === match.name));
-      for (const match of matches) info.append(el('p','Match possible : '+match.name+' · '+match.reason,'member-match'));
+      if (matches.length) nameLine.append(...matchInfo(artist.name,matches,'matches-'+date+'-'+group.id+'-'+artist.id));
       const remove = button('×',() => change(() => team.changeSeminarArtist(group.id,artist.id,false),'Artiste retiré de l’équipe.'));
       remove.setAttribute('aria-label','Retirer '+artist.name+' de '+group.name);row.append(info,remove);list.append(row);
     }
