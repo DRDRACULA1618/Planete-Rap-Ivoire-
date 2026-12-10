@@ -70,6 +70,9 @@ jobs:
       - name: Remettre Elyaquim et D2R en émission 1
         if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Remettre Elyaquim et D2R en émission 1')
         run: node scripts/migrations/e1-elyaquim-d2r.cjs
+      - name: Déplacer Elyaquim et D2R en émission 3
+        if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Déplacer Elyaquim et D2R en émission 3')
+        run: node scripts/migrations/e3-elyaquim-d2r.cjs
       - name: Publier la régie en lecture seule et les convocations
         shell: bash
         run: |
