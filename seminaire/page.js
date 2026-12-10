@@ -335,6 +335,8 @@
     for (const entry of free) chips.append(el('span',entry.artist.name,'available-chip'));
     if (!free.length) chips.append(el('p','Aucune disponibilité confirmable à partir de la régie.','empty'));
     section.append(chips);
+    section.append(el('p','Fowndi · à Skyrock lundi et mardi par défaut ; horaire de retour au studio à confirmer.','availability-pending'),
+      el('p','Dodji · à Paris ; disponibilité studio et éventuels passages radio à confirmer.','availability-pending'));
     const pending = ordered.filter(entry => !entry.available && !entry.radio.length);
     if (pending.length) {
       const detail = el('details',undefined,'availability-details');
@@ -480,6 +482,9 @@
       list.append(card);
     }
     section.append(list,el('p','Créneaux de tournage · prévoir le trajet en Uber ; les convocations manquantes restent à confirmer.','broadcast-note'));
+    if (day.date === '2026-12-21' || day.date === '2026-12-22') {
+      section.append(el('p','Fowndi · présence prévue à Skyrock ; horaires exacts à confirmer.','availability-pending'));
+    }
     return section;
   }
 
