@@ -38,11 +38,11 @@ const SeminarProgram = (() => {
     ]}
   ];
   const groups = [
-    {id:'visionnaires',name:'Babi Volt',room:'Grand studio',kind:'Studio principal'},
-    {id:'alchimistes',name:'Laté Club',room:'Studio voix 1',kind:'Cabine voix'},
-    {id:'architectes',name:'Gbonhi Lab',room:'Studio voix 2',kind:'Cabine voix'},
-    {id:'eclaireurs',name:'Cocody Wave',room:'Studio prod 1',kind:'Micro voix apporté'},
-    {id:'constellations',name:'Lagune Noire',room:'Studio prod 2',kind:'Micro voix apporté'}
+    {id:'visionnaires',name:'La nouvelle génération',room:'Grand studio',kind:'Studio principal'},
+    {id:'alchimistes',name:'Babi',room:'Studio voix 1',kind:'Cabine voix'},
+    {id:'architectes',name:'Les Girls',room:'Studio voix 2',kind:'Cabine voix'},
+    {id:'eclaireurs',name:'225',room:'Studio prod 1',kind:'Micro voix apporté'},
+    {id:'constellations',name:'Last Last',room:'Studio prod 2',kind:'Micro voix apporté'}
   ];
   const staffDefaults = [
     {id:'staff-1',name:'Shado Chris',pending:false},

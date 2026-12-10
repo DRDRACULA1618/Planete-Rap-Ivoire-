@@ -288,7 +288,7 @@
       }
       body.append(timeline);
       const head = el('div',undefined,'teams-head');
-      head.append(el('h2','Les 5 équipes · noms proposés'),
+      head.append(el('h2','Les 5 équipes'),
         el('p','Convocation générale à 14 h · objectif : environ 5 artistes par équipe. Les passages radio et trajets priment sur la présence au studio.'));
       body.append(head);
       const teams = el('div',undefined,'teams');
