@@ -67,6 +67,9 @@ jobs:
       - name: Appliquer le programme DIBY du 10-12
         if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Appliquer le programme DIBY du 10-12')
         run: node scripts/migrations/diby-1012.cjs
+      - name: Remettre Elyaquim et D2R en émission 1
+        if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Remettre Elyaquim et D2R en émission 1')
+        run: node scripts/migrations/e1-elyaquim-d2r.cjs
       - name: Publier la régie en lecture seule et les convocations
         shell: bash
         run: |
