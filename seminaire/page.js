@@ -205,9 +205,12 @@
         info.append(el('span','Disponibilité radio à vérifier','availability-pending'));
       }
       for (const appearance of radio) {
-        info.append(el('span','Radio · émission '+appearance.show+' : indisponible de '+appearance.unavailableFrom+' à '+appearance.availableAfter+
-          (appearance.estimated ? ' (retour estimé)' : '')+
-          (appearance.mode && appearance.mode !== 'En studio' ? ' · '+appearance.mode : ' · trajet inclus')+
+        const slot = current.broadcasts?.find(day => day.date === date)?.shows?.find(show => show.number === appearance.show);
+        const range = slot?.start && slot?.end ? ' : '+timeLabel(slot.start)+' – '+timeLabel(slot.end) : '';
+        const remote = appearance.mode && appearance.mode !== 'En studio';
+        const after = remote ? appearance.mode+' · fin à '+appearance.availableAfter :
+          'arrivée à l’Atelier estimée dès '+appearance.availableAfter+' (trajet inclus)';
+        info.append(el('span','Radio · émission '+appearance.show+range+' · '+after+
           (appearance.callUnconfirmed ? ' · convocation à confirmer' : ''),'radio-conflict'));
       }
       for (const appearance of possible) info.append(el('span','Titre prévu · émission '+appearance.show+' : présence à confirmer','availability-pending'));
