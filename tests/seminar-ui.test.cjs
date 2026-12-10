@@ -53,14 +53,14 @@ test('Le séminaire affiche cinq équipes et dépose une prod sur la journée ch
   runInNewContext(readFileSync(require.resolve('../studio/library-player.js'),'utf8'),context);
   runInNewContext(readFileSync(require.resolve('../seminaire/page.js'),'utf8'),context);
   await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(elements.days.children.length,3);
+  assert.equal(elements.days.children.length,2);
   assert.equal(elements['program-days'].querySelectorAll('.day-accordion').length,3);
   assert.equal(elements['program-days'].querySelectorAll('.team').length,15);
   assert.equal(elements['program-days'].children[0].open,true);
   assert.equal(elements['program-days'].children[1].open,false);
-  elements.days.children[1].fire('click');
+  elements.days.children[0].fire('click');
   assert.ok(elements['program-days'].children.every(day=>day.open));
-  elements.days.children[2].fire('click');
+  elements.days.children[1].fire('click');
   assert.ok(elements['program-days'].children.every(day=>!day.open));
   assert.equal(elements.catalog.querySelectorAll('.prod').length,2);
   assert.equal(elements.staffing.querySelectorAll('.staff-card').length,5);
@@ -112,4 +112,22 @@ test('D2R et Elyaquim apparaissent dans le groupe 1 avec leur contrainte radio d
     assert.match(conflict.textContent,/15 h 45/);
   }
   assert.equal(group.querySelectorAll('.radio-conflict').length,2);
+});
+
+test('Un artiste commun à plusieurs émissions apparaît dans chaque groupe avec une alerte de rotation', async()=>{
+  const board={items:[{id:'common',type:'artist',name:'Artiste commun'}],
+    shows:Array.from({length:5},()=>({artist:[],track:[],free:[]}))};
+  board.shows[0].artist.push('common');board.shows[2].artist.push('common');
+  const elements=Object.fromEntries(['days','program-days','catalog','status','staffing'].map(id=>[id,new Element('div')]));
+  const team={load:async()=>({seminar:SeminarProgram.projectSeminar(board)})};
+  const document={hidden:false,getElementById:id=>elements[id],createElement:tag=>new Element(tag),
+    addEventListener(){},querySelectorAll(){return []}};
+  const context={window:{StudioTeam:team,addEventListener(){}},document,setInterval(){},console};
+  runInNewContext(readFileSync(require.resolve('../studio/library-player.js'),'utf8'),context);
+  runInNewContext(readFileSync(require.resolve('../seminaire/page.js'),'utf8'),context);
+  await new Promise(resolve=>setImmediate(resolve));
+  const teams=elements['program-days'].children[0].querySelectorAll('.team');
+  assert.equal(teams[0].querySelector('.member').querySelector('strong').textContent,'Artiste commun');
+  assert.equal(teams[2].querySelector('.member').querySelector('strong').textContent,'Artiste commun');
+  assert.match(teams[0].querySelector('.multi-group').textContent,/Les Girls.*roulement/);
 });

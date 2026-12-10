@@ -26,14 +26,14 @@ const SeminarProgram = (() => {
       {time:'21 h – 22 h',title:'Écoute collective',detail:'Retour au grand studio pour écouter et faire le point.'}
     ]},
     {date:'2026-12-22',label:'Mardi 22 décembre',steps:[
-      {time:'14 h – 14 h 30',title:'Brief avec les artistes présents',detail:'Dans le grand studio, en tenant compte des passages radio et des trajets.'},
-      {time:'14 h 30 – 15 h',title:'Point sur les prods',detail:'Priorité aux morceaux commencés dimanche et lundi.'},
-      {time:'15 h – 16 h 30',title:'Finalisation en studio',detail:'Chaque équipe retrouve son studio, son ingénieur du son et son beatmaker.'},
+      {time:'14 h – 14 h 30',title:'Accueil et point sur les rendez-vous',detail:'Vérifier les disponibilités, les passages radio et les trajets.'},
+      {time:'14 h 30 – 15 h',title:'Organisation des créneaux',detail:'Sessions libres en binômes ou trios : studios et horaires à définir avec la production.'},
+      {time:'15 h – 16 h 30',title:'Sessions libres en studio',detail:'Créer des collaborations et avancer sur les morceaux commencés dimanche et lundi.'},
       {time:'16 h 30 – 17 h 30',title:'Écoute collective et débrief',detail:'Dans le grand studio, relever les corrections à terminer.'},
       {time:'17 h 30 – 18 h 30',title:'Pause',detail:'Une heure de pause pour tous.'},
       {time:'18 h 30 – 19 h',title:'Reprise et brief',detail:'Point avec les artistes présents dans le grand studio.'},
-      {time:'19 h – 19 h 30',title:'Point sur les prods',detail:'Fixer les dernières priorités de finalisation.'},
-      {time:'19 h 30 – 21 h',title:'Finalisation des sons',detail:'Terminer en priorité les morceaux commencés dimanche et lundi.'},
+      {time:'19 h – 19 h 30',title:'Point sur les prods et les créneaux',detail:'Fixer les collaborations et les dernières priorités de finalisation.'},
+      {time:'19 h 30 – 21 h',title:'Sessions libres et finalisation',detail:'Terminer les morceaux commencés et poursuivre les collaborations sur rendez-vous.'},
       {time:'21 h – 22 h',title:'Écoute finale',detail:'Dans le grand studio, écouter les versions obtenues et noter les dernières corrections.'}
     ]}
   ];
@@ -131,6 +131,23 @@ const SeminarProgram = (() => {
     });
   }
 
+  function castArtists(board,groupId) {
+    const index = groups.findIndex(group => group.id === groupId);
+    const show = board.shows?.[index];
+    if (index < 0 || !show) return [];
+    const artists = (board.items || []).filter(item => item?.type === 'artist' && typeof item.id === 'string' && typeof item.name === 'string');
+    const valid = new Set(artists.map(artist => artist.id));
+    const ids = [...(Array.isArray(show.artist) ? show.artist : []),show.primaryArtist].filter(id => valid.has(id));
+    for (const entry of show.free || []) {
+      if (['Visio','Appel audio'].includes(entry.mode)) continue;
+      const artist = artists.find(item => entry.artistId ? item.id === entry.artistId :
+        typeof entry.name === 'string' && studio.artistKey(entry.name) === studio.artistKey(item.name));
+      if (artist) ids.push(artist.id);
+    }
+    for (const artist of artists) if (defaultArtist(artist)?.show === index+1) ids.push(artist.id);
+    return [...new Set(ids)];
+  }
+
   function projectSeminar(board, studioData = studio.projectStudio(board)) {
     const artists = board.items.filter(item => item?.type === 'artist' && typeof item.id === 'string' && typeof item.name === 'string')
       .map(item => ({id:item.id,name:item.name,media:typeof item.media === 'string' ? item.media : ''}))
@@ -139,14 +156,13 @@ const SeminarProgram = (() => {
     const validArtists = new Set(artists.map(artist => artist.id));
     const validBeats = new Set(beats.map(beat => beat.id));
     const saved = board.seminar?.teams || {};
-    const used = new Set();
     const teams = groups.map(group => {
       const entry = saved[group.id] || {};
-      const defaults = artists.filter(artist => activeDefaultAssignment(board,artist.id)?.groupId === group.id).map(artist => artist.id);
-      const memberIds = [...(Array.isArray(entry.artists) ? entry.artists : []),...defaults].filter(id => {
-        if (!validArtists.has(id) || used.has(id)) return false;
-        used.add(id);return true;
-      });
+      const adjustment = board.seminar?.castAdjustments?.[group.id] || {};
+      const removed = new Set(Array.isArray(adjustment.removed) ? adjustment.removed : []);
+      const added = Array.isArray(adjustment.added) ? adjustment.added : [];
+      const memberIds = [...new Set([...castArtists(board,group.id).filter(id => !removed.has(id)),...added])]
+        .filter(id => validArtists.has(id));
       const byDate = Object.fromEntries(days.map(day => [day.date,
         [...new Set((Array.isArray(entry.beats?.[day.date]) ? entry.beats[day.date] : []).filter(id => validBeats.has(id)))]
       ]));
@@ -175,7 +191,7 @@ const SeminarProgram = (() => {
     return {days,teams,artists,beats,staff,radio,matches:studioData.matches || {},transferMinutes:transfer};
   }
   return {days,groups,staffDefaults,projectSeminar,incompatibleArtists,randomLineup,applyLineup,
-    defaultArtist,activeDefaultAssignment};
+    defaultArtist,activeDefaultAssignment,castArtists};
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = SeminarProgram;

@@ -11,7 +11,7 @@
   const type = 'application/x-planete-rap-prod-seminaire';
   const drafts = new Map();
   const staffDrafts = new Map();
-  let current, searchText = '', dragged = null, busy = false, signature = '', catalogPlayer, lineupInitialized = false, catalogOpen = true;
+  let current, searchText = '', dragged = null, busy = false, signature = '', catalogPlayer, catalogOpen = true;
   const openDays = new Set(['2026-12-20']);
 
   function el(tag,text,cls) {
@@ -40,7 +40,6 @@
 
   function renderDays() {
     daysNode.replaceChildren(
-      button('Mélanger les artistes',() => change(() => team.randomizeSeminar(),'Groupes répartis : THB et TRK sont dans deux studios différents.')),
       button('Déplier tous les jours',() => {
         for (const day of current.days) openDays.add(day.date);
         programDays.querySelectorAll('.day-accordion').forEach(node => {node.open = true;});
@@ -137,13 +136,15 @@
         info.append(el('span','Radio · émission '+radio.show+' : indisponible de '+radio.unavailableFrom+' à '+radio.availableAfter+
           (radio.estimated ? ' (retour estimé)' : '')+' · trajet inclus','radio-conflict'));
       }
+      const others = current.teams.filter(other => other.id !== group.id && other.artistIds.includes(artist.id));
+      if (others.length) info.append(el('span','Également dans : '+others.map(other => other.name).join(', ')+' · prévoir un roulement','multi-group'));
       const matches = (current.matches[artist.name] || []).filter(match => members.some(other => other.name === match.name));
       for (const match of matches) info.append(el('p','Match possible : '+match.name+' · '+match.reason,'member-match'));
       const remove = button('×',() => change(() => team.changeSeminarArtist(group.id,artist.id,false),'Artiste retiré de l’équipe.'));
       remove.setAttribute('aria-label','Retirer '+artist.name+' de '+group.name);row.append(info,remove);list.append(row);
     }
     if (!members.length) section.append(el('p','Équipe à composer.','empty'));else section.append(list);
-    const used = new Set(current.teams.flatMap(item => item.artistIds));
+    const used = new Set(group.artistIds);
     const select = el('select');select.setAttribute('aria-label','Ajouter un artiste à '+group.name);
     const placeholder = el('option','Ajouter un artiste…');placeholder.value = '';select.append(placeholder);
     for (const artist of current.artists.filter(item => !used.has(item.id))) {
@@ -288,15 +289,20 @@
       }
       body.append(timeline);
       const head = el('div',undefined,'teams-head');
-      head.append(el('h2','Les 5 équipes'),
-        el('p','Convocation générale à 14 h · objectif : environ 5 artistes par équipe. Les passages radio et trajets priment sur la présence au studio.'));
+      head.append(el('h2','Les 5 équipes · castings des émissions'),
+        el('p','Chaque groupe reprend les artistes de son émission. Un artiste présent dans plusieurs groupes doit passer d’un studio à l’autre : prévoir des rotations. Les passages radio et trajets priment sur la présence au studio. Les cabines accueillent 5 à 6 personnes.'));
+      if (day.date === '2026-12-22') head.append(el('p','Mardi : sessions libres en binômes ou trios sur rendez-vous ; les castings ci-dessous servent de repères. Créneaux à définir avec la production.'));
       body.append(head);
       const teams = el('div',undefined,'teams');
       for (const [index,group] of current.teams.entries()) {
         const card = el('article',undefined,'team');card.dataset.team = String(index);
-        card.append(el('h3',group.name),el('p',group.room+' · '+group.kind,'room'),roomPicture(group));
-        card.append(el('p',group.artistIds.length+' artiste'+(group.artistIds.length>1?'s':'')+' · objectif 5',
+        card.append(el('h3',group.name),el('p','Émission '+(index+1)+' · '+group.room+' · '+group.kind,'room'),roomPicture(group));
+        card.append(el('p',group.artistIds.length+' artiste'+(group.artistIds.length>1?'s':'')+(group.artistIds.length>5?' · roulement à prévoir':''),
           'group-count'+(group.artistIds.length>5?' over':'')));
+        const names = group.artistIds.map(id => current.artists.find(artist => artist.id === id)?.name?.toLowerCase());
+        if (names.includes('thb') && names.includes('trk')) {
+          card.append(el('p','Conflit : THB et TRK ne doivent pas être dans le même studio.','group-alert'));
+        }
         card.append(roomConfiguration(group),members(group,day.date),roles(group),beatSession(group,day.date));teams.append(card);
       }
       body.append(teams);section.append(heading,body);return section;
@@ -313,16 +319,9 @@
     if (busy || dragged || document.hidden) return;
     busy = true;
     try {
-      let result, warning = '';
-      try {
-        result = lineupInitialized ? await team.load() : await team.initializeSeminarLineup();
-        lineupInitialized = true;
-      } catch {
-        result = await team.load();
-        warning = 'Répartition automatique indisponible : vérifie que THB et TRK sont dans la régie.';
-      }
+      const result = await team.load();
       if (!result.seminar) throw new Error('Séminaire indisponible');
-      current = result.seminar;render();status.textContent = warning || 'Séminaire synchronisé avec la régie.';
+      current = result.seminar;render();status.textContent = 'Séminaire synchronisé avec la régie.';
     } catch {
       status.textContent = current ? 'Connexion interrompue. Le dernier programme reste affiché.' : 'Chargement indisponible. Nouvelle tentative automatique.';
     } finally {busy = false;}

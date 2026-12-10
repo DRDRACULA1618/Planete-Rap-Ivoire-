@@ -138,31 +138,23 @@ window.StudioTeam = (() => {
     if (!SeminarProgram.groups.some(group => group.id === groupId)) throw new Error('Équipe inconnue');
     return changeBoard(board => {
       if (add && !board.items.some(item => item?.type === 'artist' && item.id === artistId)) throw new Error('Artiste indisponible');
-      const teams = board.seminar?.teams || {};
-      const existing = Array.isArray(teams[groupId]?.artists) ? teams[groupId].artists : [];
-      const fallback = SeminarProgram.activeDefaultAssignment(board,artistId);
-      const present = existing.includes(artistId) || fallback?.groupId === groupId;
+      const group = SeminarProgram.projectSeminar(board).teams.find(item => item.id === groupId);
+      const existing = group?.artistIds || [];
+      const present = existing.includes(artistId);
       if (present === add) return false;
-      if (add && fallback && fallback.groupId !== groupId) {
-        throw conflict('seminar-conflict','Cet artiste est déjà attribué à une autre équipe.');
-      }
-      if (add && Object.entries(teams).some(([id,group]) => id !== groupId && Array.isArray(group?.artists) && group.artists.includes(artistId))) {
-        throw conflict('seminar-conflict','Cet artiste vient d’être attribué à une autre équipe.');
-      }
       if (add) {
         const candidate = board.items.find(item => item?.type === 'artist' && item.id === artistId);
         const incompatible = existing.some(id => SeminarProgram.incompatibleArtists(candidate,board.items.find(item => item.id === id)));
         if (incompatible) throw conflict('seminar-incompatible','THB et TRK doivent rester dans deux studios différents.');
       }
       const seminar = board.seminar ??= {};
-      const all = seminar.teams ??= {};
-      const group = all[groupId] ??= {};
-      group.artists = add ? [...existing,artistId] : existing.filter(id => id !== artistId);
-      const rule = SeminarProgram.defaultArtist(board.items.find(item => item.id === artistId));
-      if (rule?.groupId === groupId) {
-        const excluded = Array.isArray(seminar.excludedDefaultArtists) ? seminar.excludedDefaultArtists : [];
-        seminar.excludedDefaultArtists = add ? excluded.filter(id => id !== artistId) : [...new Set([...excluded,artistId])];
-      }
+      const all = seminar.castAdjustments ??= {};
+      const adjustment = all[groupId] ??= {};
+      const added = Array.isArray(adjustment.added) ? adjustment.added : [];
+      const removed = Array.isArray(adjustment.removed) ? adjustment.removed : [];
+      const inCast = SeminarProgram.castArtists(board,groupId).includes(artistId);
+      adjustment.added = add && !inCast ? [...new Set([...added,artistId])] : added.filter(id => id !== artistId);
+      adjustment.removed = !add && inCast ? [...new Set([...removed,artistId])] : removed.filter(id => id !== artistId);
       return true;
     });
   }
