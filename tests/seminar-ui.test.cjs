@@ -92,3 +92,24 @@ test('Le séminaire affiche cinq équipes et dépose une prod sur la journée ch
   player.children.at(-1).fire('click');
   assert.match(player.querySelector('p').textContent,/Prod suivante/);
 });
+
+test('D2R et Elyaquim apparaissent dans le groupe 1 avec leur contrainte radio du lundi', async()=>{
+  const board={items:[{id:'d2r',type:'artist',name:'D2R'},{id:'ely',type:'artist',name:'Elyaquim'}],
+    shows:Array.from({length:5},()=>({artist:[],track:[],free:[]}))};
+  const elements=Object.fromEntries(['days','program-days','catalog','status','staffing'].map(id=>[id,new Element('div')]));
+  const team={load:async()=>({seminar:SeminarProgram.projectSeminar(board)}),
+    initializeSeminarLineup:async()=>({seminar:SeminarProgram.projectSeminar(board)})};
+  const document={hidden:false,getElementById:id=>elements[id],createElement:tag=>new Element(tag),
+    addEventListener(){},querySelectorAll(){return []}};
+  const context={window:{StudioTeam:team,addEventListener(){}},document,setInterval(){},console};
+  runInNewContext(readFileSync(require.resolve('../studio/library-player.js'),'utf8'),context);
+  runInNewContext(readFileSync(require.resolve('../seminaire/page.js'),'utf8'),context);
+  await new Promise(resolve=>setImmediate(resolve));
+  const group=elements['program-days'].children[1].querySelector('.team');
+  assert.deepEqual(group.querySelectorAll('.member').map(item=>item.querySelector('strong').textContent),['D2R','Elyaquim']);
+  for (const conflict of group.querySelectorAll('.radio-conflict')) {
+    assert.match(conflict.textContent,/émission 1/);
+    assert.match(conflict.textContent,/15 h 45/);
+  }
+  assert.equal(group.querySelectorAll('.radio-conflict').length,2);
+});

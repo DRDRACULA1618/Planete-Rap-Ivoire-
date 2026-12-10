@@ -140,7 +140,12 @@ window.StudioTeam = (() => {
       if (add && !board.items.some(item => item?.type === 'artist' && item.id === artistId)) throw new Error('Artiste indisponible');
       const teams = board.seminar?.teams || {};
       const existing = Array.isArray(teams[groupId]?.artists) ? teams[groupId].artists : [];
-      if (existing.includes(artistId) === add) return false;
+      const fallback = SeminarProgram.activeDefaultAssignment(board,artistId);
+      const present = existing.includes(artistId) || fallback?.groupId === groupId;
+      if (present === add) return false;
+      if (add && fallback && fallback.groupId !== groupId) {
+        throw conflict('seminar-conflict','Cet artiste est déjà attribué à une autre équipe.');
+      }
       if (add && Object.entries(teams).some(([id,group]) => id !== groupId && Array.isArray(group?.artists) && group.artists.includes(artistId))) {
         throw conflict('seminar-conflict','Cet artiste vient d’être attribué à une autre équipe.');
       }
@@ -153,6 +158,11 @@ window.StudioTeam = (() => {
       const all = seminar.teams ??= {};
       const group = all[groupId] ??= {};
       group.artists = add ? [...existing,artistId] : existing.filter(id => id !== artistId);
+      const rule = SeminarProgram.defaultArtist(board.items.find(item => item.id === artistId));
+      if (rule?.groupId === groupId) {
+        const excluded = Array.isArray(seminar.excludedDefaultArtists) ? seminar.excludedDefaultArtists : [];
+        seminar.excludedDefaultArtists = add ? excluded.filter(id => id !== artistId) : [...new Set([...excluded,artistId])];
+      }
       return true;
     });
   }
@@ -220,7 +230,7 @@ window.StudioTeam = (() => {
     const requestId = 'seminaire-repartition-2026-12-10';
     return changeBoard(board => {
       if (board.seminar?.initialRandomizationId === requestId) return false;
-      SeminarProgram.applyLineup(board,SeminarProgram.randomLineup(board),requestId);
+      SeminarProgram.applyLineup(board,SeminarProgram.randomLineup(board,Math.random,false),requestId);
       board.seminar.initialRandomizationId = requestId;
       return true;
     });

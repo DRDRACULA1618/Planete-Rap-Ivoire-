@@ -111,6 +111,45 @@ test('La radio et les trajets rendent l’artiste indisponible aux bons horaires
   assert.equal(model.radio.krm.some(item=>item.date==='2026-12-20'),false);
 });
 
+test('D2R et Elyaquim rejoignent le groupe 1 avec leur passage à la première émission', () => {
+  const data=board();
+  data.items.push({id:'d2r',type:'artist',name:'D2R'},{id:'ely',type:'artist',name:'Elyaquim'});
+  data.seminar={teams:{visionnaires:{artists:['krm']}}};
+  const model=SeminarProgram.projectSeminar(data);
+  assert.deepEqual(new Set(model.teams[0].artistIds),new Set(['krm','d2r','ely']));
+  for (const id of ['d2r','ely']) {
+    assert.deepEqual(model.radio[id].map(item=>[item.date,item.show,item.unavailableFrom,item.availableAfter]),
+      [['2026-12-21',1,'12 h 45','15 h 45']]);
+  }
+  assert.deepEqual(data.shows[0].artist,['krm']);
+
+  data.seminar.teams.alchimistes={artists:['d2r']};
+  const moved=SeminarProgram.projectSeminar(data);
+  assert.equal(moved.teams[0].artistIds.includes('d2r'),false);
+  assert.equal(moved.teams[1].artistIds.includes('d2r'),true);
+  assert.equal(moved.radio.d2r[0].show,1);
+});
+
+test('Une affectation proposée peut être retirée ou déplacée sans réapparaître', async () => {
+  const row={revision:1,data:board()};
+  row.data.items.push({id:'d2r',type:'artist',name:'D2R'});
+  const context={window:{},StudioProgram,SeminarProgram,readShared:async()=>structuredClone(row),
+    requestShared:async(_query,options)=>{Object.assign(row,JSON.parse(options.body));return [structuredClone(row)]}};
+  runInNewContext(readFileSync(require.resolve('../studio/editor.js'),'utf8'),context);
+  const team=context.window.StudioTeam;
+  await team.changeSeminarArtist('visionnaires','d2r',false);
+  assert.equal(SeminarProgram.projectSeminar(row.data).teams[0].artistIds.includes('d2r'),false);
+  await team.changeSeminarArtist('alchimistes','d2r',true);
+  let model=SeminarProgram.projectSeminar(row.data);
+  assert.equal(model.teams[1].artistIds.includes('d2r'),true);
+  assert.equal(model.teams[0].artistIds.includes('d2r'),false);
+  await team.changeSeminarArtist('alchimistes','d2r',false);
+  model=SeminarProgram.projectSeminar(row.data);
+  assert.equal(model.teams.some(group=>group.artistIds.includes('d2r')),false);
+  await team.changeSeminarArtist('visionnaires','d2r',true);
+  assert.equal(SeminarProgram.projectSeminar(row.data).teams[0].artistIds.includes('d2r'),true);
+});
+
 test('Les rôles, équipes et prods sont enregistrés sans écraser les autres données', async () => {
   const row = {revision:1,data:board()};
   row.data.studioSchedule = {transferMinutes:35};

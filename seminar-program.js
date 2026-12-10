@@ -51,8 +51,29 @@ const SeminarProgram = (() => {
     {id:'staff-4',name:'',pending:false},
     {id:'staff-5',name:'',pending:false}
   ];
+  // Affectations confirmées pour l'émission 1. Elles restent modifiables dans
+  // le séminaire et ne changent pas le casting enregistré dans la régie.
+  const defaultArtists = [
+    {name:'D2R',groupId:'visionnaires',show:1},
+    {name:'Elyaquim',groupId:'visionnaires',show:1}
+  ];
   const toMinutes = value => Number(value.slice(0,2))*60 + Number(value.slice(3));
   const clock = value => String(Math.floor(Math.max(0,value)/60)).padStart(2,'0')+' h '+String(Math.max(0,value)%60).padStart(2,'0');
+
+  function defaultArtist(artist) {
+    if (!artist || typeof artist.name !== 'string') return null;
+    return defaultArtists.find(item => studio.artistKey(item.name) === studio.artistKey(artist.name)) || null;
+  }
+
+  function activeDefaultAssignment(board, artistId) {
+    const artist = (board.items || []).find(item => item?.type === 'artist' && item.id === artistId);
+    const rule = defaultArtist(artist);
+    const excluded = Array.isArray(board.seminar?.excludedDefaultArtists) ? board.seminar.excludedDefaultArtists : [];
+    if (!rule || excluded.includes(artistId)) return null;
+    const assigned = Object.values(board.seminar?.teams || {}).some(team =>
+      Array.isArray(team?.artists) && team.artists.includes(artistId));
+    return assigned ? null : rule;
+  }
 
   function incompatibleArtists(a,b) {
     if (!a || !b || typeof a.name !== 'string' || typeof b.name !== 'string') return false;
@@ -60,13 +81,14 @@ const SeminarProgram = (() => {
     return keys.includes('thb') && keys.includes('trk');
   }
 
-  function randomLineup(board, random = Math.random) {
+  function randomLineup(board, random = Math.random, includeDefaults = true) {
     const artists = board.items.filter(item => item?.type === 'artist' && typeof item.id === 'string' && typeof item.name === 'string');
     const planned = studio.studioRoster(board).map(roster => artists.find(item =>
       roster.ids.has(item.id) || roster.keys.includes(studio.artistKey(item.name)))).filter(Boolean);
     const assigned = groups.flatMap(group => board.seminar?.teams?.[group.id]?.artists || [])
       .map(id => artists.find(item => item.id === id)).filter(Boolean);
-    const selected = [...new Map([...planned,...assigned].map(item => [item.id,item])).values()];
+    const defaults = includeDefaults ? artists.filter(item => activeDefaultAssignment(board,item.id)) : [];
+    const selected = [...new Map([...planned,...assigned,...defaults].map(item => [item.id,item])).values()];
     const thb = selected.find(item => studio.artistKey(item.name) === 'thb');
     const trk = selected.find(item => studio.artistKey(item.name) === 'trk');
     if (!thb || !trk) throw new Error('THB ou TRK introuvable : répartition non effectuée.');
@@ -120,7 +142,8 @@ const SeminarProgram = (() => {
     const used = new Set();
     const teams = groups.map(group => {
       const entry = saved[group.id] || {};
-      const memberIds = (Array.isArray(entry.artists) ? entry.artists : []).filter(id => {
+      const defaults = artists.filter(artist => activeDefaultAssignment(board,artist.id)?.groupId === group.id).map(artist => artist.id);
+      const memberIds = [...(Array.isArray(entry.artists) ? entry.artists : []),...defaults].filter(id => {
         if (!validArtists.has(id) || used.has(id)) return false;
         used.add(id);return true;
       });
@@ -141,7 +164,7 @@ const SeminarProgram = (() => {
       radio[artist.id] = [];
       for (const day of studio.shootDays) for (const index of day.shows) {
         const show = board.shows[index];
-        if (!show || !onSite(show,artist)) continue;
+        if (!show || (!onSite(show,artist) && defaultArtist(artist)?.show !== index+1)) continue;
         const filming = studio.filming[index];
         const end = filming.end || filming.estimatedEnd;
         radio[artist.id].push({date:day.date,show:index+1,
@@ -151,7 +174,8 @@ const SeminarProgram = (() => {
     }
     return {days,teams,artists,beats,staff,radio,matches:studioData.matches || {},transferMinutes:transfer};
   }
-  return {days,groups,staffDefaults,projectSeminar,incompatibleArtists,randomLineup,applyLineup};
+  return {days,groups,staffDefaults,projectSeminar,incompatibleArtists,randomLineup,applyLineup,
+    defaultArtist,activeDefaultAssignment};
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = SeminarProgram;
