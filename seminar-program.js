@@ -4,8 +4,8 @@ const SeminarProgram = (() => {
   const studio = typeof module !== 'undefined' && module.exports ? require('./studio-program.js') : StudioProgram;
   const days = [
     {date:'2026-12-20',label:'Dimanche 20 décembre',steps:[
-      {time:'14 h – 14 h 30',title:'Accueil et constitution des équipes',detail:'Tous les artistes se retrouvent dans le grand studio.'},
-      {time:'14 h 30 – 15 h',title:'Écoute des packs de prods',detail:'Chaque équipe choisit quatre prods dans le grand studio.'},
+      {time:'14 h – 14 h 30',title:'Accueil et constitution des équipes',detail:'Les groupes sont les mêmes que pour les émissions radio.'},
+      {time:'14 h 30 – 15 h',title:'Écoute des packs de prods',detail:'Chaque groupe dispose d’un pack de prods et d’un beatmaker.'},
       {time:'15 h – 16 h 30',title:'Écriture et enregistrement',detail:'Chaque équipe rejoint son studio : priorité aux refrains, top lines et voix ; couplets si possible.'},
       {time:'16 h 30 – 17 h 30',title:'Écoute collective et retours',detail:'Dans le grand studio, écoute des sons et propositions d’amélioration.'},
       {time:'17 h 30 – 18 h 30',title:'Pause',detail:'Une heure de pause pour tous.'},
