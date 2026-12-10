@@ -290,15 +290,14 @@
       body.append(timeline);
       const head = el('div',undefined,'teams-head');
       head.append(el('h2','Les 5 équipes · castings des émissions'),
-        el('p','Chaque groupe reprend les artistes de son émission. Un artiste présent dans plusieurs groupes doit passer d’un studio à l’autre : prévoir des rotations. Les passages radio et trajets priment sur la présence au studio. Les cabines accueillent 5 à 6 personnes.'));
+        el('p','Chaque groupe reprend les artistes de son émission, sans limite de nombre. Un artiste présent dans plusieurs groupes doit passer d’un studio à l’autre : prévoir des rotations. Les passages radio et trajets priment sur la présence au studio.'));
       if (day.date === '2026-12-22') head.append(el('p','Mardi : sessions libres en binômes ou trios sur rendez-vous ; les castings ci-dessous servent de repères. Créneaux à définir avec la production.'));
       body.append(head);
       const teams = el('div',undefined,'teams');
       for (const [index,group] of current.teams.entries()) {
         const card = el('article',undefined,'team');card.dataset.team = String(index);
         card.append(el('h3',group.name),el('p','Émission '+(index+1)+' · '+group.room+' · '+group.kind,'room'),roomPicture(group));
-        card.append(el('p',group.artistIds.length+' artiste'+(group.artistIds.length>1?'s':'')+(group.artistIds.length>5?' · roulement à prévoir':''),
-          'group-count'+(group.artistIds.length>5?' over':'')));
+        card.append(el('p',group.artistIds.length+' artiste'+(group.artistIds.length>1?'s':''),'group-count'));
         const names = group.artistIds.map(id => current.artists.find(artist => artist.id === id)?.name?.toLowerCase());
         if (names.includes('thb') && names.includes('trk')) {
           card.append(el('p','Conflit : THB et TRK ne doivent pas être dans le même studio.','group-alert'));

@@ -173,8 +173,8 @@ html.studio-view,html.studio-view body{height:100%;margin:0;padding:0}
 <div id="shows"></div>
 </main>
 <dialog id="dialog"><form id="form"><h2 id="form-title"></h2><div id="fields"></div><div class="actions"><button class="primary" type="submit">Valider</button><button type="button" id="cancel">Annuler</button></div></form></dialog>
-<script src="studio-program.js"></script>
-<script src="seminar-program.js"></script>
+<script src="studio-program.js?v=20261210-cast3"></script>
+<script src="seminar-program.js?v=20261210-cast3"></script>
 <script>
 const {artistAliases,artistKey,primaryArtist,shootDays,themes}=StudioProgram;
 const $=id=>document.getElementById(id);
@@ -1686,11 +1686,11 @@ if(selectedView==='studio'||selectedView==='seminaire'||selectedView==='convocat
  const status=make('p','Chargement du programme…');
  status.id='studio-load';status.setAttribute('role','status');document.body.append(status);
  const adapter=document.createElement('script');
- adapter.src='studio/editor.js';
+ adapter.src='studio/editor.js?v=20261210-cast3';
  adapter.onload=()=>{
   const frame=document.createElement('iframe');
   frame.className='studio-screen';frame.title=document.title;
-  frame.src=selectedView==='convocations'?'studio-equipe/':'seminaire/';status.remove();document.body.append(frame);
+  frame.src=selectedView==='convocations'?'studio-equipe/':'seminaire/?v=20261210-cast3';status.remove();document.body.append(frame);
  };
  adapter.onerror=()=>{status.textContent='Le programme studio n’a pas pu être chargé. Actualisez la page.'};
  document.head.append(adapter);

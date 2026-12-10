@@ -131,3 +131,21 @@ test('Un artiste commun à plusieurs émissions apparaît dans chaque groupe ave
   assert.equal(teams[2].querySelector('.member').querySelector('strong').textContent,'Artiste commun');
   assert.match(teams[0].querySelector('.multi-group').textContent,/Les Girls.*roulement/);
 });
+
+test('Les groupes affichent tous les artistes sans objectif ou limite de nombre', async()=>{
+  const artists=Array.from({length:10},(_,index)=>({id:'a'+index,type:'artist',name:'Artiste '+index}));
+  const board={items:artists,shows:Array.from({length:5},()=>({artist:[],track:[],free:[]}))};
+  board.shows[0].artist=artists.map(artist=>artist.id);
+  const elements=Object.fromEntries(['days','program-days','catalog','status','staffing'].map(id=>[id,new Element('div')]));
+  const team={load:async()=>({seminar:SeminarProgram.projectSeminar(board)})};
+  const document={hidden:false,getElementById:id=>elements[id],createElement:tag=>new Element(tag),
+    addEventListener(){},querySelectorAll(){return []}};
+  const context={window:{StudioTeam:team,addEventListener(){}},document,setInterval(){},console};
+  runInNewContext(readFileSync(require.resolve('../studio/library-player.js'),'utf8'),context);
+  runInNewContext(readFileSync(require.resolve('../seminaire/page.js'),'utf8'),context);
+  await new Promise(resolve=>setImmediate(resolve));
+  const group=elements['program-days'].children[0].querySelector('.team');
+  assert.equal(group.querySelectorAll('.member').length,10);
+  assert.equal(group.querySelector('.group-count').textContent,'10 artistes');
+  assert.doesNotMatch(group.querySelector('.group-count').className,/over/);
+});
