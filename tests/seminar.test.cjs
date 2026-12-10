@@ -24,7 +24,11 @@ test('Trois journées, cinq studios et quatre prods par équipe le dimanche', ()
   assert.equal(model.teams.filter(team=>team.kind === 'Cabine voix').length,2);
   assert.equal(model.teams.filter(team=>team.kind === 'Micro voix apporté').length,2);
   assert.match(model.days[0].steps[1].detail,/quatre prods/);
-  assert.match(model.days[0].steps.at(-1).time,/confirmer/);
+  for (const day of model.days) {
+    assert.equal(day.steps.find(step=>step.title==='Pause').time,'17 h 30 – 18 h 30');
+    assert.equal(day.steps.at(-1).time,'21 h – 22 h');
+    assert.ok(day.steps.some(step=>step.time==='16 h 30 – 17 h 30'));
+  }
 });
 
 test('La radio et les trajets rendent l’artiste indisponible aux bons horaires', () => {

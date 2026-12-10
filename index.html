@@ -1681,9 +1681,9 @@ $('import-local').onclick=()=>open('Publier les données de ce navigateur',()=>{
  });
 });
 const selectedView=new URLSearchParams(location.search).get('vue');
-if(selectedView==='studio'||selectedView==='seminaire'){
+if(selectedView==='studio'||selectedView==='seminaire'||selectedView==='convocations'){
  document.documentElement.classList.add('studio-view');
- document.title=(selectedView==='seminaire'?'Programme Séminaire':'Programme Studio')+' · Planète Rap Ivoire';
+ document.title=(selectedView==='convocations'?'Convocations artistes':'Programme Studio et Séminaire')+' · Planète Rap Ivoire';
  const status=make('p','Chargement du programme…');
  status.id='studio-load';status.setAttribute('role','status');document.body.append(status);
  const adapter=document.createElement('script');
@@ -1691,7 +1691,7 @@ if(selectedView==='studio'||selectedView==='seminaire'){
  adapter.onload=()=>{
   const frame=document.createElement('iframe');
   frame.className='studio-screen';frame.title=document.title;
-  frame.src=selectedView==='seminaire'?'seminaire/':'studio-equipe/';status.remove();document.body.append(frame);
+  frame.src=selectedView==='convocations'?'studio-equipe/':'seminaire/';status.remove();document.body.append(frame);
  };
  adapter.onerror=()=>{status.textContent='Le programme studio n’a pas pu être chargé. Actualisez la page.'};
  document.head.append(adapter);

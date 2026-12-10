@@ -7,19 +7,34 @@ const SeminarProgram = (() => {
       {time:'14 h – 14 h 30',title:'Accueil et constitution des équipes',detail:'Tous les artistes se retrouvent dans le grand studio.'},
       {time:'14 h 30 – 15 h',title:'Écoute des packs de prods',detail:'Chaque équipe choisit quatre prods dans le grand studio.'},
       {time:'15 h – 16 h 30',title:'Écriture et enregistrement',detail:'Chaque équipe rejoint son studio : priorité aux refrains, top lines et voix ; couplets si possible.'},
-      {time:'Dernière heure · horaire à confirmer',title:'Écoute collective et retours',detail:'Dans le grand studio, écoute des sons du jour et propositions d’amélioration.'}
+      {time:'16 h 30 – 17 h 30',title:'Écoute collective et retours',detail:'Dans le grand studio, écoute des sons et propositions d’amélioration.'},
+      {time:'17 h 30 – 18 h 30',title:'Pause',detail:'Une heure de pause pour tous.'},
+      {time:'18 h 30 – 19 h',title:'Reprise et brief',detail:'Les équipes se retrouvent dans le grand studio.'},
+      {time:'19 h – 19 h 30',title:'Écoute et choix des prods',detail:'Reprendre les prods choisies ou en sélectionner de nouvelles.'},
+      {time:'19 h 30 – 21 h',title:'Écriture et enregistrement',detail:'Chaque équipe retrouve son studio.'},
+      {time:'21 h – 22 h',title:'Écoute collective',detail:'Retour dans le grand studio pour écouter et commenter les sons.'}
     ]},
     {date:'2026-12-21',label:'Lundi 21 décembre',steps:[
-      {time:'À partir de 14 h',title:'Brief avec les artistes présents',detail:'Dans le grand studio, en tenant compte des passages radio et des trajets.'},
-      {time:'Ensuite',title:'Nouvelles prods et écriture',detail:'Chaque équipe retrouve son studio, son ingénieur du son et son beatmaker.'},
-      {time:'Suite de journée',title:'Reprise des sons du dimanche',detail:'Compléter les refrains, enregistrer les voix et avancer vers une version terminée.'},
-      {time:'Dernière heure · horaire à confirmer',title:'Écoute collective et débrief',detail:'Retour au grand studio avec les artistes présents.'}
+      {time:'14 h – 14 h 30',title:'Brief avec les artistes présents',detail:'Dans le grand studio, en tenant compte des passages radio et des trajets.'},
+      {time:'14 h 30 – 15 h',title:'Écoute et choix des prods',detail:'Nouvelles prods et reprise des morceaux du dimanche.'},
+      {time:'15 h – 16 h 30',title:'Écriture et enregistrement',detail:'Chaque équipe retrouve son studio avec son ingénieur du son et son beatmaker.'},
+      {time:'16 h 30 – 17 h 30',title:'Écoute collective et débrief',detail:'Dans le grand studio, avec les artistes présents.'},
+      {time:'17 h 30 – 18 h 30',title:'Pause',detail:'Une heure de pause pour tous.'},
+      {time:'18 h 30 – 19 h',title:'Reprise et brief',detail:'Point avec les artistes présents dans le grand studio.'},
+      {time:'19 h – 19 h 30',title:'Écoute et choix des prods',detail:'Reprendre les idées en cours ou choisir de nouvelles prods.'},
+      {time:'19 h 30 – 21 h',title:'Écriture et enregistrement',detail:'Poursuivre le travail et les sons du dimanche.'},
+      {time:'21 h – 22 h',title:'Écoute collective',detail:'Retour au grand studio pour écouter et faire le point.'}
     ]},
     {date:'2026-12-22',label:'Mardi 22 décembre',steps:[
-      {time:'À partir de 14 h',title:'Brief avec les artistes présents',detail:'Dans le grand studio, en tenant compte des passages radio et des trajets.'},
-      {time:'Ensuite',title:'Dernière journée en studio',detail:'Chaque équipe retrouve son studio, son ingénieur du son et son beatmaker.'},
-      {time:'Priorité du jour',title:'Terminer les sons',detail:'Finaliser en priorité les morceaux commencés dimanche et lundi.'},
-      {time:'Dernière heure · horaire à confirmer',title:'Écoute finale et débrief',detail:'Écouter les versions obtenues dans le grand studio et relever les dernières corrections.'}
+      {time:'14 h – 14 h 30',title:'Brief avec les artistes présents',detail:'Dans le grand studio, en tenant compte des passages radio et des trajets.'},
+      {time:'14 h 30 – 15 h',title:'Point sur les prods',detail:'Priorité aux morceaux commencés dimanche et lundi.'},
+      {time:'15 h – 16 h 30',title:'Finalisation en studio',detail:'Chaque équipe retrouve son studio, son ingénieur du son et son beatmaker.'},
+      {time:'16 h 30 – 17 h 30',title:'Écoute collective et débrief',detail:'Dans le grand studio, relever les corrections à terminer.'},
+      {time:'17 h 30 – 18 h 30',title:'Pause',detail:'Une heure de pause pour tous.'},
+      {time:'18 h 30 – 19 h',title:'Reprise et brief',detail:'Point avec les artistes présents dans le grand studio.'},
+      {time:'19 h – 19 h 30',title:'Point sur les prods',detail:'Fixer les dernières priorités de finalisation.'},
+      {time:'19 h 30 – 21 h',title:'Finalisation des sons',detail:'Terminer en priorité les morceaux commencés dimanche et lundi.'},
+      {time:'21 h – 22 h',title:'Écoute finale',detail:'Dans le grand studio, écouter les versions obtenues et noter les dernières corrections.'}
     ]}
   ];
   const groups = [

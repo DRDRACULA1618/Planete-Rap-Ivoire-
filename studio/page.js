@@ -18,6 +18,7 @@
   let beatBusy = 0;
   let draggedBeat = null;
   let beatSearch = '';
+  let catalogPlayer;
   const beatDragType = 'application/x-planete-rap-prod';
 
   function el(tag, value, css) {
@@ -169,6 +170,8 @@
     const sidebar = document.getElementById('studio-beats');
     if (!sidebar || !team) return;
     const beats = data.beats || [];
+    const saved = catalogPlayer?.state();
+    catalogPlayer = window.StudioLibraryPlayer.create(beats);
     const title = el('h2','Prods · '+beats.length);
     const hint = el('p','Glisse une prod vers une session. Tu peux aussi utiliser le menu « Ajouter une prod ».','catalog-hint');
     const search = el('input');
@@ -182,6 +185,12 @@
       card.draggable = true;
       card.append(el('strong',beat.name));
       if (beat.genre) card.append(el('span',beat.genre));
+      if (/^https?:\/\//i.test(beat.media) && !/(?:soundcloud\.com|snd\.sc)/i.test(beat.media)) {
+        const listen = button('▶ Écouter',event => {event.stopPropagation();catalogPlayer.play(beat.id);},'catalog-play');
+        listen.draggable = false;listen.setAttribute('aria-label','Écouter '+beat.name+' dans le pack');card.append(listen);
+      } else if (/(?:soundcloud\.com|snd\.sc)/i.test(beat.media)) {
+        const link = el('a','Ouvrir SoundCloud');link.href = beat.media;link.target = '_blank';link.rel = 'noopener noreferrer';card.append(link);
+      }
       card.dataset.search = (beat.name+' '+beat.genre).toLocaleLowerCase('fr');
       card.addEventListener('dragstart',event => {
         draggedBeat = beat.id;
@@ -204,8 +213,9 @@
     search.addEventListener('input',filter);
     filter();
     const scroll = sidebar.querySelector('.catalog-list')?.scrollTop || 0;
-    sidebar.replaceChildren(title,hint,search,list);
+    sidebar.replaceChildren(title,hint,catalogPlayer.root,search,list);
     list.scrollTop = scroll;
+    catalogPlayer.restore(saved);
   }
 
   function sessionBeats(day, slot, data) {
@@ -276,7 +286,7 @@
         const next = button('⏭',() => select(position+1,true));
         next.setAttribute('aria-label','Prod suivante');
         previous.disabled = next.disabled = playable.length < 2;
-        audio.addEventListener('play',() => document.querySelectorAll('.session-player audio').forEach(other => {if (other !== audio) other.pause();}));
+        audio.addEventListener('play',() => document.querySelectorAll('audio').forEach(other => {if (other !== audio) other.pause();}));
         audio.addEventListener('ended',() => {if (position < playable.length-1) select(position+1,true);});
         select(0,false);controls.append(title,previous,audio,next);box.append(controls);
       }

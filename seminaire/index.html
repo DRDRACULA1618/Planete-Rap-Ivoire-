@@ -9,24 +9,24 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; media-src https:; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>Programme Séminaire · Planète Rap Ivoire</title>
   <link rel="stylesheet" href="./seminaire.css">
+  <link rel="stylesheet" href="../studio/library-player.css">
   <script defer src="./equipe.js"></script>
+  <script defer src="../studio/library-player.js"></script>
   <script defer src="./page.js"></script>
 </head>
 <body>
   <main>
-    <nav><a href="../" target="_top">← Retour à la régie</a><a href="../?vue=studio" target="_top">Programme studio</a></nav>
+    <nav><a href="../" target="_top">← Retour à la régie</a><a href="../?vue=convocations" target="_top">Voir les convocations d’artistes</a></nav>
     <header>
       <p class="brand">Planète Rap Ivoire · Atelier Saint-Jacques</p>
-      <h1>Programme Séminaire</h1>
-      <p>20, 21 et 22 décembre · à partir de 14 h · heure de Paris</p>
+      <h1>Programme Studio &amp; Séminaire</h1>
+      <p>20, 21 et 22 décembre · 14 h – 22 h · heure de Paris</p>
       <p>5 studios en simultané · 2 studios de prod équipés avec les micros apportés</p>
     </header>
     <div class="layout">
       <div class="content">
-        <div id="days" class="day-tabs" aria-label="Choisir une journée"></div>
-        <section aria-labelledby="timeline-title"><h2 id="timeline-title">Programme de la journée</h2><div id="timeline"></div></section>
-        <div class="teams-head"><div><h2>Les 5 équipes · noms proposés</h2><p>Objectif : environ 5 artistes par équipe. La composition reste modifiable. Une personne reste dans son équipe pendant ses passages radio, mais n’est pas disponible au studio pendant les horaires indiqués.</p></div></div>
-        <div id="teams" class="teams"></div>
+        <div id="days" class="day-tabs" aria-label="Ouvrir ou fermer les journées"></div>
+        <div id="program-days"></div>
       </div>
       <aside id="catalog" aria-label="Bibliothèque de prods"></aside>
     </div>
