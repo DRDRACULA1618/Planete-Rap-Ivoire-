@@ -64,6 +64,9 @@ jobs:
           }
           update().catch(e=>{console.error(e.message);process.exitCode=1});
           NODE
+      - name: Appliquer le programme DIBY du 10-12
+        if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Appliquer le programme DIBY du 10-12')
+        run: node scripts/migrations/diby-1012.cjs
       - name: Publier la régie en lecture seule et les convocations
         shell: bash
         run: |
