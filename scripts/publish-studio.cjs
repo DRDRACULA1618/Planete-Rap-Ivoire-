@@ -2,6 +2,7 @@
 const {readFileSync, writeFileSync} = require('node:fs');
 const {projectStudio, studioPhotos} = require('../studio-program.js');
 const {projectPublicBoard} = require('./public-board.cjs');
+const {projectSeminar} = require('../seminar-program.js');
 const {buildReader} = require('./build-reader.cjs');
 
 function writeSnapshot(file, value) {
@@ -36,6 +37,8 @@ async function main() {
   writeSnapshot('regie.json', {version:1, revision:row.revision, board});
   const program = projectStudio({...board, studioSchedule:row.data.studioSchedule});
   writeSnapshot('programme.json', {...program, photos:studioPhotos(board, defaults)});
+  writeSnapshot('seminaire.json', {version:1, revision:row.revision,
+    seminar:projectSeminar({...board, studioSchedule:row.data.studioSchedule, seminar:row.data.seminar}, program)});
   writeFileSync('regie.html', reader);
 }
 

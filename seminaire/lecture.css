@@ -1,0 +1,5 @@
+/* Version publique en lecture seule : on masque tout ce qui modifie le programme. */
+.lecture-seule .assign,.lecture-seule .drop,.lecture-seule .members li>button,.lecture-seule .beat-list li>button,
+.lecture-seule .staff-card button,.lecture-seule .role button,.lecture-seule .staff-check{display:none!important}
+.lecture-seule .staff-card input,.lecture-seule .role input{pointer-events:none;background:transparent;border-color:transparent;color:inherit}
+.lecture-seule .readonly-note{margin:0 0 12px;padding:8px 12px;border:1px solid #F77F0066;border-radius:10px;color:#ffb15c;font-size:14px}

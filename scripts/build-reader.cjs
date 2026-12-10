@@ -31,7 +31,7 @@ function readerHeader(editor) {
   ].join('; ');
   let page = between(editor, '<!doctype html>', '</main>') + '</main>';
   page = replace(page, /<title>.*?<\/title>/, '<meta http-equiv="Content-Security-Policy" content="' + policy + '"><meta name="referrer" content="no-referrer"><title>Régie en lecture seule · Planète Rap Ivoire</title>');
-  page = replace(page, /<div class="studio-actions">[\s\S]*?<div class="masthead">/, '<div class="studio-actions"><a class="reader-studio" target="_top" href="../studio/">Programme Studio</a></div><div class="masthead">');
+  page = replace(page, /<div class="studio-actions">[\s\S]*?<div class="masthead">/, '<div class="studio-actions"><a class="reader-studio" target="_top" href="../seminaire/lecture.html">Programme Studio &amp; Séminaire</a></div><div class="masthead">');
   page = replace(page, /<p class="depot-link">[\s\S]*?<\/p>/, '<p class="depot-link"><button type="button" id="zip-all">⬇ Tous les masters (zip)</button></p>');
   page = page.replace(/<p>Glisse une fiche[^<]*<\/p>/, '');
   page = page.replace(/<button\b[^>]*\bid="(?:add-artist|add-beat|upload-beat|import-local|set-recurring)"[^>]*>[\s\S]*?<\/button>/g, '');

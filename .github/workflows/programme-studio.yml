@@ -5,6 +5,7 @@ on:
     paths:
       - index.html
       - studio-program.js
+      - seminar-program.js
       - scripts/**
       - .github/workflows/programme-studio.yml
   schedule:
@@ -72,7 +73,7 @@ jobs:
           if git ls-remote --exit-code --heads origin "$ref" >/dev/null; then
             git fetch --depth=1 origin "$ref"
             parents=(-p "$(git rev-parse FETCH_HEAD)")
-            for file in programme.json regie.json; do
+            for file in programme.json regie.json seminaire.json; do
               if git cat-file -e "FETCH_HEAD:$file" 2>/dev/null; then git show "FETCH_HEAD:$file" > "$file"; fi
             done
           else
@@ -81,7 +82,7 @@ jobs:
           fi
           node scripts/publish-studio.cjs
           tree=$(
-            for file in programme.json regie.json regie.html; do
+            for file in programme.json regie.json seminaire.json regie.html; do
               printf '100644 blob %s\t%s\n' "$(git hash-object -w "$file")" "$file"
             done | git mktree
           )
