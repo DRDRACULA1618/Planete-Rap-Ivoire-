@@ -24,20 +24,29 @@ test('Tous les passages radio sont attachés au nom, même sur deux jours', () =
   assert.deepEqual(program.radioByArtist.Fababy, []);
 });
 
-test('Respecte la marge dans les deux sens et indique les sorties non confirmées', () => {
+test('Respecte la marge depuis les nouveaux créneaux et signale les convocations à confirmer', () => {
   const board = makeBoard();
   const check = time => studio.assessStudioMove(board, monday, 'TRK', afternoon, time);
   assert.equal(studio.projectStudio(board).transferMinutes, 45);
   assert.ok(check('15:30').errors.length);
-  assert.ok(check('17:04').errors.length);
-  assert.equal(check('17:05').errors.length, 0);
-  assert.ok(check('14:31').errors.length);
-  assert.equal(check('14:30').errors.length, 0);
+  assert.ok(check('16:44').errors.length);
+  assert.equal(check('16:45').errors.length, 0);
+  assert.ok(check('14:16').errors.length);
+  assert.equal(check('14:15').errors.length, 0);
+  assert.match(check('14:15').warnings.join(' '),/convocation.*confirmer/i);
   board.studioSchedule = {transferMinutes:30};
-  assert.equal(check('17:00').errors.length, 0);
+  assert.equal(check('16:30').errors.length, 0);
   const late = studio.assessStudioMove(board,tuesday,'TRK','mardi-apres-5','18:00');
   assert.equal(late.errors.length,0);
-  assert.ok(late.warnings.length);
+  assert.equal(late.warnings.length,0);
+});
+
+test('Les trois émissions du lundi et les deux du mardi suivent les créneaux transmis', () => {
+  assert.deepEqual(studio.filming.map(show=>[show.start,show.end]),[
+    ['14:00','15:00'],['15:00','16:00'],['16:00','17:00'],['14:00','15:00'],['15:00','16:00']
+  ]);
+  assert.equal(studio.filming[1].call,null);
+  assert.equal(studio.filming[2].call,null);
 });
 
 test('Revérifie le tournage si une autre personne modifie la régie avant la sauvegarde', async () => {

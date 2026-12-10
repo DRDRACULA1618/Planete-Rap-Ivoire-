@@ -134,7 +134,8 @@
       const info = el('div',undefined,'member-main');info.append(el('strong',artist.name));
       for (const radio of (current.radio[artist.id] || []).filter(item => item.date === date)) {
         info.append(el('span','Radio · émission '+radio.show+' : indisponible de '+radio.unavailableFrom+' à '+radio.availableAfter+
-          (radio.estimated ? ' (retour estimé)' : '')+' · trajet inclus','radio-conflict'));
+          (radio.estimated ? ' (retour estimé)' : '')+' · trajet inclus'+
+          (radio.callUnconfirmed ? ' · convocation à confirmer' : ''),'radio-conflict'));
       }
       const others = current.teams.filter(other => other.id !== group.id && other.artistIds.includes(artist.id));
       if (others.length) info.append(el('span','Également dans : '+others.map(other => other.name).join(', ')+' · prévoir un roulement','multi-group'));
@@ -267,6 +268,30 @@
     selectBeat(0,false);player.append(caption,previous,audio,next);box.append(player);return box;
   }
 
+  function broadcasts(day) {
+    const section = el('section',undefined,'broadcasts');
+    section.append(el('h2','Enregistrements Skyrock'));
+    if (!Array.isArray(current.broadcasts)) {
+      section.append(el('p','Horaires en cours d’actualisation.','broadcast-note'));
+      return section;
+    }
+    const shows = current.broadcasts?.find(item => item.date === day.date)?.shows || [];
+    if (!shows.length) {
+      section.append(el('p','Aucune émission enregistrée ce jour.','broadcast-note'));
+      return section;
+    }
+    const list = el('div',undefined,'broadcast-list');
+    const clock = time => typeof time === 'string' ? time.replace(':',' h ') : '';
+    for (const show of shows) {
+      const card = el('div',undefined,'broadcast-card');
+      card.append(el('strong','Émission '+show.number),el('span',clock(show.start)+' – '+clock(show.end)));
+      card.append(el('small',show.call ? 'Convocation : '+clock(show.call) : 'Convocation à confirmer'));
+      list.append(card);
+    }
+    section.append(list,el('p','Créneaux de tournage · prévoir le trajet en Uber ; les convocations manquantes restent à confirmer.','broadcast-note'));
+    return section;
+  }
+
   function render() {
     if (!current) return;
     const content = JSON.stringify(current);
@@ -287,7 +312,7 @@
         const card = el('article',undefined,'step');
         card.append(el('time',step.time),el('strong',step.title),el('p',step.detail));timeline.append(card);
       }
-      body.append(timeline);
+      body.append(timeline,broadcasts(day));
       const head = el('div',undefined,'teams-head');
       head.append(el('h2','Les 5 équipes · castings des émissions'),
         el('p','Chaque groupe reprend les artistes de son émission, sans limite de nombre. Un artiste présent dans plusieurs groupes doit passer d’un studio à l’autre : prévoir des rotations. Les passages radio et trajets priment sur la présence au studio.'));

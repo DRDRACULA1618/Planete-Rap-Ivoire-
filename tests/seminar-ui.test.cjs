@@ -58,6 +58,11 @@ test('Le séminaire affiche cinq équipes et dépose une prod sur la journée ch
   assert.equal(elements['program-days'].querySelectorAll('.team').length,15);
   assert.equal(elements['program-days'].children[0].open,true);
   assert.equal(elements['program-days'].children[1].open,false);
+  const mondayShows=elements['program-days'].children[1].querySelectorAll('.broadcast-card');
+  assert.deepEqual(mondayShows.map(card=>card.querySelector('span').textContent),['14 h 00 – 15 h 00','15 h 00 – 16 h 00','16 h 00 – 17 h 00']);
+  assert.equal(mondayShows[1].querySelector('small').textContent,'Convocation à confirmer');
+  const tuesdayShows=elements['program-days'].children[2].querySelectorAll('.broadcast-card');
+  assert.deepEqual(tuesdayShows.map(card=>card.querySelector('span').textContent),['14 h 00 – 15 h 00','15 h 00 – 16 h 00']);
   elements.days.children[0].fire('click');
   assert.ok(elements['program-days'].children.every(day=>day.open));
   elements.days.children[1].fire('click');

@@ -105,7 +105,7 @@ test('La radio et les trajets rendent l’artiste indisponible aux bons horaires
   const model = SeminarProgram.projectSeminar(board());
   assert.deepEqual(model.radio.krm.map(item=>[item.date,item.show,item.unavailableFrom,item.availableAfter,item.estimated]),[
     ['2026-12-21',1,'12 h 45','15 h 45',false],
-    ['2026-12-22',4,'12 h 45','15 h 45',true]
+    ['2026-12-22',4,'12 h 45','15 h 45',false]
   ]);
   assert.deepEqual(model.radio.remote,[]);
   assert.equal(model.radio.krm.some(item=>item.date==='2026-12-20'),false);

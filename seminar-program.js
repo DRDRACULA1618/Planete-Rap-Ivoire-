@@ -184,11 +184,16 @@ const SeminarProgram = (() => {
         const filming = studio.filming[index];
         const end = filming.end || filming.estimatedEnd;
         radio[artist.id].push({date:day.date,show:index+1,
-          unavailableFrom:clock(toMinutes(filming.call)-transfer),
-          availableAfter:clock(toMinutes(end)+transfer),estimated:!filming.end});
+          unavailableFrom:clock(toMinutes(filming.call || filming.start)-transfer),
+          availableAfter:clock(toMinutes(end)+transfer),estimated:!filming.end,
+          callUnconfirmed:!filming.call});
       }
     }
-    return {days,teams,artists,beats,staff,radio,matches:studioData.matches || {},transferMinutes:transfer};
+    const broadcasts = studio.shootDays.map(day => ({date:day.date,shows:day.shows.map(index => ({
+      number:index+1,start:studio.filming[index].start,end:studio.filming[index].end,
+      call:studio.filming[index].call
+    }))}));
+    return {days,teams,artists,beats,staff,radio,broadcasts,matches:studioData.matches || {},transferMinutes:transfer};
   }
   return {days,groups,staffDefaults,projectSeminar,incompatibleArtists,randomLineup,applyLineup,
     defaultArtist,activeDefaultAssignment,castArtists};

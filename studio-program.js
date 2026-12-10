@@ -20,16 +20,16 @@ const StudioProgram = (() => {
 
   const calls = [
     [
-      ['lundi-premiers', '13:30', 'Priorité aux artistes qui tournent mardi'],
-      ['lundi-apres-1', '17:00', 'Après l’émission 1'],
-      ['lundi-apres-2', '18:00', 'Après l’émission 2'],
-      ['lundi-apres-3', '19:00', 'Après l’émission 3']
+      ['lundi-premiers', '14:00', 'Priorité aux artistes qui tournent mardi'],
+      ['lundi-apres-1', '16:00', 'Après l’émission 1'],
+      ['lundi-apres-2', '16:45', 'Après l’émission 2'],
+      ['lundi-apres-3', '18:30', 'Après l’émission 3 · reprise après la pause']
     ],
     [
-      ['mardi-premiers', '13:30', 'Premier groupe sans tournage mardi'],
-      ['mardi-seconds', '15:30', 'Deuxième groupe sans tournage mardi'],
-      ['mardi-apres-4', null, 'Après l’émission 4 · heure à confirmer'],
-      ['mardi-apres-5', null, 'Après l’émission 5 · heure à confirmer']
+      ['mardi-premiers', '14:00', 'Premier groupe sans tournage mardi'],
+      ['mardi-seconds', '14:00', 'Deuxième groupe sans tournage mardi'],
+      ['mardi-apres-4', '16:00', 'Après l’émission 4'],
+      ['mardi-apres-5', '16:45', 'Après l’émission 5']
     ]
   ];
 
@@ -53,14 +53,14 @@ const StudioProgram = (() => {
     return result;
   }
 
-  // En heure de Paris. Les fins du lundi sont des estimations communiquées par
-  // la production. Le mardi, la durée habituelle d'une heure reste indicative.
+  // Créneaux communiqués par la production, en heure de Paris. Les convocations
+  // des émissions 2 et 3 restent à confirmer ; leur début sert de référence.
   const filming = [
     {call:'13:30', start:'14:00', startDisplay:'14 h 00', end:'15:00'},
-    {call:'15:15', start:'15:30', startDisplay:'vers 15 h 30', end:'16:20'},
-    {call:'16:20', start:'16:35', startDisplay:'entre 16 h 35 et 16 h 40', end:'17:45'},
-    {call:'13:30', start:'14:00', startDisplay:'14 h 00', end:null, estimatedEnd:'15:00'},
-    {call:'15:00', start:'15:20', startDisplay:'15 h 20 (à confirmer)', end:null, estimatedEnd:'16:20'}
+    {call:null, start:'15:00', startDisplay:'15 h 00', end:'16:00'},
+    {call:null, start:'16:00', startDisplay:'16 h 00', end:'17:00'},
+    {call:'13:30', start:'14:00', startDisplay:'14 h 00', end:'15:00'},
+    {call:'15:00', start:'15:00', startDisplay:'15 h 00', end:'16:00'}
   ];
   const defaultTransferMinutes = 45;
   const validTransferMinutes = value => Number.isInteger(value) && value >= 0 && value <= 240;
@@ -142,18 +142,22 @@ const StudioProgram = (() => {
     const target = minutes(time);
     for (const show of radio) {
       if (show.date !== date || show.mode !== 'En studio') continue;
-      const call = minutes(show.call);
+      const reference = show.call || show.start;
+      const call = minutes(reference);
       const label = 'l’émission '+show.number;
+      if (!show.call && target < minutes(show.end || show.estimatedEnd)) {
+        warnings.push('La convocation à Skyrock pour '+label+' reste à confirmer. Le trajet est calculé depuis le début du créneau à '+clockLabel(show.start)+'.');
+      }
       if (target < call) {
         if (call - target < transfer) {
-          errors.push('Il reste '+(call-target)+' min avant le rendez-vous à Skyrock à '+clockLabel(show.call)+
+          errors.push('Il reste '+(call-target)+' min avant '+(show.call?'le rendez-vous':'le début du créneau')+' à Skyrock à '+clockLabel(reference)+
             ' pour '+label+'. Avec '+transfer+' min de trajet, départ de l’Atelier au plus tard à '+clockAt(call-transfer)+'.');
         }
         continue;
       }
       const end = minutes(show.end || show.estimatedEnd);
       if (target < end) {
-        errors.push('Présence prévue à Skyrock pour '+label+' dès '+clockLabel(show.call)+
+        errors.push('Présence prévue à Skyrock pour '+label+' dès '+clockLabel(reference)+
           ', jusqu’à environ '+clockLabel(show.end || show.estimatedEnd)+
           (show.releaseKnown ? '.' : ' d’après la durée estimée. La sortie reste à confirmer.'));
       } else if (target-end < transfer) {
