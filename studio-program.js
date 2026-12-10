@@ -245,7 +245,7 @@ const StudioProgram = (() => {
     return {version:2, days, radioByArtist, transferMinutes, assignments, beats, matches};
   }
 
-  return {artistAliases, artistKey, artistNames, primaryArtist, shootDays, themes, filming, projectStudio, studioPhotos,
+  return {artistAliases, artistKey, artistNames, primaryArtist, shootDays, themes, filming, projectStudio, studioPhotos, studioRoster,
     validArrivalTime, validTransferMinutes, assessStudioMove};
 })();
 

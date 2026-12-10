@@ -144,6 +144,11 @@ window.StudioTeam = (() => {
       if (add && Object.entries(teams).some(([id,group]) => id !== groupId && Array.isArray(group?.artists) && group.artists.includes(artistId))) {
         throw conflict('seminar-conflict','Cet artiste vient d’être attribué à une autre équipe.');
       }
+      if (add) {
+        const candidate = board.items.find(item => item?.type === 'artist' && item.id === artistId);
+        const incompatible = existing.some(id => SeminarProgram.incompatibleArtists(candidate,board.items.find(item => item.id === id)));
+        if (incompatible) throw conflict('seminar-incompatible','THB et TRK doivent rester dans deux studios différents.');
+      }
       const seminar = board.seminar ??= {};
       const all = seminar.teams ??= {};
       const group = all[groupId] ??= {};
@@ -185,6 +190,42 @@ window.StudioTeam = (() => {
     });
   }
 
+  async function saveSeminarStaff(id, name, pending, previous) {
+    const defaults = SeminarProgram.staffDefaults.find(item => item.id === id);
+    if (!defaults || typeof name !== 'string' || name.length > 120 || typeof pending !== 'boolean') throw new Error('Membre invalide');
+    const next = {name:name.trim(),pending};
+    return changeBoard(board => {
+      const saved = board.seminar?.staff?.[id];
+      const current = {name:typeof saved?.name === 'string' ? saved.name : defaults.name,
+        pending:typeof saved?.pending === 'boolean' ? saved.pending : defaults.pending};
+      if (current.name === next.name && current.pending === next.pending) return false;
+      if (current.name !== previous?.name || current.pending !== previous?.pending) {
+        throw conflict('seminar-conflict','Ce poste vient d’être modifié.');
+      }
+      const seminar = board.seminar ??= {};
+      const staff = seminar.staff ??= {};
+      staff[id] = next;
+      return true;
+    });
+  }
+
+  async function randomizeSeminar() {
+    return changeBoard(board => {
+      SeminarProgram.applyLineup(board,SeminarProgram.randomLineup(board));
+      return true;
+    });
+  }
+
+  async function initializeSeminarLineup() {
+    const requestId = 'seminaire-repartition-2026-12-10';
+    return changeBoard(board => {
+      if (board.seminar?.initialRandomizationId === requestId) return false;
+      SeminarProgram.applyLineup(board,SeminarProgram.randomLineup(board),requestId);
+      board.seminar.initialRandomizationId = requestId;
+      return true;
+    });
+  }
+
   return {load, saveArrival, assessMove, moveArtist, saveTransferMinutes, changeSessionBeat,
-    changeSeminarArtist, saveSeminarRole, changeSeminarBeat};
+    changeSeminarArtist, saveSeminarRole, changeSeminarBeat, saveSeminarStaff, randomizeSeminar, initializeSeminarLineup};
 })();

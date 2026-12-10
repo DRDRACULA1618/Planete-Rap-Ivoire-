@@ -9,7 +9,9 @@ const SeminarProgram = require('../seminar-program.js');
 class Element {
   constructor(tag) {
     this.tagName=tag.toUpperCase();this.children=[];this.dataset={};this.attrs={};this.events={};
-    this.className='';this.classList={add(){},remove(){}};this.currentTime=0;this.paused=true;
+    this.className='';this.classList={add:(name)=>{this.className+=' '+name},
+      remove:(name)=>{this.className=this.className.split(' ').filter(item=>item!==name).join(' ')},
+      toggle:(name,on)=>{this.classList.remove(name);if(on)this.classList.add(name)}};this.currentTime=0;this.paused=true;
   }
   append(...nodes){this.children.push(...nodes)}
   replaceChildren(...nodes){this.children=nodes}
@@ -35,9 +37,10 @@ test('Le séminaire affiche cinq équipes et dépose une prod sur la journée ch
     {id:'b1',type:'beat',name:'Prod test',media:'https://example.test/one.mp3'},
     {id:'b2',type:'beat',name:'Prod suivante',media:'https://example.test/two.mp3'}],
     shows:Array.from({length:5},()=>({artist:[],track:[],free:[]}))};
-  const elements=Object.fromEntries(['days','program-days','catalog','status'].map(id=>[id,new Element('div')]));
+  const elements=Object.fromEntries(['days','program-days','catalog','status','staffing'].map(id=>[id,new Element('div')]));
   let saved;
   const team={load:async()=>({seminar:SeminarProgram.projectSeminar(board)}),
+    initializeSeminarLineup:async()=>({seminar:SeminarProgram.projectSeminar(board)}),
     changeSeminarBeat:async(date,group,id,add)=>{
       saved={date,group,id,add};board.seminar ??= {teams:{}};
       const team=board.seminar.teams[group] ??= {beats:{}};
@@ -50,16 +53,24 @@ test('Le séminaire affiche cinq équipes et dépose une prod sur la journée ch
   runInNewContext(readFileSync(require.resolve('../studio/library-player.js'),'utf8'),context);
   runInNewContext(readFileSync(require.resolve('../seminaire/page.js'),'utf8'),context);
   await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(elements.days.children.length,2);
+  assert.equal(elements.days.children.length,3);
   assert.equal(elements['program-days'].querySelectorAll('.day-accordion').length,3);
   assert.equal(elements['program-days'].querySelectorAll('.team').length,15);
   assert.equal(elements['program-days'].children[0].open,true);
   assert.equal(elements['program-days'].children[1].open,false);
-  elements.days.children[0].fire('click');
-  assert.ok(elements['program-days'].children.every(day=>day.open));
   elements.days.children[1].fire('click');
+  assert.ok(elements['program-days'].children.every(day=>day.open));
+  elements.days.children[2].fire('click');
   assert.ok(elements['program-days'].children.every(day=>!day.open));
   assert.equal(elements.catalog.querySelectorAll('.prod').length,2);
+  assert.equal(elements.staffing.querySelectorAll('.staff-card').length,5);
+  const daphe=elements.staffing.querySelectorAll('.staff-card')[1];
+  assert.match(daphe.className,/pending/);
+  assert.equal(daphe.querySelector('input').value,'Daphé');
+  assert.equal(daphe.querySelector('.staff-badge').textContent,'À confirmer');
+  const pack=elements.catalog.querySelector('.catalog-accordion');
+  assert.equal(pack.open,true);pack.open=false;pack.fire('toggle');
+  pack.open=true;pack.fire('toggle');
   const preview=elements.catalog.querySelector('.catalog-play');
   preview.fire('click',{stopPropagation(){}});
   assert.equal(elements.catalog.querySelectorAll('audio')[0].paused,false);
@@ -72,9 +83,11 @@ test('Le séminaire affiche cinq équipes et dépose une prod sur la journée ch
   assert.deepEqual(saved,{date:'2026-12-20',group:'visionnaires',id:'b1',add:true});
   assert.equal(elements['program-days'].children[0].querySelectorAll('audio').length,5);
   assert.match(elements['program-days'].children[0].querySelector('.player').querySelector('p')?.textContent || '',/Prod test/);
+  const folded=elements.catalog.querySelector('.catalog-accordion');folded.open=false;folded.fire('toggle');
   const session=elements['program-days'].children[0].querySelector('.team').querySelector('.session');
   session.querySelector('select').value='b2';session.querySelector('.assign').querySelector('button').fire('click');
   await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(elements.catalog.querySelector('.catalog-accordion').open,false);
   const player=elements['program-days'].children[0].querySelector('.player');
   player.children.at(-1).fire('click');
   assert.match(player.querySelector('p').textContent,/Prod suivante/);

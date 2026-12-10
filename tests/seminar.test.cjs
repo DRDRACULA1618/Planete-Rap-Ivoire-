@@ -23,12 +23,82 @@ test('Trois journées, cinq studios et quatre prods par équipe le dimanche', ()
   assert.equal(model.teams[0].room,'Grand studio');
   assert.equal(model.teams.filter(team=>team.kind === 'Cabine voix').length,2);
   assert.equal(model.teams.filter(team=>team.kind === 'Micro voix apporté').length,2);
+  assert.equal(model.staff.length,5);
+  assert.deepEqual(model.staff.slice(0,2).map(person=>[person.name,person.pending]),[['Shado Chris',false],['Daphé',true]]);
+  assert.equal(model.staff.filter(person=>!person.name).length,3);
   assert.match(model.days[0].steps[1].detail,/quatre prods/);
   for (const day of model.days) {
     assert.equal(day.steps.find(step=>step.title==='Pause').time,'17 h 30 – 18 h 30');
     assert.equal(day.steps.at(-1).time,'21 h – 22 h');
     assert.ok(day.steps.some(step=>step.time==='16 h 30 – 17 h 30'));
   }
+});
+
+function fullRoster() {
+  const shows=Array.from({length:5},()=>({artist:[],track:[],free:[]}));
+  return {items:StudioProgram.artistNames.map((name,index)=>({id:'artist-'+index,type:'artist',name:name==='LA M1M1'?'Zeinab':name})),shows};
+}
+
+test('Le tirage répartit les artistes dans cinq groupes et sépare toujours THB et TRK', () => {
+  const data=fullRoster();
+  data.items.push({id:'extra',type:'artist',name:'Didi B'});
+  data.seminar={teams:{visionnaires:{artists:['extra'],engineer:'Ingé',beats:{'2026-12-20':['beat']}}}};
+  const thb=data.items.find(item=>item.name==='THB').id;
+  const trk=data.items.find(item=>item.name==='TRK').id;
+  for(let attempt=0;attempt<100;attempt++) {
+    const lineup=SeminarProgram.randomLineup(data);
+    const groups=Object.values(lineup);
+    assert.equal(new Set(groups.flat()).size,20);
+    assert.ok(groups.every(group=>!(group.includes(thb)&&group.includes(trk))));
+    assert.ok(groups.flat().includes('extra'));
+    assert.ok(Math.max(...groups.map(group=>group.length))-Math.min(...groups.map(group=>group.length))<=1);
+  }
+  const lineup=SeminarProgram.randomLineup(data);
+  SeminarProgram.applyLineup(data,lineup,'request-1');
+  assert.equal(data.seminar.teams.visionnaires.engineer,'Ingé');
+  assert.deepEqual(data.seminar.teams.visionnaires.beats['2026-12-20'],['beat']);
+  assert.deepEqual(data.seminar.previousLineup.groups.visionnaires,['extra']);
+});
+
+test('Une modification manuelle ne peut pas placer THB et TRK dans la même équipe', async () => {
+  const row={revision:1,data:fullRoster()};
+  const context={window:{},StudioProgram,SeminarProgram,readShared:async()=>structuredClone(row),
+    requestShared:async(_query,options)=>{Object.assign(row,JSON.parse(options.body));return [structuredClone(row)]}};
+  runInNewContext(readFileSync(require.resolve('../studio/editor.js'),'utf8'),context);
+  const team=context.window.StudioTeam;
+  const thb=row.data.items.find(item=>item.name==='THB').id;
+  const trk=row.data.items.find(item=>item.name==='TRK').id;
+  await team.changeSeminarArtist('visionnaires',thb,true);
+  await assert.rejects(team.changeSeminarArtist('visionnaires',trk,true),{code:'seminar-incompatible'});
+  await team.changeSeminarArtist('alchimistes',trk,true);
+});
+
+test('La première répartition est enregistrée une seule fois et conserve les changements concurrents', async () => {
+  const row={revision:1,data:fullRoster()};
+  row.data.items.push({id:'extra',type:'artist',name:'Didi B'});
+  let writes=0;
+  const context={window:{},StudioProgram,SeminarProgram,readShared:async()=>structuredClone(row),
+    requestShared:async(_query,options)=>{
+      writes++;
+      if(writes===1) {
+        row.data.seminar={teams:{visionnaires:{artists:['extra'],beatmaker:'A',beats:{'2026-12-20':['prod']}}}};
+        row.revision++;return [];
+      }
+      Object.assign(row,JSON.parse(options.body));return [structuredClone(row)];
+    }};
+  runInNewContext(readFileSync(require.resolve('../studio/editor.js'),'utf8'),context);
+  const team=context.window.StudioTeam;
+  await team.initializeSeminarLineup();
+  const initial=JSON.stringify(row.data.seminar.teams);
+  assert.equal(row.data.seminar.teams.visionnaires.beatmaker,'A');
+  assert.deepEqual(row.data.seminar.teams.visionnaires.beats['2026-12-20'],['prod']);
+  assert.ok(Object.values(row.data.seminar.teams).some(group=>group.artists.includes('extra')));
+  await team.initializeSeminarLineup();
+  assert.equal(writes,2);
+  assert.equal(JSON.stringify(row.data.seminar.teams),initial);
+  await team.saveSeminarStaff('staff-3','Nouveau beatmaker',false,{name:'',pending:false});
+  assert.equal(row.data.seminar.staff['staff-3'].name,'Nouveau beatmaker');
+  assert.deepEqual(SeminarProgram.projectSeminar(row.data).staff.slice(0,2).map(person=>[person.name,person.pending]),[['Shado Chris',false],['Daphé',true]]);
 });
 
 test('La radio et les trajets rendent l’artiste indisponible aux bons horaires', () => {

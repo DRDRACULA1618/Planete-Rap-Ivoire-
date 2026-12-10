@@ -5,11 +5,13 @@
   if (!team) return;
   const daysNode = document.getElementById('days');
   const programDays = document.getElementById('program-days');
+  const staffing = document.getElementById('staffing');
   const catalog = document.getElementById('catalog');
   const status = document.getElementById('status');
   const type = 'application/x-planete-rap-prod-seminaire';
   const drafts = new Map();
-  let current, searchText = '', dragged = null, busy = false, signature = '', catalogPlayer;
+  const staffDrafts = new Map();
+  let current, searchText = '', dragged = null, busy = false, signature = '', catalogPlayer, lineupInitialized = false, catalogOpen = true;
   const openDays = new Set(['2026-12-20']);
 
   function el(tag,text,cls) {
@@ -30,7 +32,7 @@
       current = result.seminar;signature = '';render();
       status.textContent = message;
     } catch (error) {
-      status.textContent = error?.code === 'seminar-conflict' ?
+      status.textContent = error?.code === 'seminar-incompatible' ? error.message : error?.code === 'seminar-conflict' ?
         'Une modification vient d’être faite par l’équipe. Recharge la page avant de réessayer.' :
         'La modification n’a pas été enregistrée. Réessaie.';
     } finally {busy = false;}
@@ -38,6 +40,7 @@
 
   function renderDays() {
     daysNode.replaceChildren(
+      button('Mélanger les artistes',() => change(() => team.randomizeSeminar(),'Groupes répartis : THB et TRK sont dans deux studios différents.')),
       button('Déplier tous les jours',() => {
         for (const day of current.days) openDays.add(day.date);
         programDays.querySelectorAll('.day-accordion').forEach(node => {node.open = true;});
@@ -46,6 +49,37 @@
         openDays.clear();programDays.querySelectorAll('.day-accordion').forEach(node => {node.open = false;});
       })
     );
+  }
+
+  function renderStaff() {
+    const heading = el('h2','Beatmakers / ingénieurs du son');
+    const note = el('p','Cinq postes prévus pour les cinq studios ; les affectations par groupe restent à renseigner.','staff-note');
+    const grid = el('div',undefined,'staff-grid');
+    for (const [index,person] of current.staff.entries()) {
+      const draft = staffDrafts.get(person.id);
+      const card = el('div',undefined,'staff-card');
+      const role = el('strong','Poste '+(index+1)+' · Beatmaker / ingé');
+      const input = el('input');input.type = 'text';input.maxLength = 120;input.value = draft?.name ?? person.name;
+      input.placeholder = 'Nom à compléter';input.setAttribute('aria-label','Beatmaker / ingé · poste '+(index+1));
+      const label = el('label',undefined,'staff-check');const check = el('input');check.type = 'checkbox';check.checked = draft?.pending ?? person.pending;
+      label.append(check,el('span','À confirmer'));
+      const badge = el('span',undefined,'staff-badge');
+      function update() {
+        const currentDraft = staffDrafts.get(person.id) || {previous:{name:person.name,pending:person.pending}};
+        currentDraft.name = input.value;currentDraft.pending = check.checked;staffDrafts.set(person.id,currentDraft);
+        card.classList.toggle('pending',check.checked);
+        badge.textContent = check.checked ? 'À confirmer' : input.value.trim() ? 'Prévu' : 'À compléter';
+      }
+      card.classList.toggle('pending',check.checked);
+      badge.textContent = check.checked ? 'À confirmer' : input.value.trim() ? 'Prévu' : 'À compléter';
+      input.addEventListener('input',update);check.addEventListener('change',update);
+      const save = button('Enregistrer',() => {
+        const data = staffDrafts.get(person.id) || {name:input.value,pending:check.checked,previous:{name:person.name,pending:person.pending}};
+        change(() => team.saveSeminarStaff(person.id,data.name,data.pending,data.previous),'Équipe technique mise à jour.',() => staffDrafts.delete(person.id));
+      });
+      card.append(role,input,badge,label,save);grid.append(card);
+    }
+    staffing.replaceChildren(heading,note,grid);
   }
 
   function renderCatalog() {
@@ -80,7 +114,11 @@
       const query = searchText.trim().toLocaleLowerCase('fr');
       for (const row of list.children) row.hidden = !row.dataset.search.includes(query);
     }
-    search.addEventListener('input',filter);filter();catalog.replaceChildren(title,help,catalogPlayer.root,search,list);list.scrollTop = scroll;
+    const accordion = el('details',undefined,'catalog-accordion');accordion.open = catalogOpen;
+    const header = el('summary');header.append(title,el('span','Replier ou afficher','catalog-toggle'));
+    accordion.addEventListener('toggle',() => {catalogOpen = accordion.open;});
+    search.addEventListener('input',filter);filter();accordion.append(header,help,catalogPlayer.root,search,list);
+    catalog.replaceChildren(accordion);list.scrollTop = scroll;
     catalogPlayer.restore(saved);
   }
 
@@ -133,6 +171,37 @@
       const fields = el('div');fields.append(input,save);wrapper.append(text,fields);box.append(wrapper);
     }
     return box;
+  }
+
+  function roomConfiguration(group) {
+    const box = el('details',undefined,'room-config');
+    box.append(el('summary','Configuration du studio'));
+    if (group.room === 'Grand studio') {
+      box.append(el('p','Guitares, basse, batterie, piano, synthétiseurs, amplis, micros et matériel de production professionnel.'));
+    } else {
+      const role = group.kind === 'Cabine voix' ? 'Studio avec cabine voix.' : 'Studio de production : micro voix apporté par l’équipe.';
+      box.append(el('p',role+' Fiche commune aux quatre studios ; matériel par cabine à confirmer.'));
+      const list = el('ul');
+      for (const item of ['Clavier M-Audio Keystation 88 M83','Préampli UAD Solo 610','Carte son UAD Volt 2',
+        'Micro Shure SM7','Enceintes Mackie / Yamaha','Mackie Big Knob']) list.append(el('li',item));
+      box.append(list,el('p','Capacité des cabines indiquée : 5 à 6 personnes.'));
+    }
+    const link = el('a','Voir les photos et les cabines');link.href = '#studio-config';
+    link.addEventListener('click',() => {const panel = document.getElementById('studio-config');if (panel) panel.open = true;});
+    box.append(link);return box;
+  }
+
+  function roomPicture(group) {
+    const figure = el('figure',undefined,'room-photo');const image = el('img');
+    const grand = group.room === 'Grand studio';
+    const production = group.kind === 'Micro voix apporté';
+    image.src = grand ? '../assets/studios/grand-studio-2.webp' : production ?
+      '../assets/studios/studio-enregistrement.webp' : '../assets/studios/studio-cabine.webp';
+    image.alt = grand ? 'Régie du grand studio' : production ?
+      'Vue illustrative d’une cabine de production' : 'Vue illustrative d’un studio avec cabine voix';
+    image.loading = 'lazy';figure.append(image,el('figcaption',grand ? 'Grand studio' : production ?
+      'Cabine de production · vue illustrative' : 'Cabine voix · vue illustrative'));
+    return figure;
   }
 
   function beatSession(group,date) {
@@ -203,7 +272,7 @@
     if (content === signature) return;
     const playing = Array.from(programDays.querySelectorAll('audio')).map(audio => ({session:audio.dataset.session,
       url:audio.getAttribute('src'),time:audio.currentTime || 0,playing:!audio.paused}));
-    renderDays();
+    renderStaff();renderDays();
     const nodes = current.days.map(day => {
       const section = el('details',undefined,'day-accordion');section.dataset.date = day.date;
       section.open = openDays.has(day.date);
@@ -225,10 +294,10 @@
       const teams = el('div',undefined,'teams');
       for (const [index,group] of current.teams.entries()) {
         const card = el('article',undefined,'team');card.dataset.team = String(index);
-        card.append(el('h3',group.name),el('p',group.room+' · '+group.kind,'room'));
+        card.append(el('h3',group.name),el('p',group.room+' · '+group.kind,'room'),roomPicture(group));
         card.append(el('p',group.artistIds.length+' artiste'+(group.artistIds.length>1?'s':'')+' · objectif 5',
           'group-count'+(group.artistIds.length>5?' over':'')));
-        card.append(members(group,day.date),roles(group),beatSession(group,day.date));teams.append(card);
+        card.append(roomConfiguration(group),members(group,day.date),roles(group),beatSession(group,day.date));teams.append(card);
       }
       body.append(teams);section.append(heading,body);return section;
     });
@@ -244,9 +313,16 @@
     if (busy || dragged || document.hidden) return;
     busy = true;
     try {
-      const result = await team.load();
+      let result, warning = '';
+      try {
+        result = lineupInitialized ? await team.load() : await team.initializeSeminarLineup();
+        lineupInitialized = true;
+      } catch {
+        result = await team.load();
+        warning = 'Répartition automatique indisponible : vérifie que THB et TRK sont dans la régie.';
+      }
       if (!result.seminar) throw new Error('Séminaire indisponible');
-      current = result.seminar;render();status.textContent = 'Séminaire synchronisé avec la régie.';
+      current = result.seminar;render();status.textContent = warning || 'Séminaire synchronisé avec la régie.';
     } catch {
       status.textContent = current ? 'Connexion interrompue. Le dernier programme reste affiché.' : 'Chargement indisponible. Nouvelle tentative automatique.';
     } finally {busy = false;}

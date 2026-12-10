@@ -19,6 +19,7 @@
   let draggedBeat = null;
   let beatSearch = '';
   let catalogPlayer;
+  let catalogOpen = true;
   const beatDragType = 'application/x-planete-rap-prod';
 
   function el(tag, value, css) {
@@ -213,7 +214,10 @@
     search.addEventListener('input',filter);
     filter();
     const scroll = sidebar.querySelector('.catalog-list')?.scrollTop || 0;
-    sidebar.replaceChildren(title,hint,catalogPlayer.root,search,list);
+    const accordion = el('details',undefined,'catalog-accordion');accordion.open = catalogOpen;
+    const header = el('summary');header.append(title,el('span','Replier ou afficher','catalog-toggle'));
+    accordion.addEventListener('toggle',() => {catalogOpen = accordion.open;});
+    accordion.append(header,hint,catalogPlayer.root,search,list);sidebar.replaceChildren(accordion);
     list.scrollTop = scroll;
     catalogPlayer.restore(saved);
   }
