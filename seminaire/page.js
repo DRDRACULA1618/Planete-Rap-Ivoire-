@@ -592,6 +592,7 @@
       for (const [index,group] of current.teams.entries()) {
         const card = el('article',undefined,'team');card.dataset.team = String(index);
         card.append(el('h3',group.name),el('p','Émission '+(index+1)+' · '+group.room+' · '+group.kind,'room'),roomPicture(group));
+        const packLink = el('a','Ouvrir et partager le pack de prods');packLink.href='../packs/?g='+index;packLink.target='_blank';packLink.rel='noopener noreferrer';card.append(packLink);
         card.append(el('p',group.artistIds.length+' artiste'+(group.artistIds.length>1?'s':''),'group-count'));
         const names = group.artistIds.map(id => current.artists.find(artist => artist.id === id)?.name?.toLowerCase());
         if (names.includes('thb') && names.includes('trk')) {
