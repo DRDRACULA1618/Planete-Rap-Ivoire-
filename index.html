@@ -1690,7 +1690,7 @@ if(selectedView==='studio'||selectedView==='seminaire'||selectedView==='convocat
  adapter.onload=()=>{
   const frame=document.createElement('iframe');
   frame.className='studio-screen';frame.title=document.title;
-  frame.src=selectedView==='convocations'?'studio-equipe/':'seminaire/?v=20261211-packs3';status.remove();document.body.append(frame);
+  frame.src=selectedView==='convocations'?'studio-equipe/':'seminaire/?v=20261211-packs4';status.remove();document.body.append(frame);
  };
  adapter.onerror=()=>{status.textContent='Le programme studio n’a pas pu être chargé. Actualisez la page.'};
  document.head.append(adapter);
