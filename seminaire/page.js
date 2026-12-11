@@ -597,13 +597,16 @@
         '14 h – 22 h · 5 studios · rendez-vous' : '14 h – 22 h · 5 groupes','day-subtitle'));
       section.addEventListener('toggle',() => {if (section.open) openDays.add(day.date);else openDays.delete(day.date);});
       const body = el('div',undefined,'day-body');
-      body.append(el('h2','Programme de la journée'));
-      const timeline = el('div',undefined,'timeline');
-      for (const step of day.steps) {
-        const card = el('article',undefined,'step');
-        card.append(el('time',step.time),el('strong',step.title),el('p',step.detail));timeline.append(card);
+      if (day.date !== '2026-12-20') {
+        body.append(el('h2','Programme de la journée'));
+        const timeline = el('div',undefined,'timeline');
+        for (const step of day.steps) {
+          const card = el('article',undefined,'step');
+          card.append(el('time',step.time),el('strong',step.title),el('p',step.detail));timeline.append(card);
+        }
+        body.append(timeline);
       }
-      body.append(timeline,broadcasts(day));
+      body.append(broadcasts(day));
       if (day.date === tuesdayDate) {
         body.append(tuesdayAvailability(),tuesdayRooms());section.append(heading,body);return section;
       }
