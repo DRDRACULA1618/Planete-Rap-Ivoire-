@@ -88,6 +88,9 @@ jobs:
       - name: Appliquer le programme DIBY du 11-12
         if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Appliquer le programme DIBY du 11-12')
         run: node scripts/migrations/diby-1112.cjs
+      - name: Appliquer la liste de présence du 11-12
+        if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Appliquer la liste de présence du 11-12')
+        run: node scripts/migrations/presence-1112.cjs
       - name: Publier la régie en lecture seule et les convocations
         shell: bash
         run: |
