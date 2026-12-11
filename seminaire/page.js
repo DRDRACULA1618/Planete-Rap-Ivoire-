@@ -302,8 +302,32 @@
     const sessionLabel = appointment || byRoom ? group.room : group.name;
     const chosen = assigned.map(id => current.beats.find(beat => beat.id === id)).filter(Boolean);
     const box = el('div',undefined,'session');
+    if (!appointment && !byRoom) {
+      const groupIndex = current.teams.findIndex(item => item.id === group.id);
+      const pack = current.beats.filter((beat,index) => groupIndex >= 0 && index % 5 === groupIndex);
+      const heading = el('p','Pack du groupe · '+pack.length+' prods','session-title');
+      const packPlayer = window.StudioLibraryPlayer.create(pack);
+      const packAudio = packPlayer.root.querySelector('audio');
+      if (packAudio) {
+        packAudio.dataset.session = 'pack:'+date+':'+group.id;
+        packAudio.restoreBeat = (url,time,playing) => packPlayer.restore({url,time,playing});
+        packAudio.setAttribute('aria-label','Lecteur du pack de '+group.name);
+      }
+      const packList = el('ul',undefined,'beat-list');
+      for (const beat of pack) {
+        const row = el('li');
+        if (beat.media && /(?:soundcloud\.com|snd\.sc)/i.test(beat.media)) {
+          const link = el('a',beat.name+' · ouvrir');link.href = beat.media;link.target = '_blank';link.rel = 'noopener noreferrer';row.append(link);
+        } else {
+          const play = button('▶',() => packPlayer.play(beat.id));
+          play.setAttribute('aria-label','Écouter '+beat.name);row.append(play,el('span',beat.name));
+        }
+        packList.append(row);
+      }
+      box.append(heading,packPlayer.root,packList);
+    }
     const count = date === '2026-12-20' ? chosen.length+' / 4 prods' : chosen.length+' prod'+(chosen.length>1?'s':'');
-    box.append(el('p','Prods de la session · '+count,'session-title'));
+    box.append(el('p','Prods choisies pour la session · '+count,'session-title'));
     const canEdit = !appointment || typeof team.changeAppointmentBeat === 'function';
     const saveBeat = (id,add) => appointment ? team.changeAppointmentBeat(appointment.id,id,add) : team.changeSeminarBeat(date,group.id,id,add);
     const drop = el('div','Déposer une prod ici','drop');
