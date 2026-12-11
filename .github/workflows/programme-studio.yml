@@ -82,6 +82,9 @@ jobs:
       - name: Renommer le son de D2R
         if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Renommer le son de D2R')
         run: node scripts/migrations/d2r-titre.cjs
+      - name: Remplacer le son d'Elyaquim
+        if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Remplacer le son d’Elyaquim')
+        run: node scripts/migrations/elyaquim-y-a-rien.cjs
       - name: Publier la régie en lecture seule et les convocations
         shell: bash
         run: |
