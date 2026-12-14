@@ -34,7 +34,7 @@
       current = result.seminar;signature = '';render();
       status.textContent = message;
     } catch (error) {
-      status.textContent = ['seminar-incompatible','seminar-appointment'].includes(error?.code) ? error.message : error?.code === 'seminar-conflict' ?
+      status.textContent = ['seminar-incompatible','seminar-appointment','seminar-first-group'].includes(error?.code) ? error.message : error?.code === 'seminar-conflict' ?
         'Une modification vient d’être faite par l’équipe. Recharge la page avant de réessayer.' :
         'La modification n’a pas été enregistrée. Réessaie.';
       if (feedback) feedback.textContent = status.textContent;
@@ -228,15 +228,13 @@
       if (returnTime) info.append(el('span',returnTime,'return-available'));
       for (const appearance of possible) info.append(el('span','Titre prévu · émission '+appearance.show+' : présence à confirmer','availability-pending'));
       if (tentative) info.append(el('span','Participation au séminaire à confirmer','availability-pending'));
-      const others = current.teams.filter(other => other.id !== group.id && other.artistIds.includes(artist.id));
-      if (others.length) info.append(el('span','Également dans : '+others.map(other => other.name).join(', ')+' · prévoir un roulement','multi-group'));
       const matches = (current.matches[artist.name] || []).filter(match => members.some(other => other.name === match.name));
       if (matches.length) nameLine.append(...matchInfo(artist.name,matches,'matches-'+date+'-'+group.id+'-'+artist.id));
       const remove = button('×',() => change(() => team.changeSeminarArtist(group.id,artist.id,false),'Artiste retiré de l’équipe.'));
       remove.setAttribute('aria-label','Retirer '+artist.name+' de '+group.name);row.append(info,remove);list.append(row);
     }
     if (!members.length) section.append(el('p','Équipe à composer.','empty'));else section.append(list);
-    const used = new Set(group.artistIds);
+    const used = new Set(current.teams.flatMap(item => item.artistIds));
     const select = el('select');select.setAttribute('aria-label','Ajouter un artiste à '+group.name);
     const placeholder = el('option','Ajouter un artiste…');placeholder.value = '';select.append(placeholder);
     for (const artist of current.artists.filter(item => !used.has(item.id))) {
@@ -588,7 +586,7 @@
       }
       const head = el('div',undefined,'teams-head');
       head.append(el('h2','Les 5 équipes · castings des émissions'),
-        el('p','Chaque groupe reprend les artistes de son émission, sans limite de nombre. Un artiste présent dans plusieurs groupes doit passer d’un studio à l’autre : prévoir des rotations. Les passages radio et trajets priment sur la présence au studio.'));
+        el('p','Chaque artiste rejoint le groupe de sa première émission et le conserve même en cas de participation à d’autres émissions. Les passages radio et trajets priment sur la présence au studio.'));
       head.append(el('p','En vert : aucune émission prévue ce jour selon la régie. Autres engagements à confirmer.','availability-legend'));
       body.append(head);
       const teams = el('div',undefined,'teams');

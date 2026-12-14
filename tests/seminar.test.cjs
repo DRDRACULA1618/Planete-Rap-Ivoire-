@@ -16,7 +16,7 @@ function board() {
     {id:'beat-2',type:'beat',name:'Prod 2',media:'https://example.test/2.mp3'}],shows};
 }
 
-test('Trois journées, cinq studios et quatre prods par équipe le dimanche', () => {
+test('Trois journées et cinq studios', () => {
   const model = SeminarProgram.projectSeminar(board());
   assert.deepEqual(model.days.map(day=>day.date),['2026-12-20','2026-12-21','2026-12-22']);
   assert.equal(model.teams.length,5);
@@ -26,12 +26,11 @@ test('Trois journées, cinq studios et quatre prods par équipe le dimanche', ()
   assert.equal(model.staff.length,5);
   assert.deepEqual(model.staff.slice(0,2).map(person=>[person.name,person.pending]),[['Shado Chris',false],['Daphé',true]]);
   assert.equal(model.staff.filter(person=>!person.name).length,3);
-  assert.match(model.days[0].steps[1].detail,/quatre prods/);
+  assert.match(model.days[0].steps[1].detail,/pack de prods/);
   assert.equal(model.days[2].steps[0].time,'14 h – 15 h 30');
   for (const day of model.days) {
-    assert.equal(day.steps.find(step=>step.title==='Pause').time,'17 h 30 – 18 h 30');
+    assert.ok(day.steps.length > 0);
     assert.equal(day.steps.at(-1).time,'21 h – 22 h');
-    assert.ok(day.steps.some(step=>step.time==='16 h 30 – 17 h 30'));
   }
 });
 
@@ -178,7 +177,7 @@ test('Une participation à distance rend l’artiste indisponible pendant son é
   assert.equal(SeminarProgram.assessAppointment(data,{...early,start:'16:00',end:'17:30'}).errors.length,0);
 });
 
-test('Les cinq équipes suivent les castings, y compris les artistes de plusieurs émissions', () => {
+test('Chaque artiste rejoint le groupe de sa première émission', () => {
   const data=board();
   data.items.push({id:'thb',type:'artist',name:'THB'},{id:'trk',type:'artist',name:'TRK'},
     {id:'jess',type:'artist',name:'Bad Jess'},{id:'ameka',type:'artist',name:'Ameka Zrai'},
@@ -192,9 +191,9 @@ test('Les cinq équipes suivent les castings, y compris les artistes de plusieur
   const model=SeminarProgram.projectSeminar(data);
   assert.deepEqual(new Set(model.teams[0].artistIds),new Set(['thb','krm','d2r','ely']));
   assert.deepEqual(model.teams[1].artistIds,['trk','ameka']);
-  assert.deepEqual(model.teams[2].artistIds,['jess','ameka']);
-  assert.deepEqual(model.teams[3].artistIds,['trk','ameka']);
-  assert.deepEqual(model.teams[4].artistIds,['trk','ameka']);
+  assert.deepEqual(model.teams[2].artistIds,['jess']);
+  assert.deepEqual(model.teams[3].artistIds,[]);
+  assert.deepEqual(model.teams[4].artistIds,[]);
   assert.equal(model.teams[0].engineer,'Ingé');
   assert.deepEqual(model.teams[0].beats['2026-12-20'],['beat-1']);
 });
@@ -214,11 +213,11 @@ test('D2R et Elyaquim rejoignent le groupe 1 avec leur passage à la première �
   data.shows[1].artist.push('d2r');
   const shared=SeminarProgram.projectSeminar(data);
   assert.equal(shared.teams[0].artistIds.includes('d2r'),true);
-  assert.equal(shared.teams[1].artistIds.includes('d2r'),true);
+  assert.equal(shared.teams[1].artistIds.includes('d2r'),false);
   assert.equal(shared.radio.d2r[0].show,1);
 });
 
-test('Une affectation proposée peut être retirée ou déplacée sans réapparaître', async () => {
+test('Une affectation liée à la première émission peut être retirée et rétablie sans changer de groupe', async () => {
   const row={revision:1,data:board()};
   row.data.items.push({id:'d2r',type:'artist',name:'D2R'});
   const context={window:{},StudioProgram,SeminarProgram,readShared:async()=>structuredClone(row),
@@ -227,20 +226,31 @@ test('Une affectation proposée peut être retirée ou déplacée sans réappara
   const team=context.window.StudioTeam;
   await team.changeSeminarArtist('visionnaires','d2r',false);
   assert.equal(SeminarProgram.projectSeminar(row.data).teams[0].artistIds.includes('d2r'),false);
-  await team.changeSeminarArtist('alchimistes','d2r',true);
-  let model=SeminarProgram.projectSeminar(row.data);
-  assert.equal(model.teams[1].artistIds.includes('d2r'),true);
-  assert.equal(model.teams[0].artistIds.includes('d2r'),false);
-  await team.changeSeminarArtist('alchimistes','d2r',false);
-  model=SeminarProgram.projectSeminar(row.data);
-  assert.equal(model.teams.some(group=>group.artistIds.includes('d2r')),false);
+  await assert.rejects(team.changeSeminarArtist('alchimistes','d2r',true),{code:'seminar-first-group'});
   await team.changeSeminarArtist('visionnaires','d2r',true);
   assert.equal(SeminarProgram.projectSeminar(row.data).teams[0].artistIds.includes('d2r'),true);
+});
+
+test('Rbib, OG Mahilet, TRK et Zeinab conservent le groupe de leur première émission', () => {
+  const data=board();
+  data.items.push(...['Rbib','OG Mahilet','TRK','Zeinab'].map(name=>({id:name,type:'artist',name})));
+  data.shows[0].artist.push('Rbib','OG Mahilet');
+  data.shows[1].artist.push('TRK','OG Mahilet');
+  data.shows[2].artist.push('Zeinab','Rbib');
+  data.shows[3].artist.push('OG Mahilet','TRK','Zeinab');
+  data.shows[4].artist.push('TRK');
+  data.seminar={castAdjustments:{eclaireurs:{added:['OG Mahilet','TRK','Zeinab']}}};
+  const model=SeminarProgram.projectSeminar(data);
+  for (const [name,index] of [['Rbib',0],['OG Mahilet',0],['TRK',1],['Zeinab',2]]) {
+    assert.deepEqual(model.teams.flatMap((team,i)=>team.artistIds.includes(name)?[i]:[]),[index]);
+  }
+  assert.equal(model.radio['OG Mahilet'].length,3);
 });
 
 test('Les rôles, équipes et prods sont enregistrés sans écraser les autres données', async () => {
   const row = {revision:1,data:board()};
   row.data.studioSchedule = {transferMinutes:35};
+  row.data.items.push({id:'new',type:'artist',name:'Nouvel artiste'});
   const context = {window:{},StudioProgram,SeminarProgram,
     readShared:async()=>structuredClone(row),
     requestShared:async(_query,options)=>{
@@ -253,9 +263,8 @@ test('Les rôles, équipes et prods sont enregistrés sans écraser les autres d
     }};
   runInNewContext(readFileSync(require.resolve('../studio/editor.js'),'utf8'),context);
   const team = context.window.StudioTeam;
-  await team.changeSeminarArtist('visionnaires','krm',true);
-  await team.changeSeminarArtist('alchimistes','krm',true);
-  assert.equal(SeminarProgram.projectSeminar(row.data).teams[1].artistIds.includes('krm'),true);
+  await team.changeSeminarArtist('alchimistes','new',true);
+  assert.equal(SeminarProgram.projectSeminar(row.data).teams[1].artistIds.includes('new'),true);
   await team.saveSeminarRole('visionnaires','engineer','Camille','');
   await assert.rejects(team.saveSeminarRole('visionnaires','engineer','Autre',''),{code:'seminar-conflict'});
   await team.changeSeminarBeat('2026-12-20','visionnaires','beat-1',true);

@@ -116,12 +116,15 @@ test('D2R et Elyaquim apparaissent dans le groupe 1 avec leur contrainte radio d
   assert.deepEqual(group.querySelectorAll('.member').map(item=>item.querySelector('strong').textContent),['D2R','Elyaquim']);
   for (const conflict of group.querySelectorAll('.radio-conflict')) {
     assert.match(conflict.textContent,/émission 1/);
-    assert.match(conflict.textContent,/15 h 45/);
+    assert.match(conflict.textContent,/14 h 00 – 15 h 00/);
+    assert.doesNotMatch(conflict.textContent,/12 h 45/);
   }
   assert.equal(group.querySelectorAll('.radio-conflict').length,2);
+  assert.equal(group.querySelectorAll('.return-available').length,2);
+  for (const available of group.querySelectorAll('.return-available')) assert.match(available.textContent,/15 h 45/);
 });
 
-test('Un artiste commun à plusieurs émissions apparaît dans chaque groupe avec une alerte de rotation', async()=>{
+test('Un artiste commun à plusieurs émissions reste dans le premier groupe', async()=>{
   const board={items:[{id:'common',type:'artist',name:'Artiste commun'}],
     shows:Array.from({length:5},()=>({artist:[],track:[],free:[]}))};
   board.shows[0].artist.push('common');board.shows[2].artist.push('common');
@@ -135,8 +138,11 @@ test('Un artiste commun à plusieurs émissions apparaît dans chaque groupe ave
   await new Promise(resolve=>setImmediate(resolve));
   const teams=elements['program-days'].children[0].querySelectorAll('.team');
   assert.equal(teams[0].querySelector('.member').querySelector('strong').textContent,'Artiste commun');
-  assert.equal(teams[2].querySelector('.member').querySelector('strong').textContent,'Artiste commun');
-  assert.match(teams[0].querySelector('.multi-group').textContent,/Les Girls.*roulement/);
+  assert.equal(teams[2].querySelector('.member'),null);
+  assert.equal(teams[0].querySelector('.multi-group'),null);
+  const monday=elements['program-days'].children[1].querySelectorAll('.team')[0];
+  assert.match(monday.querySelector('.return-available').textContent,/17 h 45/);
+  assert.match(monday.querySelector('.return-available').textContent,/pause jusqu’à 18 h 30/);
 });
 
 test('Les groupes affichent tous les artistes sans objectif ou limite de nombre', async()=>{

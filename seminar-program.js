@@ -144,7 +144,11 @@ const SeminarProgram = (() => {
       if (artist) ids.push(artist.id);
     }
     for (const artist of artists) if (defaultArtist(artist)?.show === index+1) ids.push(artist.id);
-    return [...new Set(ids)];
+    return [...new Set(ids)].filter(id => {
+      const artist = artists.find(item => item.id === id);
+      return !groups.slice(0,index).some((_,previous) =>
+        (board.shows?.[previous] && onSite(board.shows[previous],artist)) || defaultArtist(artist)?.show === previous+1);
+    });
   }
 
   function projectSeminar(board, studioData = studio.projectStudio(board)) {
@@ -155,6 +159,12 @@ const SeminarProgram = (() => {
     const validArtists = new Set(artists.map(artist => artist.id));
     const validBeats = new Set(beats.map(beat => beat.id));
     const saved = board.seminar?.teams || {};
+    const castOwner = new Map();
+    for (const group of groups) for (const id of castArtists(board,group.id)) castOwner.set(id,group.id);
+    const manualOwner = new Map();
+    for (const group of groups) for (const id of board.seminar?.castAdjustments?.[group.id]?.added || []) {
+      if (!castOwner.has(id) && !manualOwner.has(id)) manualOwner.set(id,group.id);
+    }
     const emptySchedule = date => !board.seminar?.beatAllocationInitialized?.[date] &&
       !groups.some(group => (saved[group.id]?.beats?.[date] || []).length);
     const teams = groups.map((group,groupIndex) => {
@@ -162,7 +172,8 @@ const SeminarProgram = (() => {
       const adjustment = board.seminar?.castAdjustments?.[group.id] || {};
       const removed = new Set(Array.isArray(adjustment.removed) ? adjustment.removed : []);
       const added = Array.isArray(adjustment.added) ? adjustment.added : [];
-      const memberIds = [...new Set([...castArtists(board,group.id).filter(id => !removed.has(id)),...added])]
+      const eligibleAdded = added.filter(id => (castOwner.get(id) || manualOwner.get(id)) === group.id);
+      const memberIds = [...new Set([...castArtists(board,group.id).filter(id => !removed.has(id)),...eligibleAdded])]
         .filter(id => validArtists.has(id));
       const byDate = Object.fromEntries(days.map(day => [day.date,
         [...new Set((Array.isArray(entry.beats?.[day.date]) && !emptySchedule(day.date) ? entry.beats[day.date] :

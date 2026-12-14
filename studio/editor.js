@@ -143,6 +143,10 @@ window.StudioTeam = (() => {
       const present = existing.includes(artistId);
       if (present === add) return false;
       if (add) {
+        const original = SeminarProgram.groups.find(item => SeminarProgram.castArtists(board,item.id).includes(artistId));
+        const assigned = SeminarProgram.projectSeminar(board).teams.find(item => item.artistIds.includes(artistId));
+        const owner = original || assigned;
+        if (owner && owner.id !== groupId) throw conflict('seminar-first-group','Cet artiste appartient déjà à '+owner.name+' selon sa première émission.');
         const candidate = board.items.find(item => item?.type === 'artist' && item.id === artistId);
         const incompatible = existing.some(id => SeminarProgram.incompatibleArtists(candidate,board.items.find(item => item.id === id)));
         if (incompatible) throw conflict('seminar-incompatible','THB et TRK doivent rester dans deux studios différents.');
