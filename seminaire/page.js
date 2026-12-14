@@ -13,7 +13,7 @@
   const staffDrafts = new Map();
   const appointmentDrafts = new Map();
   const joinDrafts = new Map();
-  let current, searchText = '', dragged = null, draggedSource = null, busy = false, signature = '', catalogPlayer, catalogOpen = true;
+  let current, searchText = '', dragged = null, draggedSource = null, busy = false, signature = '', catalogPlayer, catalogOpen = true, floatingGroup = '', floatingDate = '2026-12-20', floatingOpen = true;
   const openDays = new Set(['2026-12-22']);
 
   function el(tag,text,cls) {
@@ -87,7 +87,29 @@
   function renderCatalog() {
     const scroll = catalog.querySelector('.catalog-list')?.scrollTop || 0;
     const saved = catalogPlayer?.state();
-    catalogPlayer = window.StudioLibraryPlayer.create(current.beats);
+    const floating = el('details',undefined,'floating-playlist');floating.open = floatingOpen;
+    floating.addEventListener('toggle',() => {floatingOpen = floating.open;});
+    const floatingHeader = el('summary','♫ Lecteur des prods');floating.append(floatingHeader);
+    const choose = el('select');choose.setAttribute('aria-label','Choisir la playlist');
+    const all = el('option','Toutes les prods');all.value = '';choose.append(all);
+    for (const group of current.teams) {const option = el('option',group.name);option.value = group.id;choose.append(option);}
+    choose.value = floatingGroup;
+    const chooseDay = el('select');chooseDay.setAttribute('aria-label','Choisir le jour de la playlist');
+    for (const day of current.days) {const option = el('option',day.label);option.value = day.date;chooseDay.append(option);}
+    chooseDay.value = floatingDate;
+    const playerHolder = el('div',undefined,'floating-player-content');
+    function setPlaylist(groupId,restore,playId) {
+      floatingGroup = groupId;
+      const group = current.teams.find(item => item.id === groupId);
+      const ids = group?.beats?.[floatingDate];
+      const beats = Array.isArray(ids) ? ids.map(id => current.beats.find(beat => beat.id === id)).filter(Boolean) : current.beats;
+      catalogPlayer = window.StudioLibraryPlayer.create(beats);playerHolder.replaceChildren(catalogPlayer.root);
+      if (restore) catalogPlayer.restore(restore);
+      if (playId) catalogPlayer.play(playId);
+    }
+    choose.addEventListener('change',() => setPlaylist(choose.value));
+    chooseDay.addEventListener('change',() => {floatingDate = chooseDay.value;setPlaylist(choose.value);});
+    setPlaylist(floatingGroup,saved);floating.append(choose,chooseDay,playerHolder);
     const title = el('h2','Prods · '+current.beats.length);
     const help = el('p','Glisse une prod vers la session d’une équipe, ou utilise le menu « Ajouter une prod ».');
     const search = el('input');search.type = 'search';search.value = searchText;search.placeholder = 'Rechercher une prod';
@@ -98,7 +120,7 @@
       row.dataset.search = (beat.name+' '+beat.genre).toLocaleLowerCase('fr');
       row.append(el('strong',beat.name));if (beat.genre) row.append(el('span',beat.genre));
       if (/^https?:\/\//i.test(beat.media) && !/(?:soundcloud\.com|snd\.sc)/i.test(beat.media)) {
-        const listen = button('▶ Écouter',event => {event.stopPropagation();catalogPlayer.play(beat.id);},'catalog-play');
+        const listen = button('▶ Écouter',event => {event.stopPropagation();choose.value = '';setPlaylist('',null,beat.id);floating.open = true;},'catalog-play');
         listen.draggable = false;listen.setAttribute('aria-label','Écouter '+beat.name+' dans le pack');row.append(listen);
       } else if (/(?:soundcloud\.com|snd\.sc)/i.test(beat.media)) {
         const link = el('a','Ouvrir SoundCloud');link.href = beat.media;link.target = '_blank';link.rel = 'noopener noreferrer';row.append(link);
@@ -119,9 +141,8 @@
     const accordion = el('details',undefined,'catalog-accordion');accordion.open = catalogOpen;
     const header = el('summary');header.append(title,el('span','Replier ou afficher','catalog-toggle'));
     accordion.addEventListener('toggle',() => {catalogOpen = accordion.open;});
-    search.addEventListener('input',filter);filter();accordion.append(header,help,catalogPlayer.root,search,list);
-    catalog.replaceChildren(accordion);list.scrollTop = scroll;
-    catalogPlayer.restore(saved);
+    search.addEventListener('input',filter);filter();accordion.append(header,help,search,list);
+    catalog.replaceChildren(accordion,floating);list.scrollTop = scroll;
   }
 
   function availability(artist,date) {
@@ -463,7 +484,8 @@
       card.append(button('Retirer le rendez-vous',() => change(() => team.deleteSeminarAppointment(appointment.id,appointment),
         'Rendez-vous retiré.',undefined,feedback),'appointment-delete'));
     }
-    card.append(feedback,beatSession(group,tuesdayDate,appointment));
+    const prods = el('details',undefined,'appointment-prods');prods.append(el('summary','Prods de cette session'),beatSession(group,tuesdayDate,appointment));
+    card.append(feedback,prods);
     return card;
   }
 
@@ -516,8 +538,7 @@
     const all = Array.isArray(current.appointments) ? current.appointments : [];
     for (const [index,group] of current.teams.entries()) {
       const card = el('article',undefined,'team studio-room');card.dataset.team = String(index);
-      card.append(el('h3',group.room),el('p',group.kind,'room'),roomPicture(group),roomConfiguration(group),roles(group,true),
-        beatSession(group,tuesdayDate,null,true));
+      card.append(el('h3',group.room),el('p',group.kind,'room'));
       const appointments = all.filter(item => item.roomId === group.id);
       const slots = el('div',undefined,'slot-preview');
       for (const start of ['14:00','15:30','18:30','20:00']) {
@@ -529,10 +550,15 @@
           'slot-chip'+(taken?' occupied':'')));
       }
       card.append(slots);
+      const equipment = el('details',undefined,'studio-details');
+      equipment.append(el('summary','Infos du studio et équipe technique'),roomPicture(group),roomConfiguration(group),roles(group,true),
+        beatSession(group,tuesdayDate,null,true));card.append(equipment);
       if (!Array.isArray(current.appointments)) card.append(el('p','Rendez-vous en cours d’actualisation.','empty'));
       else if (!appointments.length) card.append(el('p','Aucun rendez-vous proposé.','empty'));
       for (const appointment of appointments) card.append(appointmentCard(group,appointment));
-      if (typeof team.createSeminarAppointment === 'function') card.append(appointmentForm(group,appointments));
+      if (typeof team.createSeminarAppointment === 'function') {
+        const propose = el('details',undefined,'appointment-create');propose.append(el('summary','＋ Proposer une session'),appointmentForm(group,appointments));card.append(propose);
+      }
       rooms.append(card);
     }
     section.append(rooms);return section;

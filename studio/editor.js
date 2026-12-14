@@ -198,10 +198,14 @@ window.StudioTeam = (() => {
       const current = model.teams.find(item => item.id === groupId)?.beats?.[date];
       const list = Array.isArray(current) ? current : [];
       if (list.includes(beatId) === add) return false;
-      const teams = saveProjectedBeatDay(board,date,model);
-      const group = teams[groupId] ??= {};
-      const byDate = group.beats ??= {};
-      byDate[date] = add ? [...list,beatId] : list.filter(id => id !== beatId);
+      for (const day of SeminarProgram.days) {
+        if (add && day.date < date) continue;
+        const dayList = model.teams.find(item => item.id === groupId)?.beats?.[day.date] || [];
+        const teams = saveProjectedBeatDay(board,day.date,model);
+        const group = teams[groupId] ??= {};
+        const byDate = group.beats ??= {};
+        byDate[day.date] = add ? (dayList.includes(beatId) ? dayList : [...dayList,beatId]) : dayList.filter(id => id !== beatId);
+      }
       return true;
     });
   }
@@ -212,13 +216,16 @@ window.StudioTeam = (() => {
     return changeBoard(board => {
       const model = SeminarProgram.projectSeminar(board);
       const source = model.teams.find(group => group.id === fromGroup)?.beats?.[date] || [];
-      const target = model.teams.find(group => group.id === toGroup)?.beats?.[date] || [];
       if (!source.includes(beatId)) throw conflict('seminar-conflict','Cette prod vient d’être déplacée.');
-      const teams = saveProjectedBeatDay(board,date,model);
-      const from = teams[fromGroup] ??= {};
-      const to = teams[toGroup] ??= {};
-      (from.beats ??= {})[date] = source.filter(id => id !== beatId);
-      (to.beats ??= {})[date] = target.includes(beatId) ? target : [...target,beatId];
+      for (const day of SeminarProgram.days) {
+        const daySource = model.teams.find(group => group.id === fromGroup)?.beats?.[day.date] || [];
+        const dayTarget = model.teams.find(group => group.id === toGroup)?.beats?.[day.date] || [];
+        const teams = saveProjectedBeatDay(board,day.date,model);
+        const from = teams[fromGroup] ??= {};
+        const to = teams[toGroup] ??= {};
+        (from.beats ??= {})[day.date] = daySource.filter(id => id !== beatId);
+        (to.beats ??= {})[day.date] = dayTarget.includes(beatId) ? dayTarget : [...dayTarget,beatId];
+      }
       return true;
     });
   }

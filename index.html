@@ -1686,11 +1686,11 @@ if(selectedView==='studio'||selectedView==='seminaire'||selectedView==='convocat
  const status=make('p','Chargement du programme…');
  status.id='studio-load';status.setAttribute('role','status');document.body.append(status);
  const adapter=document.createElement('script');
- adapter.src='studio/editor.js?v=20261214-premiere1';
+ adapter.src='studio/editor.js?v=20261214-lecteur2';
  adapter.onload=()=>{
   const frame=document.createElement('iframe');
   frame.className='studio-screen';frame.title=document.title;
-  frame.src=selectedView==='convocations'?'studio-equipe/':'seminaire/?v=20261214-premiere1';status.remove();document.body.append(frame);
+  frame.src=selectedView==='convocations'?'studio-equipe/':'seminaire/?v=20261214-lecteur2';status.remove();document.body.append(frame);
  };
  adapter.onerror=()=>{status.textContent='Le programme studio n’a pas pu être chargé. Actualisez la page.'};
  document.head.append(adapter);
