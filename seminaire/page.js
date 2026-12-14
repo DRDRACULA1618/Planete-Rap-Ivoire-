@@ -607,6 +607,7 @@
       section.addEventListener('toggle',() => {if (section.open) openDays.add(day.date);else openDays.delete(day.date);});
       const body = el('div',undefined,'day-body');
       body.append(broadcasts(day));
+      body.append(el('p','Équipes à accueillir · Brut : 2 places · 12 : 2 places','staff-note'));
       if (day.date === tuesdayDate) {
         body.append(tuesdayAvailability(),tuesdayRooms());section.append(heading,body);return section;
       }
