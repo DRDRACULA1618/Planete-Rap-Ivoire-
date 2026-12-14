@@ -1,9 +1,77 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pack de prods · Planète Rap Ivoire</title><style>body{background:#14110f;color:#fff3e7;font:16px system-ui;max-width:760px;margin:auto;padding:24px}h1{color:#ffbc72}p{color:#d8c8b8}audio{width:100%}button{background:#30241b;color:white;border:1px solid #805f3d;border-radius:8px;padding:12px;cursor:pointer}#tracks{display:grid;gap:8px;margin-top:16px}#tracks button{text-align:left}.current{border-color:#ffbc72;background:#53351e}</style><p>PLANÈTE RAP IVOIRE · SÉMINAIRE</p><h1 id="title">Chargement…</h1><p id="status"></p><p>Le pack peut évoluer si la bibliothèque de prods est modifiée.</p><p id="playing"></p><audio id="audio" controls preload="none"></audio><p><button id="prev">⏮ Précédente</button> <button id="next">Suivante ⏭</button></p><div id="tracks"></div><script>
-(async()=>{const g=Number(new URLSearchParams(location.search).get('g'));const title=document.getElementById('title'),status=document.getElementById('status'),list=document.getElementById('tracks'),audio=document.getElementById('audio'),playing=document.getElementById('playing');
-if(!Number.isInteger(g)||g<0||g>4){title.textContent='Pack introuvable';return}
-try{const r=await fetch('https://raw.githubusercontent.com/DRDRACULA1618/Planete-Rap-Ivoire-/programme-studio-public/seminaire.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error();const d=(await r.json()).seminar;if(!d||!d.teams[g]||!Array.isArray(d.beats))throw Error();const requestedDate=new URLSearchParams(location.search).get('date');const date=['2026-12-20','2026-12-21','2026-12-22'].includes(requestedDate)?requestedDate:'2026-12-20';const ids=d.teams[g].beats?.[date];const tracks=Array.isArray(ids)?ids.map(id=>d.beats.find(b=>b.id===id)).filter(Boolean):d.beats.filter((b,i)=>i%5===g);title.textContent='Pack · '+d.teams[g].name;status.textContent=tracks.length+' prods · écoute en ligne';let index=0;const buttons=[];
-function play(i,start){if(!tracks.length)return;index=(i+tracks.length)%tracks.length;const b=tracks[index];playing.textContent=(index+1)+' / '+tracks.length+' · '+b.name;buttons.forEach((x,j)=>x.classList.toggle('current',j===index));if(!b.media||!b.media.startsWith('https://')||b.media.includes('soundcloud.com')||b.media.includes('snd.sc')){audio.removeAttribute('src');audio.load();playing.textContent+=' · ouvre le lien associé';return}audio.src=b.media;if(start)audio.play().catch(()=>{});}
-tracks.forEach((b,i)=>{const x=document.createElement('button');x.textContent=(i+1)+'. '+b.name;x.onclick=()=>play(i,true);list.append(x);buttons.push(x);if(b.media&&/^https:\/\//i.test(b.media)&&!/(?:soundcloud\.com|snd\.sc)/i.test(b.media)){const a=document.createElement('a');a.href=b.media;a.download=b.name;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Télécharger / ouvrir la prod';list.append(a)}if(b.media&&b.media.includes('soundcloud.com')){const a=document.createElement('a');a.href=b.media;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Ouvrir sur SoundCloud';list.append(a)}});
-document.getElementById('prev').onclick=()=>play(index-1,true);document.getElementById('next').onclick=()=>play(index+1,true);audio.onended=()=>{if(index<tracks.length-1)play(index+1,true)};if(tracks.length)play(0,false);
-}catch{title.textContent='Pack indisponible';status.textContent='Réessaie dans quelques instants.'}})();
-</script></html>
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#100e0d">
+<meta name="referrer" content="no-referrer">
+<title>Pack de prods · Planète Rap Ivoire</title>
+<style>
+:root{color-scheme:dark;--bg:#100e0d;--panel:#1a1715;--line:#37312b;--muted:#a79b90;--accent:#f8b86d;--accent-dark:#2d2118}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 84% -20%,#3d281b 0,transparent 42%),var(--bg);color:#f8f4ef;font:15px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}button,a{font:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #ffbd70;outline-offset:3px}.wrap{max-width:960px;margin:auto;padding:clamp(22px,5vw,54px) 24px 180px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-size:.68rem;letter-spacing:.16em;font-weight:800;color:#d3b99c;text-transform:uppercase}.upload{background:#f8b86d;color:#24180d;border:0;border-radius:11px;font-weight:750;padding:12px 15px;white-space:nowrap}.upload:disabled{opacity:.55;cursor:not-allowed}.hero{padding:50px 0 28px;border-bottom:1px solid var(--line)}.eyebrow{color:var(--accent);text-transform:uppercase;letter-spacing:.14em;font-weight:800;font-size:.68rem}.hero h1{margin:8px 0 8px;letter-spacing:-.045em;font-size:clamp(2rem,5vw,3.55rem);line-height:1.08}.description{color:var(--muted);margin:0}.upload-note{color:var(--muted);font-size:.72rem;text-align:right;margin:8px 0 0}.list-heading{display:flex;align-items:baseline;justify-content:space-between;padding:25px 0 12px;gap:1rem}.list-heading h2{font-size:1rem;margin:0}.list-heading span{color:var(--muted);font-size:.75rem}.track-list{list-style:none;margin:0;padding:0}.track{display:flex;align-items:center;gap:13px;min-width:0;padding:12px 8px;border-bottom:1px solid #302b27}.track.current{background:linear-gradient(90deg,#352418aa,transparent);border-radius:9px}.track-number{color:#9d8d7d;font-size:.74rem;width:22px;flex:none;text-align:center;font-variant-numeric:tabular-nums}.track.current .track-number{color:var(--accent)}.track-info{min-width:0;flex:1}.track-name{display:block;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.track-meta{display:block;font-size:.7rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.track-actions{display:flex;gap:7px;flex:none}.action{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #4e4033;border-radius:9px;color:#f7ede2;background:#27211d;text-decoration:none;height:38px;padding:0 12px;font-size:.76rem;font-weight:700}.action:hover{border-color:var(--accent);color:var(--accent)}.action.listen{color:var(--accent);background:var(--accent-dark)}.action.disabled{opacity:.4;pointer-events:none}.icon{font-size:1rem;line-height:1}.player{position:fixed;z-index:10;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));width:min(860px,calc(100% - 32px));border:1px solid #5b4939;border-radius:17px;background:#201b18f5;box-shadow:0 16px 48px #000b;backdrop-filter:blur(16px);padding:12px 16px;display:grid;grid-template-columns:minmax(110px,1fr) auto minmax(125px,1.2fr);gap:16px;align-items:center}.now{min-width:0}.now-label{color:var(--accent);font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;font-weight:800}.now-title{font-size:.83rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}.transport{display:flex;align-items:center;gap:10px}.transport button{border:0;color:#f8f4ef;background:transparent;width:36px;height:36px;border-radius:50%;font-size:1.05rem}.transport .play-pause{background:var(--accent);color:#1e140d;width:42px;height:42px;font-size:1.1rem}.transport button:disabled{opacity:.35;cursor:not-allowed}.seek{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.65rem;font-variant-numeric:tabular-nums}.seek input{width:100%;min-width:20px;accent-color:var(--accent);cursor:pointer}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.empty{color:var(--muted);padding:20px 8px}
+@media(max-width:600px){.wrap{padding:24px 16px 175px}.hero{padding:38px 0 23px}.hero h1{font-size:2.2rem}.upload{font-size:.76rem;padding:10px}.track{gap:8px;padding:12px 2px}.track-number{width:20px}.track-name{font-size:.83rem}.action{width:38px;padding:0}.action .action-text{display:none}.player{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:10px 12px;bottom:max(8px,env(safe-area-inset-bottom));width:calc(100% - 16px)}.seek{grid-column:1/-1}.track-meta{font-size:.65rem}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <div class="top"><div class="brand">Planète Rap Ivoire <span aria-hidden="true">✳</span> Séminaire</div><button class="upload" type="button" disabled aria-describedby="upload-note">＋ Ajouter une prod</button></div>
+    <p id="upload-note" class="upload-note">Ajout de fichiers indisponible pour le moment.</p>
+    <div class="hero"><div class="eyebrow">Atelier Saint-Jacques · Pack de prods</div><h1 id="title">Chargement…</h1><p id="status" class="description" role="status">Préparation de la playlist</p></div>
+  </header>
+  <div class="list-heading"><h2>La playlist</h2><span>Écoute &amp; téléchargement</span></div>
+  <ol id="tracks" class="track-list"></ol>
+</main>
+<section class="player" aria-label="Lecteur flottant">
+  <div class="now"><div class="now-label">À l’écoute</div><div id="playing" class="now-title">Choisis une prod</div></div>
+  <div class="transport"><button id="prev" type="button" aria-label="Prod précédente" disabled>⏮</button><button id="toggle" class="play-pause" type="button" aria-label="Lecture" disabled>▶</button><button id="next" type="button" aria-label="Prod suivante" disabled>⏭</button></div>
+  <div class="seek"><span id="elapsed">0:00</span><label class="sr-only" for="progress">Position de lecture</label><input id="progress" type="range" min="0" max="1000" value="0" disabled><span id="duration">0:00</span></div>
+  <audio id="audio" preload="none"></audio>
+</section>
+<script>
+(async()=>{
+  const params=new URLSearchParams(location.search),rawGroup=params.get('g');
+  const g=rawGroup===null?NaN:Number(rawGroup);
+  const title=document.getElementById('title'),status=document.getElementById('status'),list=document.getElementById('tracks');
+  const audio=document.getElementById('audio'),playing=document.getElementById('playing'),toggle=document.getElementById('toggle'),prev=document.getElementById('prev'),next=document.getElementById('next'),progress=document.getElementById('progress'),elapsed=document.getElementById('elapsed'),duration=document.getElementById('duration');
+  if(!Number.isInteger(g)||g<0||g>4){title.textContent='Pack introuvable';status.textContent='Vérifie le lien reçu.';return}
+  try{
+    const response=await fetch('https://raw.githubusercontent.com/DRDRACULA1618/Planete-Rap-Ivoire-/programme-studio-public/seminaire.json?t='+Date.now(),{cache:'no-store'});
+    if(!response.ok)throw Error('Programme indisponible');
+    const d=(await response.json()).seminar;if(!d||!d.teams[g]||!Array.isArray(d.beats))throw Error('Pack indisponible');
+    const requestedDate=params.get('date'),dates={'2026-12-20':'Dimanche 20 décembre','2026-12-21':'Lundi 21 décembre','2026-12-22':'Mardi 22 décembre'};
+    const date=Object.hasOwn(dates,requestedDate)?requestedDate:'2026-12-20';
+    const ids=d.teams[g].beats?.[date],tracks=Array.isArray(ids)?ids.map(id=>d.beats.find(b=>b.id===id)).filter(Boolean):d.beats.filter((_,i)=>i%5===g);
+    title.textContent=d.teams[g].name;status.textContent=dates[date]+' · '+tracks.length+' prod'+(tracks.length>1?'s':'');
+    let index=-1;const rows=[];
+    const direct=b=>typeof b.media==='string'&&/^https:\/\//i.test(b.media)&&!/(?:soundcloud\.com|snd\.sc)/i.test(b.media);
+    const fmt=t=>Number.isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+    function select(i,start){
+      if(!tracks.length)return;index=(i+tracks.length)%tracks.length;const b=tracks[index];
+      rows.forEach((row,j)=>row.classList.toggle('current',j===index));playing.textContent=b.name;
+      if(!direct(b)){audio.pause();audio.removeAttribute('src');audio.load();playing.textContent=b.name+' · lien externe';return}
+      if(audio.getAttribute('src')!==b.media)audio.src=b.media;
+      if(start)audio.play().catch(()=>{playing.textContent='Lecture impossible · '+b.name});
+    }
+    function navigate(step){if(!tracks.length)return;for(let count=1;count<=tracks.length;count++){const i=((index<0?0:index)+step*count+tracks.length*2)%tracks.length;if(direct(tracks[i])){select(i,true);return}}}
+    tracks.forEach((b,i)=>{
+      const row=document.createElement('li');row.className='track';const number=document.createElement('span');number.className='track-number';number.textContent=String(i+1).padStart(2,'0');
+      const info=document.createElement('div');info.className='track-info';const name=document.createElement('span');name.className='track-name';name.textContent=b.name;name.title=b.name;info.append(name);
+      if(b.genre){const meta=document.createElement('span');meta.className='track-meta';meta.textContent=b.genre;info.append(meta)}
+      const actions=document.createElement('div');actions.className='track-actions';
+      const listen=direct(b)?document.createElement('button'):document.createElement('a');listen.className='action listen';listen.setAttribute('aria-label','Écouter '+b.name);listen.innerHTML='<span class="icon" aria-hidden="true">▶</span><span class="action-text">Écouter</span>';
+      if(direct(b)){listen.type='button';listen.onclick=()=>select(i,true)}else if(typeof b.media==='string'&&/^https:\/\//i.test(b.media)){listen.href=b.media;listen.target='_blank';listen.rel='noopener noreferrer'}else{listen.classList.add('disabled');listen.setAttribute('aria-disabled','true')}
+      const download=document.createElement('a');download.className='action';download.setAttribute('aria-label','Télécharger '+b.name);download.innerHTML='<span class="icon" aria-hidden="true">↓</span><span class="action-text">Télécharger</span>';
+      if(direct(b)){const url=new URL(b.media);if(url.hostname.endsWith('.supabase.co')&&url.pathname.includes('/storage/v1/object/public/'))url.searchParams.set('download','');download.href=url.href;download.download=b.name;download.target='_blank';download.rel='noopener noreferrer'}else{download.classList.add('disabled');download.setAttribute('aria-disabled','true')}
+      actions.append(listen,download);row.append(number,info,actions);list.append(row);rows.push(row);
+    });
+    if(!tracks.length){const empty=document.createElement('li');empty.className='empty';empty.textContent='Aucune prod dans ce pack pour le moment.';list.append(empty);return}
+    const first=tracks.findIndex(direct);if(first>=0){select(first,false);toggle.disabled=false;prev.disabled=next.disabled=tracks.filter(direct).length<2;progress.disabled=false}
+    prev.onclick=()=>navigate(-1);next.onclick=()=>navigate(1);toggle.onclick=()=>{if(audio.paused)audio.play().catch(()=>{playing.textContent='Lecture impossible'});else audio.pause()};
+    audio.onplay=()=>{toggle.textContent='❚❚';toggle.setAttribute('aria-label','Pause')};audio.onpause=()=>{toggle.textContent='▶';toggle.setAttribute('aria-label','Lecture')};
+    audio.ontimeupdate=()=>{elapsed.textContent=fmt(audio.currentTime);duration.textContent=fmt(audio.duration);progress.value=audio.duration?Math.round(audio.currentTime/audio.duration*1000):0};
+    audio.onloadedmetadata=()=>{duration.textContent=fmt(audio.duration)};progress.oninput=()=>{if(Number.isFinite(audio.duration))audio.currentTime=Number(progress.value)/1000*audio.duration};
+    audio.onended=()=>{if(index<tracks.length-1)navigate(1)};
+  }catch{title.textContent='Pack indisponible';status.textContent='Réessaie dans quelques instants.'}
+})();
+</script>
+</body></html>
