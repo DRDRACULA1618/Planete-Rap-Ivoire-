@@ -474,8 +474,9 @@ function peopleCount(indexes){
   for(const person of show.dj||[])dj.add(personKey(person.name));
   for(const person of show.staff||[])staff.add(personKey(person.name));
  }
- const extra=indexes.reduce((sum,index)=>sum+(Number(state.shows[index]?.extraSeats?.count)||0),0);
- const notes=indexes.length===1?String(state.shows[indexes[0]]?.extraSeats?.note||''):'';
+ const extra=indexes.reduce((sum,index)=>sum+(Number(state.shows[index]?.extraSeats?.count)||0),0)+(indexes.length?4:0);
+ const existingNote=indexes.length===1?String(state.shows[indexes[0]]?.extraSeats?.note||''):'';
+ const notes=[indexes.length?'Brut : 2 places · 12 : 2 places':'',existingNote].filter(Boolean).join(' · ');
  return {artists:artists.size,influencers:influencers.size,dj:dj.size,staff:staff.size,total:artists.size+influencers.size+dj.size+staff.size,extra,notes};
 }
 function peopleSummary(count,big){
@@ -867,6 +868,7 @@ function renderDayFilter(){
    row.append(photo,info);people.append(row);
   }
   panel.append(people);
+  panel.append(make('p','Équipes à accueillir · Brut : 2 places · 12 : 2 places','day-guests'));
   const influencers=day.shows.flatMap(index=>(state.shows[index]?.influencer||[]).map(person=>person.name+(person.handle?' · '+person.handle:'')+' (É'+(index+1)+')'));
   if(influencers.length)panel.append(make('p','📱 Influenceurs : '+influencers.join(' · '),'day-guests'));
   const djList=day.shows.flatMap(index=>(state.shows[index]?.dj||[]).map(person=>person.name+' (É'+(index+1)+')'));
@@ -944,7 +946,7 @@ function renderShow(show,index){
  const rec=make('div','','rec-chip');
  rec.innerHTML='◯ Ouverture : '+(state.recurring?'':'<i>titre récurrent à décider</i>');
  if(state.recurring)rec.append(state.recurring);
- meta.append(title,sub,guests,rec);
+ meta.append(title,sub,guests,rec,make('p','Équipes à accueillir · Brut : 2 places · 12 : 2 places','day-guests'));
  section.setAttribute('aria-labelledby',title.id);
 
  const actions=make('div','','actions');
