@@ -13,7 +13,7 @@
   const staffDrafts = new Map();
   const appointmentDrafts = new Map();
   const joinDrafts = new Map();
-  let current, searchText = '', dragged = null, busy = false, signature = '', catalogPlayer, catalogOpen = true;
+  let current, searchText = '', dragged = null, draggedSource = null, busy = false, signature = '', catalogPlayer, catalogOpen = true;
   const openDays = new Set(['2026-12-22']);
 
   function el(tag,text,cls) {
@@ -104,10 +104,10 @@
         const link = el('a','Ouvrir SoundCloud');link.href = beat.media;link.target = '_blank';link.rel = 'noopener noreferrer';row.append(link);
       }
       row.addEventListener('dragstart',event => {
-        dragged = beat.id;event.dataTransfer.setData(type,beat.id);event.dataTransfer.effectAllowed = 'copy';row.classList.add('dragging');
+        dragged = beat.id;draggedSource = null;event.dataTransfer.setData(type,beat.id);event.dataTransfer.effectAllowed = 'copy';row.classList.add('dragging');
       });
       row.addEventListener('dragend',() => {
-        dragged = null;row.classList.remove('dragging');document.querySelectorAll('.drop.over').forEach(node => node.classList.remove('over'));
+        dragged = null;draggedSource = null;row.classList.remove('dragging');document.querySelectorAll('.drop.over').forEach(node => node.classList.remove('over'));
       });
       list.append(row);
     }
@@ -302,44 +302,24 @@
     const sessionLabel = appointment || byRoom ? group.room : group.name;
     const chosen = assigned.map(id => current.beats.find(beat => beat.id === id)).filter(Boolean);
     const box = el('div',undefined,'session');
-    if (!appointment && !byRoom) {
-      const groupIndex = current.teams.findIndex(item => item.id === group.id);
-      const pack = current.beats.filter((beat,index) => groupIndex >= 0 && index % 5 === groupIndex);
-      const heading = el('p','Pack du groupe · '+pack.length+' prods','session-title');
-      const packPlayer = window.StudioLibraryPlayer.create(pack);
-      const packAudio = packPlayer.root.querySelector('audio');
-      if (packAudio) {
-        packAudio.dataset.session = 'pack:'+date+':'+group.id;
-        packAudio.restoreBeat = (url,time,playing) => packPlayer.restore({url,time,playing});
-        packAudio.setAttribute('aria-label','Lecteur du pack de '+group.name);
-      }
-      const packList = el('ul',undefined,'beat-list');
-      for (const beat of pack) {
-        const row = el('li');
-        if (beat.media && /(?:soundcloud\.com|snd\.sc)/i.test(beat.media)) {
-          const link = el('a',beat.name+' · ouvrir');link.href = beat.media;link.target = '_blank';link.rel = 'noopener noreferrer';row.append(link);
-        } else {
-          const play = button('▶',() => packPlayer.play(beat.id));
-          play.setAttribute('aria-label','Écouter '+beat.name);row.append(play,el('span',beat.name));
-        }
-        packList.append(row);
-      }
-      box.append(heading,packPlayer.root,packList);
-    }
-    const count = date === '2026-12-20' ? chosen.length+' / 4 prods' : chosen.length+' prod'+(chosen.length>1?'s':'');
+    const count = chosen.length+' prod'+(chosen.length>1?'s':'');
     box.append(el('p','Prods choisies pour la session · '+count,'session-title'));
     const canEdit = !appointment || typeof team.changeAppointmentBeat === 'function';
     const saveBeat = (id,add) => appointment ? team.changeAppointmentBeat(appointment.id,id,add) : team.changeSeminarBeat(date,group.id,id,add);
     const drop = el('div','Déposer une prod ici','drop');
     drop.addEventListener('dragover',event => {
       if (!dragged || !event.dataTransfer.types.includes(type)) return;
-      event.preventDefault();event.dataTransfer.dropEffect = 'copy';drop.classList.add('over');
+      event.preventDefault();event.dataTransfer.dropEffect = draggedSource ? 'move' : 'copy';drop.classList.add('over');
     });
     drop.addEventListener('dragleave',event => {if (!drop.contains(event.relatedTarget)) drop.classList.remove('over');});
     drop.addEventListener('drop',event => {
       if (!dragged || !event.dataTransfer.types.includes(type)) return;
-      event.preventDefault();drop.classList.remove('over');const beat = dragged;dragged = null;
-      if (canEdit) change(() => saveBeat(beat,true),'Prod ajoutée à la session.');
+      event.preventDefault();drop.classList.remove('over');const beat = dragged;const source = draggedSource;dragged = null;draggedSource = null;
+      if (!canEdit) return;
+      if (source) {
+        if (source.date !== date || appointment || byRoom) {status.textContent = 'Déplace la prod vers un autre groupe du même jour.';return;}
+        if (source.groupId !== group.id) change(() => team.moveSeminarBeat(date,source.groupId,group.id,beat),'Prod déplacée vers '+group.name+'.');
+      } else change(() => saveBeat(beat,true),'Prod ajoutée à la session.');
     });
     if (canEdit) box.append(drop);
     const select = el('select');select.setAttribute('aria-label','Choisir une prod pour '+sessionLabel);
@@ -353,6 +333,11 @@
     const list = el('ul',undefined,'beat-list');
     for (const beat of chosen) {
       const row = el('li');row.append(el('span',beat.name));
+      if (!appointment && !byRoom && typeof team.moveSeminarBeat === 'function') {
+        row.draggable = true;row.title = 'Faire glisser vers un autre groupe du même jour';
+        row.addEventListener('dragstart',event => {dragged = beat.id;draggedSource = {date,groupId:group.id};event.dataTransfer.setData(type,beat.id);event.dataTransfer.effectAllowed = 'move';row.classList.add('dragging');});
+        row.addEventListener('dragend',() => {dragged = null;draggedSource = null;row.classList.remove('dragging');document.querySelectorAll('.drop.over').forEach(node => node.classList.remove('over'));});
+      }
       if (beat.media && /(?:soundcloud\.com|snd\.sc)/i.test(beat.media)) {
         const link = el('a','Ouvrir');link.href = beat.media;link.target = '_blank';link.rel = 'noopener noreferrer';row.append(link);
       }
@@ -610,7 +595,7 @@
       for (const [index,group] of current.teams.entries()) {
         const card = el('article',undefined,'team');card.dataset.team = String(index);
         card.append(el('h3',group.name),el('p','Émission '+(index+1)+' · '+group.room+' · '+group.kind,'room'),roomPicture(group));
-        const packLink = el('a','Ouvrir et partager le pack de prods');packLink.href='../packs/?g='+index;packLink.target='_blank';packLink.rel='noopener noreferrer';card.append(packLink);
+        const packLink = el('a','Ouvrir et partager le pack de prods');packLink.href='../packs/?g='+index+'&date='+encodeURIComponent(day.date)+'&v=20261214-prods1';packLink.target='_blank';packLink.rel='noopener noreferrer';card.append(packLink);
         card.append(el('p',group.artistIds.length+' artiste'+(group.artistIds.length>1?'s':''),'group-count'));
         const names = group.artistIds.map(id => current.artists.find(artist => artist.id === id)?.name?.toLowerCase());
         if (names.includes('thb') && names.includes('trk')) {

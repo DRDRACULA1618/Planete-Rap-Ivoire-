@@ -174,20 +174,47 @@ window.StudioTeam = (() => {
     });
   }
 
+  function saveProjectedBeatDay(board,date,model) {
+    const seminar = board.seminar ??= {};
+    const teams = seminar.teams ??= {};
+    if (!seminar.beatAllocationInitialized?.[date]) {
+      for (const group of model.teams) ((teams[group.id] ??= {}).beats ??= {})[date] = [...group.beats[date]];
+    }
+    (seminar.beatAllocationInitialized ??= {})[date] = true;
+    return teams;
+  }
+
   async function changeSeminarBeat(date, groupId, beatId, add) {
     if (!SeminarProgram.days.some(day => day.date === date) || !SeminarProgram.groups.some(group => group.id === groupId)) {
       throw new Error('Session inconnue');
     }
     return changeBoard(board => {
       if (add && !board.items.some(item => item?.type === 'beat' && item.id === beatId)) throw new Error('Prod indisponible');
-      const current = board.seminar?.teams?.[groupId]?.beats?.[date];
+      const model = SeminarProgram.projectSeminar(board);
+      const current = model.teams.find(item => item.id === groupId)?.beats?.[date];
       const list = Array.isArray(current) ? current : [];
       if (list.includes(beatId) === add) return false;
-      const seminar = board.seminar ??= {};
-      const teams = seminar.teams ??= {};
+      const teams = saveProjectedBeatDay(board,date,model);
       const group = teams[groupId] ??= {};
       const byDate = group.beats ??= {};
       byDate[date] = add ? [...list,beatId] : list.filter(id => id !== beatId);
+      return true;
+    });
+  }
+
+  async function moveSeminarBeat(date,fromGroup,toGroup,beatId) {
+    if (!SeminarProgram.days.some(day => day.date === date) || fromGroup === toGroup ||
+        !SeminarProgram.groups.some(group => group.id === fromGroup) || !SeminarProgram.groups.some(group => group.id === toGroup)) throw new Error('Session inconnue');
+    return changeBoard(board => {
+      const model = SeminarProgram.projectSeminar(board);
+      const source = model.teams.find(group => group.id === fromGroup)?.beats?.[date] || [];
+      const target = model.teams.find(group => group.id === toGroup)?.beats?.[date] || [];
+      if (!source.includes(beatId)) throw conflict('seminar-conflict','Cette prod vient d’être déplacée.');
+      const teams = saveProjectedBeatDay(board,date,model);
+      const from = teams[fromGroup] ??= {};
+      const to = teams[toGroup] ??= {};
+      (from.beats ??= {})[date] = source.filter(id => id !== beatId);
+      (to.beats ??= {})[date] = target.includes(beatId) ? target : [...target,beatId];
       return true;
     });
   }
@@ -284,6 +311,6 @@ window.StudioTeam = (() => {
   }
 
   return {load, saveArrival, assessMove, moveArtist, saveTransferMinutes, changeSessionBeat,
-    changeSeminarArtist, saveSeminarRole, changeSeminarBeat, saveSeminarStaff, randomizeSeminar, initializeSeminarLineup,
+    changeSeminarArtist, saveSeminarRole, changeSeminarBeat, moveSeminarBeat, saveSeminarStaff, randomizeSeminar, initializeSeminarLineup,
     createSeminarAppointment,joinSeminarAppointment,deleteSeminarAppointment,changeAppointmentBeat};
 })();

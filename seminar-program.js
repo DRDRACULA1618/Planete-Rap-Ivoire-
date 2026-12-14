@@ -155,7 +155,9 @@ const SeminarProgram = (() => {
     const validArtists = new Set(artists.map(artist => artist.id));
     const validBeats = new Set(beats.map(beat => beat.id));
     const saved = board.seminar?.teams || {};
-    const teams = groups.map(group => {
+    const emptySchedule = date => !board.seminar?.beatAllocationInitialized?.[date] &&
+      !groups.some(group => (saved[group.id]?.beats?.[date] || []).length);
+    const teams = groups.map((group,groupIndex) => {
       const entry = saved[group.id] || {};
       const adjustment = board.seminar?.castAdjustments?.[group.id] || {};
       const removed = new Set(Array.isArray(adjustment.removed) ? adjustment.removed : []);
@@ -163,7 +165,8 @@ const SeminarProgram = (() => {
       const memberIds = [...new Set([...castArtists(board,group.id).filter(id => !removed.has(id)),...added])]
         .filter(id => validArtists.has(id));
       const byDate = Object.fromEntries(days.map(day => [day.date,
-        [...new Set((Array.isArray(entry.beats?.[day.date]) ? entry.beats[day.date] : []).filter(id => validBeats.has(id)))]
+        [...new Set((Array.isArray(entry.beats?.[day.date]) && !emptySchedule(day.date) ? entry.beats[day.date] :
+          beats.filter((beat,index) => index % groups.length === groupIndex).map(beat => beat.id)).filter(id => validBeats.has(id)))]
       ]));
       return {...group,artistIds:memberIds,engineer:typeof entry.engineer === 'string' ? entry.engineer : '',
         beatmaker:typeof entry.beatmaker === 'string' ? entry.beatmaker : '',beats:byDate};
