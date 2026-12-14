@@ -1,0 +1,55 @@
+{
+ "emissions": [
+  {
+   "n": 1,
+   "jour": "Lundi 21 décembre",
+   "court": "LUN 21",
+   "date": "2026-12-21",
+   "revele": false
+  },
+  {
+   "n": 2,
+   "jour": "Mardi 22 décembre",
+   "court": "MAR 22",
+   "date": "2026-12-22",
+   "revele": false
+  },
+  {
+   "n": 3,
+   "jour": "Mercredi 23 décembre",
+   "court": "MER 23",
+   "date": "2026-12-23",
+   "revele": false
+  },
+  {
+   "n": 4,
+   "jour": "Jeudi 24 décembre",
+   "court": "JEU 24",
+   "date": "2026-12-24",
+   "revele": false
+  },
+  {
+   "n": 5,
+   "jour": "Vendredi 25 décembre",
+   "court": "VEN 25",
+   "date": "2026-12-25",
+   "revele": false
+  }
+ ],
+ "artistes": {},
+ "ordre": [],
+ "escales": [
+  {
+   "d": "Sept. 2023",
+   "t": "Naissance de Diby Production",
+   "p": "Nomélèdje Diby immatricule sa structure à Abidjan. Le label se lance en 2024 et construit son écurie.",
+   "c": ""
+  },
+  {
+   "d": "21 déc. 2026",
+   "t": "Escale à Planète Rap",
+   "p": "Cinq soirs sur Skyrock : le rap ivoire s'installe dans l'émission de référence.",
+   "c": "final"
+  }
+ ]
+}
