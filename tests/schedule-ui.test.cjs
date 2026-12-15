@@ -33,8 +33,8 @@ class Element {
   pause(){this.paused=true}
 }
 test('déplacement des artistes et signalement des arrivées après 17 h',async()=>{
- const board={items:[{id:'a',type:'artist',name:'Dre A'},{id:'b',type:'artist',name:'THB'}],shows:Array.from({length:5},()=>({artist:[],track:[],free:[],beat:[]}))};
- board.shows[0].artist=['b'];board.shows[2].artist=['a'];
+ const board={items:[{id:'a',type:'artist',name:'Dre A'},{id:'b',type:'artist',name:'THB'},{id:'n',type:'artist',name:'Noj'}],shows:Array.from({length:5},()=>({artist:[],track:[],free:[],beat:[]}))};
+ board.shows[0].artist=['b'];board.shows[2].artist=['a','n'];
  const elements=Object.fromEntries(['days','program-days','catalog','status','staffing'].map(id=>[id,new Element('div')]));
  let moved;
  const team={load:async()=>({seminar:SeminarProgram.projectSeminar(board)}),moveSeminarArtist:async(from,to,id)=>{moved={from,to,id};board.seminar={artistGroupOverrides:{[id]:to}};return {seminar:SeminarProgram.projectSeminar(board)}}};
@@ -44,7 +44,8 @@ test('déplacement des artistes et signalement des arrivées après 17 h',async(
  runInNewContext(readFileSync(require.resolve('../seminaire/page.js'),'utf8'),context);
  await new Promise(resolve=>setImmediate(resolve));
  const monday=elements['program-days'].children[1];
- assert.ok(monday.querySelector('.conflict-summary').querySelectorAll('li').some(row=>/Dre A.*17 h 45/.test(row.textContent))); 
+ assert.ok(monday.querySelector('.conflict-summary').querySelectorAll('li').some(row=>/Dre A.*17 h 45/.test(row.textContent)));
+ assert.ok(monday.querySelector('.conflict-summary').querySelectorAll('li').some(row=>/Casting radio sans groupe studio : Noj/.test(row.textContent))); 
  const groups=monday.querySelectorAll('.team');
  const from=groups[2].querySelector('.member');const drop=groups[4].querySelector('.artist-drop');
  const transfer={types:['application/x-planete-rap-artiste-seminaire'],setData(){}};

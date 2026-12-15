@@ -225,7 +225,8 @@ const SeminarProgram = (() => {
         artistIds:[...new Set((Array.isArray(item.artistIds) ? item.artistIds : []).filter(id => validArtists.has(id)))],
         beatIds:[...new Set((Array.isArray(item.beatIds) ? item.beatIds : []).filter(id => validBeats.has(id)))]}))
       .sort((a,b) => a.start.localeCompare(b.start) || a.roomId.localeCompare(b.roomId));
-    const model = {days,teams,artists,beats,staff,radio,possibleRadio,broadcasts,appointments,
+    const featuredArtistIds = [...new Set((board.shows || []).flatMap(show => [...(Array.isArray(show?.artist) ? show.artist : []),show?.primaryArtist]).filter(id => validArtists.has(id)))];
+    const model = {days,teams,artists,beats,staff,radio,possibleRadio,broadcasts,appointments,featuredArtistIds,
       studioCandidateIds:[...rosterIds],tentativeArtists,matches:studioData.matches || {},transferMinutes:transfer};
     for (const appointment of appointments) appointment.issues = assessAppointmentModel(model,appointment,appointment.id);
     return model;

@@ -302,6 +302,9 @@
       if(names.includes('thb')&&names.includes('trk'))notes.push(group.name+' : THB et TRK doivent être séparés.');
       if(group.artistIds.length===1)notes.push(group.name+' : un seul artiste affecté ; collaboration à organiser.');
     }
+    const assigned=new Set(current.teams.flatMap(group=>group.artistIds));
+    const unassigned=(current.featuredArtistIds||[]).filter(id=>!assigned.has(id)).map(id=>current.artists.find(item=>item.id===id)?.name).filter(Boolean);
+    if(unassigned.length)notes.push('Casting radio sans groupe studio : '+unassigned.join(', ')+' · affectation à confirmer.');
     if(!notes.length)return null;
     const panel=el('section',undefined,'conflict-summary');panel.append(el('strong','Points à vérifier · '+notes.length));
     const list=el('ul');for(const note of notes)list.append(el('li',note));panel.append(list);return panel;
