@@ -78,7 +78,7 @@ footer{max-width:760px;margin:30px auto 40px;padding:0 clamp(16px,4vw,48px);colo
 <p class="status" id="status"></p>
 <p class="priv">Les pièces servent uniquement à établir les listes de présence des studios. Elles sont rangées dans un dossier privé de l'équipe, non partagé, et ne sont pas publiées.</p>
 </form>
-<section class="suivi"><h2>Qui a déjà sa pièce ?</h2><p class="sous">En vert : pièce reçue. Les noms viennent de la régie de chaque émission.</p><div id="suivi"><p class="sous">Chargement…</p></div></section>
+<section class="suivi"><h2>Qui a déjà sa pièce ?</h2><p class="sous">En vert : pièce reçue. Une pièce envoyée une fois compte pour toutes les émissions de la personne. Les noms viennent de la régie de chaque émission.</p><div id="suivi"><p class="sous">Chargement…</p></div></section>
 </main>
 <footer>Planète Rap Ivoire · Diby Production · Universal Music Africa · Virgin Music Africa</footer>
 <script>
@@ -165,9 +165,10 @@ $('form').onsubmit=async e=>{
 async function suivi(){
  try{const r=await fetch(API+'?ids=1',{cache:'no-store'});const j=await r.json();if(j.ok)recus=j.ids||{}}catch{}
  const box=$('suivi'),cur=$('emission').value,noms=['Lundi 21','Mardi 22','Mercredi 23','Jeudi 24','Vendredi 25'];box.replaceChildren();
+ const tous=new Set(Object.values(recus).flat());
  for(let n=1;n<=5;n++){
-  const liste=personnes(n),ok=new Set(recus[n]||[]),connus=new Set(liste.map(p=>cle(p.nom)));
-  const autres=[...ok].filter(k=>!connus.has(k));
+  const liste=personnes(n),ok=tous,connus=new Set(liste.map(p=>cle(p.nom)));
+  const autres=(recus[n]||[]).filter(k=>!connus.has(k));
   const d=document.createElement('div');d.className='em'+(String(n)===cur?' actif':'');
   const h=document.createElement('h3');const nb=liste.filter(p=>ok.has(cle(p.nom))).length;
   h.innerHTML='Émission '+n+' · '+noms[n-1]+' <small>'+nb+'/'+liste.length+' reçue(s)'+(autres.length?' + '+autres.length+' autre(s)':'')+'</small>';
