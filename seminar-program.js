@@ -35,10 +35,10 @@ const SeminarProgram = (() => {
   ];
   const groups = [
     {id:'visionnaires',name:'La nouvelle génération',room:'Studio voix 1',kind:'Cabine voix'},
-    {id:'alchimistes',name:'Babi',room:'Grand studio',kind:'Studio principal'},
+    {id:'alchimistes',name:'Babi',room:'Studio prod 2',kind:'Micro voix apporté'},
     {id:'architectes',name:'Les Girls',room:'Studio voix 2',kind:'Cabine voix'},
     {id:'eclaireurs',name:'225',room:'Studio prod 1',kind:'Micro voix apporté'},
-    {id:'constellations',name:'Last Last',room:'Studio prod 2',kind:'Micro voix apporté'}
+    {id:'constellations',name:'Last Last',room:'Grand studio',kind:'Studio principal'}
   ];
   const staffDefaults = [
     {id:'staff-1',name:'Shado Chris',pending:false},
@@ -136,19 +136,8 @@ const SeminarProgram = (() => {
     const artists = (board.items || []).filter(item => item?.type === 'artist' && typeof item.id === 'string' && typeof item.name === 'string');
     const valid = new Set(artists.map(artist => artist.id));
     const ids = [...(Array.isArray(show.artist) ? show.artist : []),show.primaryArtist].filter(id => valid.has(id));
-    for (const entry of show.free || []) {
-      if (!entry) continue;
-      if (['Visio','Appel audio'].includes(entry.mode)) continue;
-      const artist = artists.find(item => entry.artistId ? item.id === entry.artistId :
-        typeof entry.name === 'string' && studio.artistKey(entry.name) === studio.artistKey(item.name));
-      if (artist) ids.push(artist.id);
-    }
     for (const artist of artists) if (defaultArtist(artist)?.show === index+1) ids.push(artist.id);
-    return [...new Set(ids)].filter(id => {
-      const artist = artists.find(item => item.id === id);
-      return !groups.slice(0,index).some((_,previous) =>
-        (board.shows?.[previous] && onSite(board.shows[previous],artist)) || defaultArtist(artist)?.show === previous+1);
-    });
+    return [...new Set(ids)];
   }
 
   function projectSeminar(board, studioData = studio.projectStudio(board)) {
@@ -180,7 +169,7 @@ const SeminarProgram = (() => {
           beats.filter((beat,index) => index % groups.length === groupIndex).map(beat => beat.id)).filter(id => validBeats.has(id)))]
       ]));
       return {...group,artistIds:memberIds,engineer:typeof entry.engineer === 'string' ? entry.engineer : '',
-        beatmaker:entry.beatmaker || (group.id === 'alchimistes' ? 'Shado Chris' : ''),beats:byDate};
+        beatmaker:entry.beatmaker || (group.id === 'constellations' ? 'Shado Chris' : ''),beats:byDate};
     });
     const staff = staffDefaults.map(item => {
       const saved = board.seminar?.staff?.[item.id];
