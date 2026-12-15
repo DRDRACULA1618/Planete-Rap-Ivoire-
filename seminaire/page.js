@@ -418,6 +418,22 @@
     }
     select.value = initial || '';return select;
   }
+  function tuesdayGantt(ordered) {
+    const wrapper=el('section',undefined,'availability-gantt');
+    wrapper.append(el('h3','Disponibilités du mardi · 14 h – 22 h'),el('p','Vert : créneau potentiellement libre selon la régie · orange : radio et trajet · bleu : rendez-vous. Les autres engagements restent à confirmer.','gantt-note'));
+    const scroller=el('div',undefined,'gantt-scroll');scroller.setAttribute('tabindex','0');scroller.setAttribute('role','region');scroller.setAttribute('aria-label','Diagramme des disponibilités du mardi');
+    const grid=el('div',undefined,'gantt-grid');const top=el('div','Artiste','gantt-name gantt-head');grid.append(top);const ticks=el('div',undefined,'gantt-ticks');for(let h=14;h<=22;h++){const tick=el('span',h+' h');tick.style.left=((h-14)/8*100)+'%';ticks.append(tick)}grid.append(ticks);
+    const parse=value=>{const m=String(value||'').match(/(\\d{1,2})\\s*(?:h|:)\\s*(\\d{1,2})?/i);return m?Number(m[1])*60+Number(m[2]||0):null};
+    const rows=[...ordered].sort((a,b)=>{const returnTime=x=>x.radio.length?Math.max(...x.radio.map(y=>parse(y.availableAfter)||840)):840;return returnTime(a)-returnTime(b)||a.artist.name.localeCompare(b.artist.name,'fr')});
+    for(const entry of rows){const name=el('div',undefined,'gantt-name');name.append(el('strong',entry.artist.name));if(entry.radio.length){const last=[...entry.radio].sort((a,b)=>a.show-b.show).at(-1);name.append(el('small','Atelier dès '+last.availableAfter+' · trajet inclus'))}if(entry.possible.length||entry.tentative)name.append(el('small','À confirmer'));grid.append(name);const track=el('div',undefined,'gantt-track');track.setAttribute('aria-label',entry.artist.name+' : voir les intervalles radio, trajets et rendez-vous');
+      const base=el('div',undefined,'gantt-segment gantt-free');base.style.left='0%';base.style.width='100%';base.title='Disponibilité potentielle selon la régie';track.append(base);
+      function block(start,end,cls,label){if(start===null||end===null)return;start=Math.max(840,start);end=Math.min(1320,end);if(end<=start)return;const seg=el('div',undefined,'gantt-segment '+cls);seg.style.left=((start-840)/480*100)+'%';seg.style.width=((end-start)/480*100)+'%';seg.title=label;seg.setAttribute('aria-label',label);track.append(seg)}
+      for(const radio of entry.radio)block(parse(radio.unavailableFrom),parse(radio.availableAfter),'gantt-radio','Émission '+radio.show+' et trajet · '+radio.unavailableFrom+' – '+radio.availableAfter);
+      for(const appointment of current.appointments||[])if(appointment.date===tuesdayDate&&appointment.artistIds?.includes(entry.artist.id))block(parse(appointment.start),parse(appointment.end),'gantt-booked','Rendez-vous · '+appointment.start+' – '+appointment.end);
+      grid.append(track)}
+    scroller.append(grid);wrapper.append(scroller);return wrapper;
+  }
+
   function tuesdayAvailability() {
     const section = el('section',undefined,'tuesday-availability');
     section.append(el('h2','Artistes disponibles mardi'),
@@ -428,7 +444,7 @@
     const chips = el('div',undefined,'available-artists');
     for (const entry of free) chips.append(el('span',entry.artist.name,'available-chip'));
     if (!free.length) chips.append(el('p','Aucune disponibilité confirmable à partir de la régie.','empty'));
-    section.append(chips);
+    section.append(chips,tuesdayGantt(ordered));
     section.append(el('p','Fowndi · à Skyrock lundi et mardi par défaut ; horaire de retour au studio à confirmer.','availability-pending'),
       el('p','Dodji · à Paris ; disponibilité studio et éventuels passages radio à confirmer.','availability-pending'));
     const pending = ordered.filter(entry => !entry.available && !entry.radio.length);
