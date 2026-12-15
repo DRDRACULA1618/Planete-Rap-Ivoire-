@@ -9,6 +9,8 @@
   const catalog = document.getElementById('catalog');
   const status = document.getElementById('status');
   const type = 'application/x-planete-rap-prod-seminaire';
+  const artistDragType = 'application/x-planete-rap-artiste-seminaire';
+  let draggedArtist = null;
   const drafts = new Map();
   const staffDrafts = new Map();
   const appointmentDrafts = new Map();
@@ -210,10 +212,9 @@
     if (!ordered.length) return '';
     const last = ordered[ordered.length-1];
     const time = last.availableAfter;
-    const duringBreak = time >= '17 h 30' && time < '18 h 30';
+    const studioTime = time < '17 h 00' ? '17 h 00' : time;
     const travel = last.mode && last.mode !== 'En studio' ? ' · à distance' : ' · trajet inclus';
-    return 'Disponible à l’Atelier dès '+time+travel+
-      (duringBreak ? ' · pause jusqu’à 18 h 30' : '')+
+    return 'Disponible à l’Atelier dès '+studioTime+travel+
       (possible.length ? ' · autre présence radio à confirmer' : '')+
       (appointments.length ? ' · rendez-vous à vérifier' : '');
   }
@@ -221,12 +222,25 @@
   function members(group,date) {
     const section = el('div');
     section.append(el('span','Artistes','label'));
+    const moveFeedback=el('p','','artist-move-feedback');moveFeedback.setAttribute('role','status');
+    if (typeof team.moveSeminarArtist === 'function') {
+      const drop = el('div','Déposer un artiste de cette journée ici','artist-drop');
+      drop.addEventListener('dragover',event=>{if(!draggedArtist||!event.dataTransfer.types.includes(artistDragType))return;event.preventDefault();event.dataTransfer.dropEffect='move';drop.classList.add('over');});
+      drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+      drop.addEventListener('drop',event=>{if(!draggedArtist||!event.dataTransfer.types.includes(artistDragType))return;event.preventDefault();drop.classList.remove('over');const source=draggedArtist;draggedArtist=null;if(source.groupId!==group.id)change(()=>team.moveSeminarArtist(source.groupId,group.id,source.id),'Artiste déplacé vers '+group.name+'.',undefined,moveFeedback);});
+      section.append(drop,moveFeedback);
+    }
     const list = el('ul',undefined,'members');
     const members = group.artistIds.map(id => current.artists.find(artist => artist.id === id)).filter(Boolean);
     const ordered = members.map((artist,index) => ({artist,index,...availability(artist,date)}))
       .sort((a,b) => a.rank-b.rank || a.index-b.index);
     for (const {artist,known,radio,possible,tentative,appointments,available} of ordered) {
       const row = el('li',undefined,'member'+(available?' available':''));
+      if(typeof team.moveSeminarArtist === 'function') {
+        row.draggable=true;row.title='Faire glisser vers un autre groupe';
+        row.addEventListener('dragstart',event=>{draggedArtist={id:artist.id,groupId:group.id};event.dataTransfer.setData(artistDragType,artist.id);event.dataTransfer.effectAllowed='move';row.classList.add('dragging');});
+        row.addEventListener('dragend',()=>{draggedArtist=null;row.classList.remove('dragging');document.querySelectorAll('.artist-drop.over').forEach(node=>node.classList.remove('over'));});
+      }
       if (/^data:image\/(?:png|jpe?g|webp);base64,/i.test(artist.media)) {
         const image = el('img',undefined,'portrait');image.alt = '';image.src = artist.media;row.append(image);
       }
@@ -247,12 +261,22 @@
       }
       const returnTime = radioReturnLabel(radio,possible,appointments);
       if (returnTime) info.append(el('span',returnTime,'return-available'));
+      if (radio.some(item => /^\d{2} h \d{2}$/.test(item.availableAfter||'') && item.availableAfter > '17 h 00')) {
+        info.append(el('span','Arrivée après le début de la session à 17 h','group-conflict'));
+      }
       for (const appearance of possible) info.append(el('span','Titre prévu · émission '+appearance.show+' : présence à confirmer','availability-pending'));
       if (tentative) info.append(el('span','Participation au séminaire à confirmer','availability-pending'));
       const matches = (current.matches[artist.name] || []).filter(match => members.some(other => other.name === match.name));
       if (matches.length) nameLine.append(...matchInfo(artist.name,matches,'matches-'+date+'-'+group.id+'-'+artist.id));
       const remove = button('×',() => change(() => team.changeSeminarArtist(group.id,artist.id,false),'Artiste retiré de l’équipe.'));
-      remove.setAttribute('aria-label','Retirer '+artist.name+' de '+group.name);row.append(info,remove);list.append(row);
+      remove.setAttribute('aria-label','Retirer '+artist.name+' de '+group.name);row.append(info,remove);
+      if(typeof team.moveSeminarArtist === 'function'){
+        const move=el('details',undefined,'artist-move');move.append(el('summary','Déplacer'));
+        const destination=el('select');destination.setAttribute('aria-label','Destination pour '+artist.name);
+        for(const target of current.teams.filter(item=>item.id!==group.id)){const option=el('option',target.name);option.value=target.id;destination.append(option);}
+        move.append(destination,button('Confirmer',()=>{if(destination.value)change(()=>team.moveSeminarArtist(group.id,destination.value,artist.id),'Artiste déplacé.',undefined,moveFeedback)}));row.append(move);
+      }
+      list.append(row);
     }
     if (!members.length) section.append(el('p','Équipe à composer.','empty'));else section.append(list);
     const used = new Set(current.teams.flatMap(item => item.artistIds));
@@ -263,6 +287,24 @@
     }
     const add = button('Ajouter',() => {if (select.value) change(() => team.changeSeminarArtist(group.id,select.value,true),'Artiste ajouté à l’équipe.');});
     const controls = el('div',undefined,'assign');controls.append(select,add);section.append(controls);return section;
+  }
+
+  function groupConflicts(date) {
+    const notes=[];
+    for(const group of current.teams){
+      for(const id of group.artistIds){
+        const artist=current.artists.find(item=>item.id===id);
+        const late=(current.radio?.[id]||[]).filter(item=>item.date===date && /^\d{2} h \d{2}$/.test(item.availableAfter||'') && item.availableAfter>'17 h 00')
+          .sort((a,b)=>b.availableAfter.localeCompare(a.availableAfter))[0];
+        if(artist&&late)notes.push(artist.name+' · '+group.name+' : arrivée estimée à '+late.availableAfter+' après l’émission '+late.show+' et le trajet.');
+      }
+      const names=group.artistIds.map(id=>current.artists.find(item=>item.id===id)?.name?.toLowerCase());
+      if(names.includes('thb')&&names.includes('trk'))notes.push(group.name+' : THB et TRK doivent être séparés.');
+      if(group.artistIds.length===1)notes.push(group.name+' : un seul artiste affecté ; collaboration à organiser.');
+    }
+    if(!notes.length)return null;
+    const panel=el('section',undefined,'conflict-summary');panel.append(el('strong','Points à vérifier · '+notes.length));
+    const list=el('ul');for(const note of notes)list.append(el('li',note));panel.append(list);return panel;
   }
 
   function roles(group,byRoom = false) {
@@ -391,15 +433,19 @@
   }
 
   const tuesdayDate = '2026-12-22';
-  const appointmentStarts = ['14:00','14:30','15:00','15:30','16:00','18:30','19:00','19:30','20:00','20:30'];
+  const appointmentStarts = ['17:00','17:30','18:00','18:30','19:00','19:30','20:00','20:30','21:00','21:30','22:00','22:30'];
   function timeLabel(value) {return value.replace(':',' h ');}
   function endTime(value) {
     const minutes = Number(value.slice(0,2))*60 + Number(value.slice(3))+90;
-    return String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
+    return String(Math.floor((minutes%1440)/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
+  }
+  function slotMinutes(value,isEnd=false) {
+    if (isEnd && value === '00:00') return 1440;
+    return Number(value.slice(0,2))*60+Number(value.slice(3));
   }
   function roomTaken(appointments,start) {
-    const end = endTime(start);
-    return appointments.some(item => start < item.end && end > item.start);
+    const from = slotMinutes(start), end = slotMinutes(endTime(start),true);
+    return appointments.some(item => from < slotMinutes(item.end,true) && end > slotMinutes(item.start));
   }
   function rankedArtists(date,ids) {
     const allowed = ids ? new Set(ids) : null;
@@ -420,16 +466,16 @@
   }
   function tuesdayGantt(ordered) {
     const wrapper=el('section',undefined,'availability-gantt');
-    wrapper.append(el('h3','Disponibilités du mardi · 14 h – 22 h'),el('p','Vert : disponible selon la régie · orange : radio et trajet · bleu : rendez-vous · fond sombre : disponibilité à confirmer. Les autres engagements restent à confirmer.','gantt-note'));
+    wrapper.append(el('h3','Disponibilités du mardi · 17 h – minuit'),el('p','Vert : disponible selon la régie · orange : radio et trajet · bleu : rendez-vous · fond sombre : disponibilité à confirmer. Les autres engagements restent à confirmer.','gantt-note'));
     const scroller=el('div',undefined,'gantt-scroll');scroller.setAttribute('tabindex','0');scroller.setAttribute('role','region');scroller.setAttribute('aria-label','Diagramme des disponibilités du mardi');
-    const grid=el('div',undefined,'gantt-grid');const top=el('div','Artiste','gantt-name gantt-head');grid.append(top);const ticks=el('div',undefined,'gantt-ticks');for(let h=14;h<=22;h++){const tick=el('span',h+' h');tick.style.left=((h-14)/8*100)+'%';ticks.append(tick)}grid.append(ticks);
+    const grid=el('div',undefined,'gantt-grid');const top=el('div','Artiste','gantt-name gantt-head');grid.append(top);const ticks=el('div',undefined,'gantt-ticks');for(let h=17;h<=24;h++){const tick=el('span',h===24?'minuit':h+' h');tick.style.left=((h-17)/7*100)+'%';ticks.append(tick)}grid.append(ticks);
     const parse=value=>{const m=String(value||'').match(/(\d{1,2})\s*(?:h|:)\s*(\d{1,2})?/i);return m?Number(m[1])*60+Number(m[2]||0):null};
-    const rows=[...ordered].sort((a,b)=>{const returnTime=x=>x.radio.length?Math.max(...x.radio.map(y=>parse(y.availableAfter)||840)):840;return returnTime(a)-returnTime(b)||a.artist.name.localeCompare(b.artist.name,'fr')});
-    for(const entry of rows){const name=el('div',undefined,'gantt-name');name.append(el('strong',entry.artist.name));if(entry.radio.length){const last=[...entry.radio].sort((a,b)=>a.show-b.show).at(-1);name.append(el('small','Atelier dès '+last.availableAfter+' · trajet inclus'))}if(entry.possible.length||entry.tentative)name.append(el('small','À confirmer'));grid.append(name);const track=el('div',undefined,'gantt-track');track.setAttribute('aria-label',entry.artist.name+' : voir les intervalles radio, trajets et rendez-vous');
+    const rows=[...ordered].sort((a,b)=>{const returnTime=x=>x.radio.length?Math.max(...x.radio.map(y=>parse(y.availableAfter)||1020)):1020;return returnTime(a)-returnTime(b)||a.artist.name.localeCompare(b.artist.name,'fr')});
+    for(const entry of rows){const name=el('div',undefined,'gantt-name');name.append(el('strong',entry.artist.name));if(entry.radio.length){const last=[...entry.radio].sort((a,b)=>a.show-b.show).at(-1);name.append(el('small','Atelier dès '+(last.availableAfter<'17 h 00'?'17 h 00':last.availableAfter)+' · trajet inclus'))}if(entry.possible.length||entry.tentative)name.append(el('small','À confirmer'));grid.append(name);const track=el('div',undefined,'gantt-track');track.setAttribute('aria-label',entry.artist.name+' : voir les intervalles radio, trajets et rendez-vous');
       const reliable=!entry.possible.length&&!entry.tentative&&entry.radio.every(item=>parse(item.unavailableFrom)!==null&&parse(item.availableAfter)!==null);if(reliable){const base=el('div',undefined,'gantt-segment gantt-free');base.style.left='0%';base.style.width='100%';base.title='Créneau libre selon les informations de la régie';track.append(base)}
-      function block(start,end,cls,label){if(start===null||end===null)return;start=Math.max(840,start);end=Math.min(1320,end);if(end<=start)return;const seg=el('div',undefined,'gantt-segment '+cls);seg.style.left=((start-840)/480*100)+'%';seg.style.width=((end-start)/480*100)+'%';seg.title=label;seg.setAttribute('aria-label',label);track.append(seg)}
+      function block(start,end,cls,label){if(start===null||end===null)return;start=Math.max(1020,start);end=Math.min(1440,end);if(end<=start)return;const seg=el('div',undefined,'gantt-segment '+cls);seg.style.left=((start-1020)/420*100)+'%';seg.style.width=((end-start)/420*100)+'%';seg.title=label;seg.setAttribute('aria-label',label);track.append(seg)}
       for(const radio of entry.radio)block(parse(radio.unavailableFrom),parse(radio.availableAfter),'gantt-radio','Émission '+radio.show+' et trajet · '+radio.unavailableFrom+' – '+radio.availableAfter);
-      for(const appointment of current.appointments||[])if(appointment.date===tuesdayDate&&appointment.artistIds?.includes(entry.artist.id))block(parse(appointment.start),parse(appointment.end),'gantt-booked','Rendez-vous · '+appointment.start+' – '+appointment.end);
+      for(const appointment of current.appointments||[])if(appointment.date===tuesdayDate&&appointment.artistIds?.includes(entry.artist.id))block(parse(appointment.start),appointment.end==='00:00'?1440:parse(appointment.end),'gantt-booked','Rendez-vous · '+appointment.start+' – '+appointment.end);
       grid.append(track)}
     scroller.append(grid);wrapper.append(scroller);return wrapper;
   }
@@ -518,8 +564,7 @@
     for (const time of appointmentStarts) {
       const taken = roomTaken(appointments,time);
       const end = endTime(time);
-      const listening = (time < '17:30' && end > '16:30') || end > '21:00';
-      const option = el('option',timeLabel(time)+' – '+timeLabel(end)+(taken?' · studio occupé':listening?' · écoute à ajuster':''));
+      const option = el('option',timeLabel(time)+' – '+timeLabel(end)+(taken?' · studio occupé':''));
       option.value = time;option.disabled = taken;start.append(option);
     }
     start.value = availableStarts.includes(draft.start) ? draft.start : '';
@@ -549,7 +594,7 @@
   function tuesdayRooms() {
     const section = el('section',undefined,'tuesday-rooms');
     section.append(el('h2','Studios · rendez-vous du mardi'),
-      el('p','Séances de 1 h 30 à partir de 14 h. Un artiste peut proposer un créneau et inviter jusqu’à deux artistes.','tuesday-note'));
+      el('p','Séances de 1 h 30 entre 17 h et minuit. Un artiste peut proposer un créneau et inviter jusqu’à deux artistes.','tuesday-note'));
     const rooms = el('div',undefined,'teams');
     const all = Array.isArray(current.appointments) ? current.appointments : [];
     for (const [index,group] of current.teams.entries()) {
@@ -557,11 +602,10 @@
       card.append(el('h3',group.room),el('p',group.kind,'room'));
       const appointments = all.filter(item => item.roomId === group.id);
       const slots = el('div',undefined,'slot-preview');
-      for (const start of ['14:00','15:30','18:30','20:00']) {
+      for (const start of ['17:00','18:30','20:00','21:30','22:30']) {
         const taken = roomTaken(appointments,start);
         const end = endTime(start);
-        const listening = (start < '17:30' && end > '16:30') || end > '21:00';
-        const state = taken ? 'occupé' : listening ? 'libre · écoute à ajuster' : 'studio libre';
+        const state = taken ? 'occupé' : 'studio libre';
         slots.append(el('span',timeLabel(start)+' – '+timeLabel(end)+' · '+state,
           'slot-chip'+(taken?' occupied':'')));
       }
@@ -619,7 +663,7 @@
       section.open = openDays.has(day.date);
       const heading = el('summary');
       heading.append(el('strong',day.label),el('span',day.date === tuesdayDate ?
-        '14 h – 22 h · 5 studios · rendez-vous' : '14 h – 22 h · 5 groupes','day-subtitle'));
+        '17 h – minuit · 5 studios · rendez-vous' : '17 h – minuit · 5 groupes','day-subtitle'));
       section.addEventListener('toggle',() => {if (section.open) openDays.add(day.date);else openDays.delete(day.date);});
       const body = el('div',undefined,'day-body');
       body.append(broadcasts(day));
@@ -632,6 +676,7 @@
         el('p','Chaque artiste reste dans le groupe de sa première émission ; les passages radio et les trajets priment sur la présence au studio.'));
       head.append(el('p','En vert : aucune émission prévue ce jour selon la régie. Autres engagements à confirmer.','availability-legend'));
       body.append(head);
+      const conflicts=groupConflicts(day.date);if(conflicts)body.append(conflicts);
       const teams = el('div',undefined,'teams');
       for (const [index,group] of current.teams.entries()) {
         const card = el('article',undefined,'team');card.dataset.team = String(index);
@@ -641,6 +686,9 @@
         const names = group.artistIds.map(id => current.artists.find(artist => artist.id === id)?.name?.toLowerCase());
         if (names.includes('thb') && names.includes('trk')) {
           card.append(el('p','Conflit : THB et TRK ne doivent pas être dans le même studio.','group-alert'));
+        }
+        if (group.id === 'constellations' && names.includes('shado chris')) {
+          card.append(el('p','Collaborations à organiser : Shado Chris avec MD et Didi B.','collaboration-note'));
         }
         card.append(roomConfiguration(group),members(group,day.date),roles(group),beatSession(group,day.date));teams.append(card);
       }
@@ -655,7 +703,7 @@
   }
 
   async function refresh() {
-    if (busy || dragged || document.hidden) return;
+    if (busy || dragged || draggedArtist || document.hidden) return;
     busy = true;
     try {
       const result = await team.load();
@@ -669,3 +717,4 @@
   window.addEventListener('online',refresh);
   setInterval(refresh,30000);refresh();
 })();
+

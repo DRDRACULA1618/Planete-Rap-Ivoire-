@@ -9,7 +9,7 @@ const StudioProgram = require('../studio-program.js');
 
 class Element {
   constructor(tag) {
-    this.tagName=tag.toUpperCase();this.children=[];this.dataset={};this.attrs={};this.events={};
+    this.tagName=tag.toUpperCase();this.children=[];this.style={};this.dataset={};this.attrs={};this.events={};
     this.className='';this.classList={add:(name)=>{this.className+=' '+name},
       remove:(name)=>{this.className=this.className.split(' ').filter(item=>item!==name).join(' ')},
       toggle:(name,on)=>{this.classList.remove(name);if(on)this.classList.add(name)}};this.currentTime=0;this.paused=true;
@@ -71,7 +71,7 @@ test('Le séminaire affiche cinq équipes et dépose une prod sur la journée ch
   assert.ok(elements['program-days'].children.every(day=>!day.open));
   assert.equal(elements.catalog.querySelectorAll('.prod').length,2);
   assert.equal(elements.staffing.querySelectorAll('.staff-card').length,5);
-  const daphe=elements.staffing.querySelectorAll('.staff-card')[1];
+  const daphe=elements.staffing.querySelectorAll('.staff-card')[2];
   assert.match(daphe.className,/pending/);
   assert.equal(daphe.querySelector('input').value,'Daphé');
   assert.equal(daphe.querySelector('.staff-badge').textContent,'À confirmer');
@@ -121,7 +121,7 @@ test('D2R et Elyaquim apparaissent dans le groupe 1 avec leur contrainte radio d
   }
   assert.equal(group.querySelectorAll('.radio-conflict').length,2);
   assert.equal(group.querySelectorAll('.return-available').length,2);
-  for (const available of group.querySelectorAll('.return-available')) assert.match(available.textContent,/15 h 45/);
+  for (const available of group.querySelectorAll('.return-available')) assert.match(available.textContent,/17 h 00/);
 });
 
 test('Un artiste commun à plusieurs émissions reste dans le premier groupe', async()=>{
@@ -142,7 +142,7 @@ test('Un artiste commun à plusieurs émissions reste dans le premier groupe', a
   assert.equal(teams[0].querySelector('.multi-group'),null);
   const monday=elements['program-days'].children[1].querySelectorAll('.team')[0];
   assert.match(monday.querySelector('.return-available').textContent,/17 h 45/);
-  assert.match(monday.querySelector('.return-available').textContent,/pause jusqu’à 18 h 30/);
+  assert.match(monday.querySelector('.group-conflict').textContent,/17 h/);
 });
 
 test('Les groupes affichent tous les artistes sans objectif ou limite de nombre', async()=>{
@@ -197,7 +197,7 @@ test('Mardi : artistes libres en tête, studios et rendez-vous avec invités et 
   assert.ok(!free.includes('Fababy'));
   const rooms=tuesday.querySelectorAll('.studio-room');
   assert.deepEqual(rooms.map(room=>room.children.find(child=>child.tagName==='H3').textContent),
-    ['Grand studio','Studio voix 1','Studio voix 2','Studio prod 1','Studio prod 2']);
+    ['Studio voix 1','Grand studio','Studio voix 2','Studio prod 1','Studio prod 2']);
   assert.match(rooms[0].querySelector('.player').querySelector('p').textContent,/Prod test/);
   const form=rooms[0].querySelector('.appointment-form');
   const selects=form.querySelectorAll('select');
@@ -206,8 +206,8 @@ test('Mardi : artistes libres en tête, studios et rendez-vous avec invités et 
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(row.data.seminar.appointments.length,1);
   assert.deepEqual(row.data.seminar.appointments[0].artistIds,['a','b']);
-  assert.equal(row.data.seminar.appointments[0].start,'14:00');
-  assert.equal(row.data.seminar.appointments[0].end,'15:30');
+  assert.equal(row.data.seminar.appointments[0].start,'17:00');
+  assert.equal(row.data.seminar.appointments[0].end,'18:30');
   let room=elements['program-days'].children[2].querySelector('.studio-room');
   assert.equal(room.querySelectorAll('.appointment').length,1);
   assert.equal(room.querySelector('.appointment').querySelectorAll('audio').length,1);
@@ -226,7 +226,7 @@ test('Mardi : artistes libres en tête, studios et rendez-vous avec invités et 
 test('La version de consultation affiche les rendez-vous sans commandes de modification', async()=>{
   const board={items:[{id:'a',type:'artist',name:'Artiste A'},{id:'beat',type:'beat',name:'Prod test',media:'https://example.test/beat.mp3'}],
     shows:Array.from({length:5},()=>({artist:[],track:[],free:[]})),
-    seminar:{appointments:[{id:'rdv-read',date:'2026-12-22',roomId:'visionnaires',start:'14:00',end:'15:30',artistIds:['a'],beatIds:['beat']}]}};
+    seminar:{appointments:[{id:'rdv-read',date:'2026-12-22',roomId:'visionnaires',start:'17:00',end:'18:30',artistIds:['a'],beatIds:['beat']}]}};
   const elements=Object.fromEntries(['days','program-days','catalog','status','staffing'].map(id=>[id,new Element('div')]));
   const document={hidden:false,getElementById:id=>elements[id],createElement:tag=>new Element(tag),
     addEventListener(){},querySelectorAll(){return []}};
@@ -241,3 +241,4 @@ test('La version de consultation affiche les rendez-vous sans commandes de modif
   assert.equal(room.querySelector('.appointment').querySelectorAll('audio').length,1);
   assert.equal(room.querySelector('.appointment').querySelectorAll('.drop').length,0);
 });
+

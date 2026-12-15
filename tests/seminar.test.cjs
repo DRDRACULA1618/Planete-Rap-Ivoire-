@@ -20,17 +20,16 @@ test('Trois journées et cinq studios', () => {
   const model = SeminarProgram.projectSeminar(board());
   assert.deepEqual(model.days.map(day=>day.date),['2026-12-20','2026-12-21','2026-12-22']);
   assert.equal(model.teams.length,5);
-  assert.equal(model.teams[0].room,'Grand studio');
+  assert.equal(model.teams[1].room,'Grand studio');
   assert.equal(model.teams.filter(team=>team.kind === 'Cabine voix').length,2);
   assert.equal(model.teams.filter(team=>team.kind === 'Micro voix apporté').length,2);
   assert.equal(model.staff.length,5);
-  assert.deepEqual(model.staff.slice(0,2).map(person=>[person.name,person.pending]),[['Shado Chris',false],['Daphé',true]]);
-  assert.equal(model.staff.filter(person=>!person.name).length,3);
-  assert.match(model.days[0].steps[1].detail,/pack de prods/);
-  assert.equal(model.days[2].steps[0].time,'14 h – 15 h 30');
+  assert.deepEqual(model.staff.slice(0,3).map(person=>[person.name,person.pending]),[['Shado Chris',false],['Dr Dracula',false],['Daphé',true]]);
+  assert.equal(model.staff.filter(person=>!person.name).length,2);
+  assert.equal(model.days[2].steps[0].time,'17 h – minuit');
   for (const day of model.days) {
     assert.ok(day.steps.length > 0);
-    assert.equal(day.steps.at(-1).time,'21 h – 22 h');
+    assert.equal(day.steps.at(-1).time,'17 h – minuit');
   }
 });
 
@@ -96,9 +95,9 @@ test('La première répartition est enregistrée une seule fois et conserve les 
   await team.initializeSeminarLineup();
   assert.equal(writes,2);
   assert.equal(JSON.stringify(row.data.seminar.teams),initial);
-  await team.saveSeminarStaff('staff-3','Nouveau beatmaker',false,{name:'',pending:false});
-  assert.equal(row.data.seminar.staff['staff-3'].name,'Nouveau beatmaker');
-  assert.deepEqual(SeminarProgram.projectSeminar(row.data).staff.slice(0,2).map(person=>[person.name,person.pending]),[['Shado Chris',false],['Daphé',true]]);
+  await team.saveSeminarStaff('staff-4','Nouveau beatmaker',false,{name:'',pending:false});
+  assert.equal(row.data.seminar.staff['staff-4'].name,'Nouveau beatmaker');
+  assert.deepEqual(SeminarProgram.projectSeminar(row.data).staff.slice(0,3).map(person=>[person.name,person.pending]),[['Shado Chris',false],['Dr Dracula',false],['Daphé',true]]);
 });
 
 test('La radio et les trajets rendent l’artiste indisponible aux bons horaires', () => {
@@ -129,7 +128,7 @@ test('Les rendez-vous du mardi contrôlent les horaires, la radio et les doubles
     requestShared:async(_query,options)=>{Object.assign(row,JSON.parse(options.body));return [structuredClone(row)]}};
   runInNewContext(readFileSync(require.resolve('../studio/editor.js'),'utf8'),context);
   const team=context.window.StudioTeam;
-  const first={id:'rdv-001',date:'2026-12-22',roomId:'visionnaires',start:'14:00',end:'15:30',artistIds:['a']};
+  const first={id:'rdv-001',date:'2026-12-22',roomId:'visionnaires',start:'17:00',end:'18:30',artistIds:['a']};
   await team.createSeminarAppointment(first);
   await team.joinSeminarAppointment('rdv-001','b');
   await team.changeAppointmentBeat('rdv-001','beat-1',true);
@@ -138,12 +137,11 @@ test('Les rendez-vous du mardi contrôlent les horaires, la radio et les doubles
   assert.deepEqual(model.appointments[0].beatIds,['beat-1']);
   await assert.rejects(team.createSeminarAppointment({...first,id:'rdv-002',artistIds:['thb']}),{code:'seminar-appointment'});
   await assert.rejects(team.createSeminarAppointment({...first,id:'rdv-003',roomId:'alchimistes',artistIds:['b']}),{code:'seminar-appointment'});
-  await assert.rejects(team.createSeminarAppointment({...first,id:'rdv-004',roomId:'alchimistes',artistIds:['krm']}),{code:'seminar-appointment'});
+  await assert.rejects(team.createSeminarAppointment({...first,id:'rdv-004',roomId:'alchimistes',start:'14:00',end:'15:30',artistIds:['krm']}),{code:'seminar-appointment'});
   await assert.rejects(team.createSeminarAppointment({...first,id:'rdv-005',roomId:'alchimistes',artistIds:['thb','trk']}),{code:'seminar-appointment'});
-  await assert.rejects(team.createSeminarAppointment({...first,id:'rdv-006',roomId:'alchimistes',end:'15:00',artistIds:['thb']}),{code:'seminar-appointment'});
-  const warning=SeminarProgram.assessAppointment(row.data,{...first,id:'rdv-007',roomId:'alchimistes',start:'15:30',end:'17:00',artistIds:['thb']});
-  assert.equal(warning.errors.length,0);
-  assert.match(warning.warnings.join(' '),/écoute collective/i);
+  await assert.rejects(team.createSeminarAppointment({...first,id:'rdv-006',roomId:'alchimistes',end:'18:00',artistIds:['thb']}),{code:'seminar-appointment'});
+  const free=SeminarProgram.assessAppointment(row.data,{...first,id:'rdv-007',roomId:'alchimistes',start:'18:30',end:'20:00',artistIds:['thb']});
+  assert.equal(free.errors.length,0);
   await assert.rejects(team.deleteSeminarAppointment('rdv-001',first),{code:'seminar-conflict'});
   await team.deleteSeminarAppointment('rdv-001',model.appointments[0]);
   model=SeminarProgram.projectSeminar(row.data);
@@ -157,14 +155,14 @@ test('Une réservation concurrente est revérifiée sans écraser le rendez-vous
     requestShared:async(_query,options)=>{
       if (row.revision===1) {
         row.data.seminar={appointments:[{id:'rdv-other',date:'2026-12-22',roomId:'visionnaires',
-          start:'14:00',end:'15:30',artistIds:['b'],beatIds:[]}]};
+          start:'17:00',end:'18:30',artistIds:['b'],beatIds:[]}]};
         row.revision++;return [];
       }
       Object.assign(row,JSON.parse(options.body));return [structuredClone(row)];
     }};
   runInNewContext(readFileSync(require.resolve('../studio/editor.js'),'utf8'),context);
   await assert.rejects(context.window.StudioTeam.createSeminarAppointment({id:'rdv-user',date:'2026-12-22',
-    roomId:'visionnaires',start:'14:00',end:'15:30',artistIds:['a']}),{code:'seminar-appointment'});
+    roomId:'visionnaires',start:'17:00',end:'18:30',artistIds:['a']}),{code:'seminar-appointment'});
   assert.equal(row.data.seminar.appointments.length,1);
   assert.equal(row.data.seminar.appointments[0].id,'rdv-other');
 });
@@ -174,7 +172,7 @@ test('Une participation à distance rend l’artiste indisponible pendant son é
   data.shows[4].free.push({name:'Distant',artistId:'remote',mode:'Visio'});
   const early={id:'rdv-visio',date:'2026-12-22',roomId:'visionnaires',start:'14:00',end:'15:30',artistIds:['remote']};
   assert.match(SeminarProgram.assessAppointment(data,early).errors.join(' '),/émission 5/);
-  assert.equal(SeminarProgram.assessAppointment(data,{...early,start:'16:00',end:'17:30'}).errors.length,0);
+  assert.equal(SeminarProgram.assessAppointment(data,{...early,start:'17:00',end:'18:30'}).errors.length,0);
 });
 
 test('Chaque artiste rejoint le groupe de sa première émission', () => {
@@ -217,7 +215,7 @@ test('D2R et Elyaquim rejoignent le groupe 1 avec leur passage à la première �
   assert.equal(shared.radio.d2r[0].show,1);
 });
 
-test('Une affectation liée à la première émission peut être retirée et rétablie sans changer de groupe', async () => {
+test('Une affectation peut être retirée, déplacée et rétablie', async () => {
   const row={revision:1,data:board()};
   row.data.items.push({id:'d2r',type:'artist',name:'D2R'});
   const context={window:{},StudioProgram,SeminarProgram,readShared:async()=>structuredClone(row),
@@ -226,7 +224,9 @@ test('Une affectation liée à la première émission peut être retirée et ré
   const team=context.window.StudioTeam;
   await team.changeSeminarArtist('visionnaires','d2r',false);
   assert.equal(SeminarProgram.projectSeminar(row.data).teams[0].artistIds.includes('d2r'),false);
-  await assert.rejects(team.changeSeminarArtist('alchimistes','d2r',true),{code:'seminar-first-group'});
+  await team.changeSeminarArtist('alchimistes','d2r',true);
+  assert.equal(SeminarProgram.projectSeminar(row.data).teams[1].artistIds.includes('d2r'),true);
+  await team.changeSeminarArtist('alchimistes','d2r',false);
   await team.changeSeminarArtist('visionnaires','d2r',true);
   assert.equal(SeminarProgram.projectSeminar(row.data).teams[0].artistIds.includes('d2r'),true);
 });
@@ -273,3 +273,4 @@ test('Les rôles, équipes et prods sont enregistrés sans écraser les autres d
   assert.equal(row.data.studioSchedule.transferMinutes,35);
   assert.deepEqual(row.data.shows[0].artist,['krm']);
 });
+

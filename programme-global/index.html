@@ -15,9 +15,9 @@ main{max-width:1900px;width:100%;padding-left:clamp(18px,2.4vw,48px);padding-rig
 const groups=['Vue globale','Universal Music Africa','Artistes','Diby Prod'];
 const days=[
 {label:'Samedi',date:'19 décembre',events:[['15 h','Départ d’Abidjan','Vol vers Paris avec Air France. Référence du vol à confirmer.','Voyage'],['21 h GMT','Arrivée à Paris','Horaire indiqué en GMT · heure locale à confirmer.','Voyage'],['21 h – dimanche 13 h','Repos et quartier libre','Temps libre après le voyage.','Temps libre']]},
-{label:'Dimanche',date:'20 décembre',events:[['13 h – 14 h','Départ pour le studio','Trajet de l’hôtel à l’Atelier Saint-Jacques.','Trajet'],['14 h – 22 h','Séminaire de production et d’écriture','Pause d’une heure à partir de 18 h.','Séminaire'],['22 h 30 – lundi 13 h','Repos et quartier libre','Le temps entre 22 h et 22 h 30 reste à préciser.','Temps libre']]},
-{label:'Lundi',date:'21 décembre',events:[['13 h – 14 h','Départ de l’hôtel','Direction Skyrock ou l’Atelier Saint-Jacques, selon les convocations.','Trajet'],['14 h – 17 h 30','Planète Rap & studio','Enregistrements à Skyrock et activités studio selon le programme de chacun.','Enregistrement'],['17 h 30 – 18 h 30','Trajet vers le studio','De Skyrock à l’Atelier Saint-Jacques pour les personnes concernées.','Trajet'],['18 h 30 – 22 h 30','Séminaire de production et d’écriture','Poursuite des sessions à l’Atelier Saint-Jacques.','Séminaire'],['22 h 30 – mardi 13 h','Repos et quartier libre','Temps libre.','Temps libre']]},
-{label:'Mardi',date:'22 décembre',events:[['13 h – 14 h','Départ de l’hôtel','Direction Skyrock ou l’Atelier Saint-Jacques, selon le groupe.','Trajet'],['14 h – 17 h 30','Planète Rap & séminaire','Un groupe à Skyrock, un groupe à l’Atelier Saint-Jacques. Répartition à préciser.','Enregistrement'],['17 h 30 – 22 h','Séminaire de production et d’écriture','À l’Atelier Saint-Jacques. Trajets et pauses à préciser.','Séminaire'],['À partir de 22 h','Quartier libre et retour à Abidjan','Date et horaire du vol retour à confirmer.','Voyage']]}];
+{label:'Dimanche',date:'20 décembre',events:[['Avant 17 h','Départ pour le studio','Trajet de l’hôtel à l’Atelier Saint-Jacques ; heure à confirmer.','Trajet'],['17 h – minuit','Séminaire de production et d’écriture','Session studio à l’Atelier Saint-Jacques ; horaires des pauses à préciser.','Séminaire'],['Minuit – lundi 13 h','Repos et quartier libre','Temps libre.','Temps libre']]},
+{label:'Lundi',date:'21 décembre',events:[['13 h – 14 h','Départ de l’hôtel','Direction Skyrock selon les convocations ; trajet vers l’Atelier à préciser.','Trajet'],['14 h – 17 h 30','Planète Rap','Enregistrements à Skyrock selon les convocations.','Enregistrement'],['17 h – minuit','Séminaire de production et d’écriture','À l’Atelier Saint-Jacques ; arrivée des artistes après leur émission et le trajet.','Séminaire'],['17 h 30 – 18 h 30','Trajet vers le studio','De Skyrock à l’Atelier Saint-Jacques pour les personnes concernées.','Trajet'],['Minuit – mardi 13 h','Repos et quartier libre','Temps libre.','Temps libre']]},
+{label:'Mardi',date:'22 décembre',events:[['13 h – 14 h','Départ de l’hôtel','Direction Skyrock selon les convocations ; trajet vers l’Atelier à préciser.','Trajet'],['14 h – 17 h 30','Planète Rap','Enregistrements à Skyrock selon les convocations.','Enregistrement'],['17 h – minuit','Séminaire de production et d’écriture','Sessions à l’Atelier Saint-Jacques ; trajets et pauses à préciser.','Séminaire'],['Après minuit','Quartier libre et retour à Abidjan','Date et horaire du vol retour à confirmer.','Voyage']]}];
 let selected=0, artistData=null, artistsOpen=false;const filters=document.getElementById('filters'),timeline=document.getElementById('timeline'),notice=document.getElementById('notice');
 // Illustrations vectorielles Lucide (licence ISC).
 function setIllustration(card,tag){const types={'Voyage':'flight','Trajet':'car','Séminaire':'studio','Enregistrement':'radio'};if(types[tag])card.dataset.illustration=types[tag]}
@@ -31,7 +31,20 @@ function render(){
  for(const group of lanes){const lane=document.createElement('div');lane.className='swim-label';const name=document.createElement('button');name.textContent=group;name.title='Voir uniquement ce groupe';name.onclick=()=>{selected=groups.indexOf(group);render()};lane.append(name);const meta=document.createElement('small');meta.textContent=group==='Diby Prod'?'Black Kent · Nommelé JB':'Programme commun';lane.append(meta);if(group==='Artistes'){const expand=document.createElement('button');expand.textContent=artistsOpen?'▾ Masquer les artistes':'▸ Dérouler les artistes';expand.setAttribute('aria-expanded',String(artistsOpen));expand.onclick=()=>{artistsOpen=!artistsOpen;render()};lane.append(expand)}grid.append(lane);
  for(const {event} of entries){const [time,title,detail,tag]=event;const cell=document.createElement('div');cell.className='swim-cell';const card=document.createElement('article');card.className='swim-card';setIllustration(card,tag);const h=document.createElement('strong');h.textContent=title;const p=document.createElement('span');p.textContent=detail;card.append(h,p);cell.append(card);grid.append(cell)}
  if(group==='Artistes'&&artistsOpen){if(!artistData){const loading=document.createElement('div');loading.className='swim-label';loading.textContent='Chargement…';grid.append(loading);for(const _ of entries){const blank=document.createElement('div');blank.className='swim-cell';grid.append(blank)}}else{for(const team of artistData.teams){for(const id of team.artistIds){if(!artistData.featuredIds.has(id))continue;const artist=artistData.artists.find(a=>a.id===id);if(!artist)continue;const who=document.createElement('div');who.className='swim-label artist-lane group-'+artistData.teams.indexOf(team);const name=document.createElement('strong');name.textContent=artist.name;const groupName=document.createElement('small');groupName.textContent='Émission '+(artistData.teams.indexOf(team)+1)+' · '+team.name;who.append(name,groupName);grid.append(who);
- for(const {day,event} of entries){const cell=document.createElement('div');cell.className='swim-cell artist-cell group-'+artistData.teams.indexOf(team);const card=document.createElement('article');card.className='swim-card artist-card';const label=document.createElement('strong');const detail=document.createElement('span');if(day.label==='Lundi'&&(event[0]==='13 h – 14 h'||event[0]==='14 h – 17 h 30')){const slots=(artistData.radio[id]||[]).filter(x=>x.date==='2026-12-21'&&artistData.showArtists[x.show-1]?.has(id)).sort((a,b)=>a.show-b.show);const possible=(artistData.possibleRadio?.[id]||[]).some(x=>x.date==='2026-12-21');if(!slots.length){label.textContent=possible?'Présence radio à confirmer':'Studio · disponible selon la régie';detail.textContent=possible?'Un passage radio possible reste à confirmer.':'Aucune émission lundi enregistrée. Autres engagements à confirmer.'}else{const first=slots[0],last=slots[slots.length-1];const start=(first.unavailableFrom||'').match(/(\\d+)\\s*h\\s*(\\d+)?/);const minutes=start?Number(start[1])*60+Number(start[2]||0):null;const at13=event[0]==='13 h – 14 h';label.textContent=minutes!==null&&minutes>(at13?780:840)?'Studio possible avant Skyrock':'Skyrock · émission'+(slots.length>1?'s ':' ')+slots.map(x=>x.show).join(', ');detail.textContent='Émission'+(slots.length>1?'s ':' ')+slots.map(x=>x.show).join(', ')+' · indisponibilité dès '+first.unavailableFrom+' · retour studio estimé à '+last.availableAfter+(slots.some(x=>x.callUnconfirmed)?' · convocation à confirmer':'')+'.'}}else{label.textContent=event[1];detail.textContent=''}setIllustration(card,label.textContent.includes('Skyrock')&&!label.textContent.includes('Studio possible')?'Enregistrement':label.textContent.includes('Studio')?'Séminaire':event[3]);card.append(label,detail);cell.append(card);grid.append(cell)}}}}}
+ for(const {day,event} of entries){const cell=document.createElement('div');cell.className='swim-cell artist-cell group-'+artistData.teams.indexOf(team);const card=document.createElement('article');card.className='swim-card artist-card';const label=document.createElement('strong');const detail=document.createElement('span');if(event[1]==='Séminaire de production et d’écriture'){
+ const date=day.label==='Dimanche'?'2026-12-20':day.label==='Lundi'?'2026-12-21':'2026-12-22';
+ const slots=(artistData.radio[id]||[]).filter(x=>x.date===date&&artistData.showArtists[x.show-1]?.has(id)).sort((a,b)=>a.show-b.show);
+ const possible=(artistData.possibleRadio?.[id]||[]).some(x=>x.date===date);
+ const last=slots[slots.length-1];
+ if(possible){label.textContent='Disponibilité à confirmer';detail.textContent='Autre passage radio à vérifier.'}
+ else if(last&&last.availableAfter>'17 h 00'){label.textContent='Studio après la radio';detail.textContent='Retour estimé à '+last.availableAfter+' · trajet inclus.'}
+ else{label.textContent='Studio · 17 h – minuit';detail.textContent='Selon le programme radio ; autres engagements à confirmer.'}
+}else if(event[1]==='Planète Rap'){
+ const date=day.label==='Lundi'?'2026-12-21':'2026-12-22';
+ const slots=(artistData.radio[id]||[]).filter(x=>x.date===date&&artistData.showArtists[x.show-1]?.has(id));
+ if(slots.length){label.textContent='Skyrock · émission'+(slots.length>1?'s ':' ')+slots.map(x=>x.show).join(', ');detail.textContent='Retour studio estimé à '+slots[slots.length-1].availableAfter+' · trajet inclus.'}
+ else{label.textContent='Aucune émission confirmée';detail.textContent='Disponibilité radio à vérifier.'}
+}else{label.textContent=event[1];detail.textContent=''}setIllustration(card,label.textContent.includes('Skyrock')&&!label.textContent.includes('Studio possible')?'Enregistrement':label.textContent.includes('Studio')?'Séminaire':event[3]);card.append(label,detail);cell.append(card);grid.append(cell)}}}}}
  }timeline.append(grid)
 }
 function rosterDetails(day,event){
@@ -41,10 +54,10 @@ function rosterDetails(day,event){
   const staff=list=>unique(list.map(x=>x.name+(x.role?' ('+x.role+')':'')));
   const studioStaff=unique(artistData.teams.flatMap(t=>[t.engineer,t.beatmaker]).concat((artistData.staff||[]).filter(x=>x.name).map(x=>x.name+(x.pending?' (à confirmer)':''))));
   const roster=unique(artistData.teams.flatMap(t=>t.artistIds).filter(id=>artistData.featuredIds.has(id)));
-  if(day.label==='Dimanche'&&event[1].startsWith('Séminaire'))return [{heading:'Atelier Saint-Jacques · 14 h – 22 h',lists:[
+  if(day.label==='Dimanche'&&event[1].startsWith('Séminaire'))return [{heading:'Atelier Saint-Jacques · 17 h – minuit',lists:[
     {label:'Artistes prévus selon les castings',items:names(roster)},
     {label:'Équipe studio',items:studioStaff.length?studioStaff:['À préciser']}],note:'Autres postes à préciser.'}];
-  if(day.label==='Lundi'&&event[1]==='Planète Rap & studio'){
+  if(day.label==='Lundi'&&event[1]==='Planète Rap'){
     const sections=[];
     for(let i=0;i<3;i++){
       const show=artistData.shows[i]||{};
@@ -54,21 +67,25 @@ function rosterDetails(day,event){
         {label:'Artistes',items:showNames.length?showNames:['À préciser']},
         {label:'Équipe',items:showStaff.length?showStaff:['À préciser']}]});
     }
-    const free=[],limited=[],pending=[];
+    const free=[],afterRadio=[],pending=[];
     for(const id of roster){
       const artist=artistData.artists.find(x=>x.id===id);if(!artist)continue;
       const slots=(artistData.radio[id]||[]).filter(x=>x.date==='2026-12-21'&&artistData.showArtists[x.show-1]?.has(id)).sort((a,b)=>a.show-b.show);
       const possible=(artistData.possibleRadio?.[id]||[]).some(x=>x.date==='2026-12-21');
-      if(!slots.length){(possible?pending:free).push(artist.name);continue}
-      const match=(slots[0].unavailableFrom||'').match(/(\d+)\s*h\s*(\d+)?/);
+      if(possible){pending.push(artist.name);continue}
+      if(!slots.length){free.push(artist.name);continue}
+      const last=slots[slots.length-1];
+      const match=(last.availableAfter||'').match(/(\d+)\s*h\s*(\d+)?/);
       const minutes=match?Number(match[1])*60+Number(match[2]||0):null;
-      if(minutes!==null&&minutes>840)limited.push(artist.name+' (jusqu’à '+slots[0].unavailableFrom+' · horaire à confirmer)');
+      if(minutes===null)pending.push(artist.name);
+      else if(minutes<=1020)free.push(artist.name);
+      else afterRadio.push(artist.name+' (retour estimé à '+last.availableAfter+' · trajet inclus)');
     }
-    const lists=[{label:'Disponibles selon la régie, sans émission lundi',items:free.length?free:['À confirmer']}];
-    if(limited.length)lists.push({label:'Disponibles au début, avant départ pour la radio',items:limited});
+    const lists=[{label:'Disponibles dès 17 h selon la régie',items:free.length?free:['À confirmer']}];
+    if(afterRadio.length)lists.push({label:'Arrivée après 17 h, à la fin de l’émission et du trajet',items:afterRadio});
     if(pending.length)lists.push({label:'Présence radio à vérifier',items:pending});
     lists.push({label:'Équipe studio',items:studioStaff.length?studioStaff:['À préciser']});
-    sections.push({heading:'Atelier Saint-Jacques · 14 h – 17 h 30',lists,note:'Autres postes et convocations à confirmer.'});
+    sections.push({heading:'Atelier Saint-Jacques · 17 h – minuit',lists,note:'Autres postes et convocations à confirmer.'});
     return sections;
   }
   return [];
@@ -123,7 +140,8 @@ function renderText(){
 
 document.getElementById('close-text').onclick=()=>{const panel=document.getElementById('text-program');panel.open=false;panel.querySelector('summary').focus()};
 async function copy(value){if(!artistData){document.getElementById('feedback').textContent='Les castings ne sont pas encore chargés : réessaie dans un instant.';return}try{await navigator.clipboard.writeText(value);document.getElementById('feedback').textContent='Texte copié.'}catch{document.getElementById('feedback').textContent='Copie impossible dans ce navigateur.'}}
-document.getElementById('copy').onclick=()=>copy('PROGRAMME GLOBAL · PLANÈTE RAP IVOIRE\n\n'+plain());document.getElementById('mail').onclick=()=>copy('Objet : Planète Rap Ivoire — programme global\n\nBonjour à tous,\n\nVoici le programme prévisionnel du déplacement et des activités.\n\n'+plain()+'\n\nLes convocations individuelles et les informations de voyage seront précisées.\n\nBien à vous,\nGaoussou.');render();
+document.getElementById('copy').onclick=()=>copy('PROGRAMME GLOBAL · PLANÈTE RAP IVOIRE\n\n'+plain());document.getElementById('mail').onclick=()=>copy('Objet : Planète Rap Ivoire — programme global\n\nBonjour à tous,\n\nVoici le programme prévisionnel du déplacement et des activités.\n\n'+plain()+'\n\nLes convocations individuelles et les informations de voyage seront précisées.\n\nBien à toi,\nGaoussou.');render();
 
 async function loadArtists(){try{const base='https://raw.githubusercontent.com/DRDRACULA1618/Planete-Rap-Ivoire-/programme-studio-public/';const [r,b]=await Promise.all([fetch(base+'seminaire.json?t='+Date.now(),{cache:'no-store'}),fetch(base+'regie.json?t='+Date.now(),{cache:'no-store'})]);if(!r.ok||!b.ok)throw Error();artistData=(await r.json()).seminar;const board=(await b.json()).board;artistData.shows=board.shows;artistData.showArtists=board.shows.map(show=>new Set([...(show.artist||[]),show.primaryArtist].filter(Boolean)));for(const name of ['D2R','Elyaquim']){const a=artistData.artists.find(x=>x.name.toLowerCase()===name.toLowerCase());if(a)artistData.showArtists[0].add(a.id)}artistData.featuredIds=new Set(artistData.showArtists.flatMap(set=>[...set]));render();renderText()}catch{document.getElementById('feedback').textContent='Castings indisponibles ; recharge la page.'}}loadArtists();
 </script></body></html>
+

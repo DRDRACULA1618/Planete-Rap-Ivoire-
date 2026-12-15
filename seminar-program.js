@@ -3,35 +3,9 @@
 const SeminarProgram = (() => {
   const studio = typeof module !== 'undefined' && module.exports ? require('./studio-program.js') : StudioProgram;
   const days = [
-    {date:'2026-12-20',label:'Dimanche 20 décembre',steps:[
-      {time:"14 h – 14 h 30",title:"Accueil et constitution des équipes",detail:"Les groupes sont les mêmes que pour les émissions radio."},
-      {time:"14 h 30 – 16 h",title:"Écoute des packs de prods",detail:"Chaque groupe dispose d’un pack de prods et d’un beatmaker. Chaque équipe rejoint son studio. Priorité aux refrains, aux top lines et aux voix, puis aux couplets si possible."},
-      {time:"16 h – 17 h 30",title:"Écriture et enregistrement",detail:""},
-      {time:"17 h 30 – 18 h",title:"Écoute collective et retours",detail:"Dans le grand studio, écoute des sons et propositions d’amélioration."},
-      {time:"18 h – 19 h",title:"Pause",detail:"Une heure de pause pour tous."},
-      {time:"19 h – 21 h",title:"Reprise et brief",detail:"Écriture et enregistrement."},
-      {time:"21 h – 22 h",title:"Écoute collective",detail:"Retour dans le grand studio pour écouter et commenter les sons."}
-    ]},
-    {date:'2026-12-21',label:'Lundi 21 décembre',steps:[
-      {time:'14 h – 14 h 30',title:'Brief avec les artistes présents',detail:'Dans le grand studio, en tenant compte des passages radio et des trajets.'},
-      {time:'14 h 30 – 15 h',title:'Écoute et choix des prods',detail:'Nouvelles prods et reprise des morceaux du dimanche.'},
-      {time:'15 h – 16 h 30',title:'Écriture et enregistrement',detail:'Chaque équipe retrouve son studio avec son ingénieur du son et son beatmaker.'},
-      {time:'16 h 30 – 17 h 30',title:'Écoute collective et débrief',detail:'Dans le grand studio, avec les artistes présents.'},
-      {time:'17 h 30 – 18 h 30',title:'Pause',detail:'Une heure de pause pour tous.'},
-      {time:'18 h 30 – 19 h',title:'Reprise et brief',detail:'Point avec les artistes présents dans le grand studio.'},
-      {time:'19 h – 19 h 30',title:'Écoute et choix des prods',detail:'Reprendre les idées en cours ou choisir de nouvelles prods.'},
-      {time:'19 h 30 – 21 h',title:'Écriture et enregistrement',detail:'Poursuivre le travail et les sons du dimanche.'},
-      {time:'21 h – 22 h',title:'Écoute collective',detail:'Retour au grand studio pour écouter et faire le point.'}
-    ]},
-    {date:'2026-12-22',label:'Mardi 22 décembre',steps:[
-      {time:'14 h – 15 h 30',title:'Premiers rendez-vous',detail:'Séances libres de 1 h 30 ; chaque artiste peut inviter un ou deux collaborateurs.'},
-      {time:'15 h 30 – 17 h',title:'Rendez-vous suivants',detail:'Séances proposées ; leur fin chevauche l’écoute collective prévue.'},
-      {time:'16 h 30 – 17 h 30',title:'Écoute collective et débrief',detail:'Écoute prévue dans le grand studio ; horaire à coordonner avec les rendez-vous.'},
-      {time:'17 h 30 – 18 h 30',title:'Pause',detail:'Une heure de pause pour tous.'},
-      {time:'18 h 30 – 20 h',title:'Rendez-vous du soir',detail:'Reprise des collaborations et finalisation des morceaux.'},
-      {time:'20 h – 21 h 30',title:'Derniers rendez-vous',detail:'Séances proposées ; leur fin chevauche l’écoute finale prévue.'},
-      {time:'21 h – 22 h',title:'Écoute finale',detail:'Écoute prévue ; horaire à coordonner avec les derniers rendez-vous.'}
-    ]}
+    {date:'2026-12-20',label:'Dimanche 20 décembre',steps:[{time:'17 h – minuit',title:'Session studio',detail:'Production, écriture et enregistrement ; horaires des pauses à préciser.'}]},
+    {date:'2026-12-21',label:'Lundi 21 décembre',steps:[{time:'17 h – minuit',title:'Session studio',detail:'Les artistes rejoignent leur groupe après leurs émissions et le trajet.'}]},
+    {date:'2026-12-22',label:'Mardi 22 décembre',steps:[{time:'17 h – minuit',title:'Sessions sur rendez-vous',detail:'Séances de 1 h 30 ; jusqu’à deux invités.'}]}
   ];
   const groups = [
     {id:'visionnaires',name:'La nouvelle génération',room:'Studio voix 1',kind:'Cabine voix'},
@@ -53,7 +27,15 @@ const SeminarProgram = (() => {
     {name:'D2R',groupId:'visionnaires',show:1},
     {name:'Elyaquim',groupId:'visionnaires',show:1}
   ];
+  // Effectifs transmis pour les studios ; les artistes déjà affectés restent dans le premier groupe.
+  const requestedCasts = [null,
+    ['Ameka Zrai','L’Oiseau Rare','OG Mahilet','TRK','Sindika','Hoodbaby'],
+    ['Dre A','Ameka Zrai','Arii','Bad Jess','Zeinab','Rbib'],
+    ['TRK','L’Oiseau Rare','OG Mahilet','Toumalewe','Sindika','Ameka Zrai'],
+    ['Sindika','Ameka Zrai','TRK','PurppX','Didi B','Shado Chris','MD']
+  ];
   const toMinutes = value => Number(value.slice(0,2))*60 + Number(value.slice(3));
+  const endMinutes = value => value === '00:00' ? 24*60 : toMinutes(value);
   const clock = value => String(Math.floor(Math.max(0,value)/60)).padStart(2,'0')+' h '+String(Math.max(0,value)%60).padStart(2,'0');
   const tuesday = '2026-12-22';
 
@@ -137,7 +119,8 @@ const SeminarProgram = (() => {
     const valid = new Set(artists.map(artist => artist.id));
     const ids = [...(Array.isArray(show.artist) ? show.artist : []),show.primaryArtist].filter(id => valid.has(id));
     for (const artist of artists) if (defaultArtist(artist)?.show === index+1) ids.push(artist.id);
-    return [...new Set(ids)];
+    const allowed = requestedCasts[index] && new Set(requestedCasts[index].map(studio.artistKey));
+    return [...new Set(ids)].filter(id => !allowed || allowed.has(studio.artistKey(artists.find(artist => artist.id === id).name)));
   }
 
   function projectSeminar(board, studioData = studio.projectStudio(board)) {
@@ -150,6 +133,11 @@ const SeminarProgram = (() => {
     const saved = board.seminar?.teams || {};
     const castOwner = new Map();
     for (const group of groups) for (const id of castArtists(board,group.id)) if (!castOwner.has(id)) castOwner.set(id,group.id);
+    const overrides = board.seminar?.artistGroupOverrides || {};
+    for (const [id,target] of Object.entries(overrides)) {
+      if (target === null) castOwner.delete(id);
+      else if (groups.some(group => group.id === target)) castOwner.set(id,target);
+    }
     const manualOwner = new Map();
     for (const group of groups) for (const id of board.seminar?.castAdjustments?.[group.id]?.added || []) {
       if (!castOwner.has(id) && !manualOwner.has(id)) manualOwner.set(id,group.id);
@@ -161,15 +149,16 @@ const SeminarProgram = (() => {
       const adjustment = board.seminar?.castAdjustments?.[group.id] || {};
       const removed = new Set(Array.isArray(adjustment.removed) ? adjustment.removed : []);
       const added = Array.isArray(adjustment.added) ? adjustment.added : [];
-      const eligibleAdded = added.filter(id => (castOwner.get(id) || manualOwner.get(id)) === group.id);
-      const memberIds = [...new Set([...castArtists(board,group.id).filter(id => castOwner.get(id) === group.id && !removed.has(id)),...eligibleAdded])]
+      const eligibleAdded = added.filter(id => !Object.hasOwn(overrides,id) && (castOwner.get(id) || manualOwner.get(id)) === group.id);
+      const moved = Object.entries(overrides).filter(([,target]) => target === group.id).map(([id]) => id);
+      const memberIds = [...new Set([...castArtists(board,group.id).filter(id => castOwner.get(id) === group.id && !removed.has(id)),...eligibleAdded,...moved])]
         .filter(id => validArtists.has(id));
       const byDate = Object.fromEntries(days.map(day => [day.date,
         [...new Set((Array.isArray(entry.beats?.[day.date]) && !emptySchedule(day.date) ? entry.beats[day.date] :
           beats.filter((beat,index) => index % groups.length === groupIndex).map(beat => beat.id)).filter(id => validBeats.has(id)))]
       ]));
       return {...group,artistIds:memberIds,engineer:typeof entry.engineer === 'string' ? entry.engineer : '',
-        beatmaker:entry.beatmaker || (group.id === 'alchimistes' ? 'Shado Chris' : ''),beats:byDate};
+        beatmaker:entry.beatmaker || (group.id === 'constellations' ? 'Shado Chris' : ''),beats:byDate};
     });
     const staff = staffDefaults.map(item => {
       const saved = board.seminar?.staff?.[item.id];
@@ -250,12 +239,9 @@ const SeminarProgram = (() => {
       errors.push('Renseigne une heure de début et une heure de fin valides.');
       return {errors,warnings};
     }
-    const start = toMinutes(appointment.start), end = toMinutes(appointment.end);
-    if (start < 14*60 || end > 22*60 || end <= start) errors.push('Choisis un créneau entre 14 h et 22 h.');
+    const start = toMinutes(appointment.start), end = endMinutes(appointment.end);
+    if (start < 17*60 || end > 24*60 || end <= start) errors.push('Choisis un créneau entre 17 h et minuit.');
     if (end-start !== 90) errors.push('Les séances du mardi durent 1 h 30.');
-    if (start < 18*60+30 && end > 17*60+30) errors.push('La pause est prévue de 17 h 30 à 18 h 30.');
-    if (start < 17*60+30 && end > 16*60+30) warnings.push('Une écoute collective est prévue de 16 h 30 à 17 h 30.');
-    if (start < 22*60 && end > 21*60) warnings.push('L’écoute finale est prévue de 21 h à 22 h.');
     if (ids.length < 1 || ids.length > 3 || new Set(ids).size !== ids.length) errors.push('Choisis un artiste et jusqu’à deux invités différents.');
     const artists = ids.map(id => model.artists.find(artist => artist.id === id));
     if (artists.some(artist => !artist)) errors.push('Un artiste sélectionné est introuvable.');
@@ -271,7 +257,7 @@ const SeminarProgram = (() => {
       if (model.tentativeArtists.includes(artist.id)) warnings.push(artist.name+' : participation au séminaire à confirmer.');
     }
     for (const existing of model.appointments) {
-      if (existing.id === excludeId || start >= toMinutes(existing.end) || end <= toMinutes(existing.start)) continue;
+      if (existing.id === excludeId || start >= endMinutes(existing.end) || end <= toMinutes(existing.start)) continue;
       if (existing.roomId === appointment.roomId) errors.push('Ce studio est déjà réservé sur ce créneau.');
       if (existing.artistIds.some(id => ids.includes(id))) errors.push('Un artiste est déjà inscrit à un autre rendez-vous sur ce créneau.');
     }
@@ -285,3 +271,4 @@ const SeminarProgram = (() => {
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = SeminarProgram;
+

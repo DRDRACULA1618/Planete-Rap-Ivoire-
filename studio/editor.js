@@ -138,27 +138,39 @@ window.StudioTeam = (() => {
     if (!SeminarProgram.groups.some(group => group.id === groupId)) throw new Error('Équipe inconnue');
     return changeBoard(board => {
       if (add && !board.items.some(item => item?.type === 'artist' && item.id === artistId)) throw new Error('Artiste indisponible');
-      const group = SeminarProgram.projectSeminar(board).teams.find(item => item.id === groupId);
+      const model = SeminarProgram.projectSeminar(board);
+      const group = model.teams.find(item => item.id === groupId);
       const existing = group?.artistIds || [];
       const present = existing.includes(artistId);
       if (present === add) return false;
       if (add) {
-        const original = SeminarProgram.groups.find(item => SeminarProgram.castArtists(board,item.id).includes(artistId));
-        const assigned = SeminarProgram.projectSeminar(board).teams.find(item => item.artistIds.includes(artistId));
-        const owner = original || assigned;
-        if (owner && owner.id !== groupId) throw conflict('seminar-first-group','Cet artiste appartient déjà à '+owner.name+' selon sa première émission.');
+        const assigned = model.teams.find(item => item.artistIds.includes(artistId));
+        if (assigned && assigned.id !== groupId) throw conflict('seminar-first-group','Cet artiste est déjà dans '+assigned.name+' ; utilise Déplacer.');
         const candidate = board.items.find(item => item?.type === 'artist' && item.id === artistId);
         const incompatible = existing.some(id => SeminarProgram.incompatibleArtists(candidate,board.items.find(item => item.id === id)));
         if (incompatible) throw conflict('seminar-incompatible','THB et TRK doivent rester dans deux studios différents.');
       }
-      const seminar = board.seminar ??= {};
-      const all = seminar.castAdjustments ??= {};
-      const adjustment = all[groupId] ??= {};
-      const added = Array.isArray(adjustment.added) ? adjustment.added : [];
-      const removed = Array.isArray(adjustment.removed) ? adjustment.removed : [];
-      const inCast = SeminarProgram.castArtists(board,groupId).includes(artistId);
-      adjustment.added = add && !inCast ? [...new Set([...added,artistId])] : added.filter(id => id !== artistId);
-      adjustment.removed = !add && inCast ? [...new Set([...removed,artistId])] : removed.filter(id => id !== artistId);
+      const overrides = (board.seminar ??= {}).artistGroupOverrides ??= {};
+      overrides[artistId] = add ? groupId : null;
+      return true;
+    });
+  }
+
+  async function moveSeminarArtist(fromGroup,toGroup,artistId) {
+    if (fromGroup === toGroup || !SeminarProgram.groups.some(group => group.id === fromGroup) ||
+        !SeminarProgram.groups.some(group => group.id === toGroup)) throw new Error('Équipe inconnue');
+    return changeBoard(board => {
+      const model = SeminarProgram.projectSeminar(board);
+      const source = model.teams.find(group => group.id === fromGroup);
+      const target = model.teams.find(group => group.id === toGroup);
+      if (!source?.artistIds.includes(artistId)) throw conflict('seminar-conflict','Cet artiste vient d’être déplacé.');
+      const artist = board.items.find(item => item?.type === 'artist' && item.id === artistId);
+      if (!artist) throw new Error('Artiste indisponible');
+      if (target.artistIds.some(id => SeminarProgram.incompatibleArtists(artist,board.items.find(item => item.id === id)))) {
+        throw conflict('seminar-incompatible','THB et TRK doivent rester dans deux studios différents.');
+      }
+      const overrides = (board.seminar ??= {}).artistGroupOverrides ??= {};
+      overrides[artistId] = toGroup;
       return true;
     });
   }
@@ -322,6 +334,7 @@ window.StudioTeam = (() => {
   }
 
   return {load, saveArrival, assessMove, moveArtist, saveTransferMinutes, changeSessionBeat,
-    changeSeminarArtist, saveSeminarRole, changeSeminarBeat, moveSeminarBeat, saveSeminarStaff, randomizeSeminar, initializeSeminarLineup,
+    changeSeminarArtist, moveSeminarArtist, saveSeminarRole, changeSeminarBeat, moveSeminarBeat, saveSeminarStaff, randomizeSeminar, initializeSeminarLineup,
     createSeminarAppointment,joinSeminarAppointment,deleteSeminarAppointment,changeAppointmentBeat};
 })();
+
