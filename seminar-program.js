@@ -42,8 +42,8 @@ const SeminarProgram = (() => {
   ];
   const staffDefaults = [
     {id:'staff-1',name:'Shado Chris',pending:false},
+    {id:'staff-3',name:'Dr Dracula',pending:false},
     {id:'staff-2',name:'Daphé',pending:true},
-    {id:'staff-3',name:'',pending:false},
     {id:'staff-4',name:'',pending:false},
     {id:'staff-5',name:'',pending:false}
   ];
