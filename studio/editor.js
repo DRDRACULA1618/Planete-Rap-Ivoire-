@@ -168,7 +168,7 @@ window.StudioTeam = (() => {
         typeof value !== 'string' || value.length > 120) throw new Error('Rôle invalide');
     const next = value.trim();
     return changeBoard(board => {
-      const current = board.seminar?.teams?.[groupId]?.[field] || '';
+      const current = SeminarProgram.projectSeminar(board).teams.find(item => item.id === groupId)?.[field] || '';
       if (current === next) return false;
       if (current !== previous) throw conflict('seminar-conflict','Ce rôle vient d’être modifié.');
       const seminar = board.seminar ??= {};

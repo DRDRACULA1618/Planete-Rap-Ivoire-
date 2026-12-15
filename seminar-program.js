@@ -34,8 +34,8 @@ const SeminarProgram = (() => {
     ]}
   ];
   const groups = [
-    {id:'visionnaires',name:'La nouvelle génération',room:'Grand studio',kind:'Studio principal'},
-    {id:'alchimistes',name:'Babi',room:'Studio voix 1',kind:'Cabine voix'},
+    {id:'visionnaires',name:'La nouvelle génération',room:'Studio voix 1',kind:'Cabine voix'},
+    {id:'alchimistes',name:'Babi',room:'Grand studio',kind:'Studio principal'},
     {id:'architectes',name:'Les Girls',room:'Studio voix 2',kind:'Cabine voix'},
     {id:'eclaireurs',name:'225',room:'Studio prod 1',kind:'Micro voix apporté'},
     {id:'constellations',name:'Last Last',room:'Studio prod 2',kind:'Micro voix apporté'}
@@ -180,7 +180,7 @@ const SeminarProgram = (() => {
           beats.filter((beat,index) => index % groups.length === groupIndex).map(beat => beat.id)).filter(id => validBeats.has(id)))]
       ]));
       return {...group,artistIds:memberIds,engineer:typeof entry.engineer === 'string' ? entry.engineer : '',
-        beatmaker:typeof entry.beatmaker === 'string' ? entry.beatmaker : '',beats:byDate};
+        beatmaker:entry.beatmaker || (group.id === 'alchimistes' ? 'Shado Chris' : ''),beats:byDate};
     });
     const staff = staffDefaults.map(item => {
       const saved = board.seminar?.staff?.[item.id];

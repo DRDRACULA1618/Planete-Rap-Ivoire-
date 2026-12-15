@@ -174,7 +174,7 @@ html.studio-view,html.studio-view body{height:100%;margin:0;padding:0}
 </main>
 <dialog id="dialog"><form id="form"><h2 id="form-title"></h2><div id="fields"></div><div class="actions"><button class="primary" type="submit">Valider</button><button type="button" id="cancel">Annuler</button></div></form></dialog>
 <script src="studio-program.js?v=20261210-cast6"></script>
-<script src="seminar-program.js?v=20261214-premiere1"></script>
+<script src="seminar-program.js?v=20261215-shado1"></script>
 <script>
 const {artistAliases,artistKey,primaryArtist,shootDays,themes}=StudioProgram;
 const $=id=>document.getElementById(id);
@@ -1689,7 +1689,7 @@ if(selectedView==='studio'||selectedView==='seminaire'||selectedView==='convocat
  const status=make('p','Chargement du programme…');
  status.id='studio-load';status.setAttribute('role','status');document.body.append(status);
  const adapter=document.createElement('script');
- adapter.src='studio/editor.js?v=20261214-lecteur2';
+ adapter.src='studio/editor.js?v=20261215-shado1';
  adapter.onload=()=>{
   const frame=document.createElement('iframe');
   frame.className='studio-screen';frame.title=document.title;
