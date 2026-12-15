@@ -35,10 +35,10 @@ const SeminarProgram = (() => {
   ];
   const groups = [
     {id:'visionnaires',name:'La nouvelle génération',room:'Studio voix 1',kind:'Cabine voix'},
-    {id:'alchimistes',name:'Babi',room:'Studio prod 2',kind:'Micro voix apporté'},
+    {id:'alchimistes',name:'Babi',room:'Grand studio',kind:'Studio principal'},
     {id:'architectes',name:'Les Girls',room:'Studio voix 2',kind:'Cabine voix'},
     {id:'eclaireurs',name:'225',room:'Studio prod 1',kind:'Micro voix apporté'},
-    {id:'constellations',name:'Last Last',room:'Grand studio',kind:'Studio principal'}
+    {id:'constellations',name:'Last Last',room:'Studio prod 2',kind:'Micro voix apporté'}
   ];
   const staffDefaults = [
     {id:'staff-1',name:'Shado Chris',pending:false},
@@ -149,7 +149,7 @@ const SeminarProgram = (() => {
     const validBeats = new Set(beats.map(beat => beat.id));
     const saved = board.seminar?.teams || {};
     const castOwner = new Map();
-    for (const group of groups) for (const id of castArtists(board,group.id)) castOwner.set(id,group.id);
+    for (const group of groups) for (const id of castArtists(board,group.id)) if (!castOwner.has(id)) castOwner.set(id,group.id);
     const manualOwner = new Map();
     for (const group of groups) for (const id of board.seminar?.castAdjustments?.[group.id]?.added || []) {
       if (!castOwner.has(id) && !manualOwner.has(id)) manualOwner.set(id,group.id);
@@ -162,14 +162,14 @@ const SeminarProgram = (() => {
       const removed = new Set(Array.isArray(adjustment.removed) ? adjustment.removed : []);
       const added = Array.isArray(adjustment.added) ? adjustment.added : [];
       const eligibleAdded = added.filter(id => (castOwner.get(id) || manualOwner.get(id)) === group.id);
-      const memberIds = [...new Set([...castArtists(board,group.id).filter(id => !removed.has(id)),...eligibleAdded])]
+      const memberIds = [...new Set([...castArtists(board,group.id).filter(id => castOwner.get(id) === group.id && !removed.has(id)),...eligibleAdded])]
         .filter(id => validArtists.has(id));
       const byDate = Object.fromEntries(days.map(day => [day.date,
         [...new Set((Array.isArray(entry.beats?.[day.date]) && !emptySchedule(day.date) ? entry.beats[day.date] :
           beats.filter((beat,index) => index % groups.length === groupIndex).map(beat => beat.id)).filter(id => validBeats.has(id)))]
       ]));
       return {...group,artistIds:memberIds,engineer:typeof entry.engineer === 'string' ? entry.engineer : '',
-        beatmaker:entry.beatmaker || (group.id === 'constellations' ? 'Shado Chris' : ''),beats:byDate};
+        beatmaker:entry.beatmaker || (group.id === 'alchimistes' ? 'Shado Chris' : ''),beats:byDate};
     });
     const staff = staffDefaults.map(item => {
       const saved = board.seminar?.staff?.[item.id];

@@ -629,7 +629,7 @@
       }
       const head = el('div',undefined,'teams-head');
       head.append(el('h2','Les 5 équipes · castings des émissions'),
-        el('p','Chaque groupe reprend les artistes principaux de son émission. Les artistes présents dans plusieurs groupes nécessitent une coordination. Les passages radio et trajets priment sur la présence au studio.'));
+        el('p','Chaque artiste reste dans le groupe de sa première émission ; les passages radio et les trajets priment sur la présence au studio.'));
       head.append(el('p','En vert : aucune émission prévue ce jour selon la régie. Autres engagements à confirmer.','availability-legend'));
       body.append(head);
       const teams = el('div',undefined,'teams');
