@@ -44,6 +44,8 @@ function apply1612(board, uuid) {
       if (generic(title)) hit = pool.find(p => !p.used && p.s === index && normCredits(split(p.t.name)[1]) === nc);
       if (!hit) hit = pool.find(p => !p.used && normTitle(split(p.t.name)[0]) === nt && normCredits(split(p.t.name)[1]) === nc);
       if (!hit) hit = pool.find(p => !p.used && p.s === index && normTitle(split(p.t.name)[0]) === nt);
+      if (!hit && nt.length >= 4) hit = pool.find(p => !p.used && p.t.master && normTitle(p.t.master.fileName || '').includes(nt));
+      if (!hit) hit = pool.find(p => !p.used && p.s === index && generic(split(p.t.name)[0]) && normCredits(split(p.t.name)[1]) === nc);
       let t;
       if (hit) {
         hit.used = true; t = hit.t;
