@@ -79,6 +79,7 @@ function apply1619(board, uuid) {
   pool.filter(p => !p.used).forEach(p => report.push('E' + (p.s + 1) + ' - ' + p.t.name));
   board.seminar = board.seminar || {};
   board.emissions12Inversees = 1;
+  board.seminar.emissions12Inversees = 1;
   board.dibyProgram1619 = 1;
   return report;
 }

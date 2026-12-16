@@ -112,7 +112,7 @@ const SeminarProgram = (() => {
     const index = groups.findIndex(group => group.id === groupId);
     // Programme DIBY du 16/12 (19h) : émissions 1 et 2 inversées (drapeau de la régie).
     // Les groupes studio gardent leur équipe : « La nouvelle génération » suit OG Mahilet (émission 2), « Babi » suit Ameka Zrai (émission 1).
-    const showIndex = board.emissions12Inversees && index < 2 ? 1 - index : index;
+    const showIndex = (board.emissions12Inversees || board.seminar?.emissions12Inversees) && index < 2 ? 1 - index : index;
     const show = board.shows?.[showIndex];
     if (index < 0 || !show) return [];
     const artists = (board.items || []).filter(item => item?.type === 'artist' && typeof item.id === 'string' && typeof item.name === 'string');
