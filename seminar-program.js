@@ -8,8 +8,9 @@ const SeminarProgram = (() => {
     {date:'2026-12-22',label:'Mardi 22 décembre',steps:[{time:'17 h – minuit',title:'Sessions sur rendez-vous',detail:'Séances de 1 h 30 ; jusqu’à deux invités.'}]}
   ];
   const groups = [
-    {id:'visionnaires',name:'La nouvelle génération',room:'Studio voix 1',kind:'Cabine voix'},
+    // Ordre = ordre des émissions : depuis le 16/12 (19h), Ameka Zrai (Babi) passe en émission 1, OG Mahilet en émission 2.
     {id:'alchimistes',name:'Babi',room:'Grand studio',kind:'Studio principal'},
+    {id:'visionnaires',name:'La nouvelle génération',room:'Studio voix 1',kind:'Cabine voix'},
     {id:'architectes',name:'Les Girls',room:'Studio voix 2',kind:'Cabine voix'},
     {id:'eclaireurs',name:'225',room:'Studio prod 1',kind:'Micro voix apporté'},
     {id:'constellations',name:'Last Last',room:'Studio prod 2',kind:'Micro voix apporté'}
@@ -25,8 +26,9 @@ const SeminarProgram = (() => {
   // Leur groupe studio se règle dans la régie (seminar.artistGroupOverrides).
   const defaultArtists = [];
   // Effectifs transmis pour les studios ; les artistes déjà affectés restent dans le premier groupe.
-  const requestedCasts = [null,
+  const requestedCasts = [
     ['Ameka Zrai','L’Oiseau Rare','OG Mahilet','TRK','Sindika','Hoodbaby'],
+    null,
     ['Dre A','Ameka Zrai','Arii','Bad Jess','Zeinab','Rbib'],
     ['TRK','L’Oiseau Rare','OG Mahilet','Toumalewe','Sindika','Ameka Zrai'],
     ['Sindika','Ameka Zrai','TRK','PurppX','Didi B','Shado Chris','MD']
