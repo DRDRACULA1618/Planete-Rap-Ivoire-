@@ -8,9 +8,8 @@ const SeminarProgram = (() => {
     {date:'2026-12-22',label:'Mardi 22 décembre',steps:[{time:'17 h – minuit',title:'Sessions sur rendez-vous',detail:'Séances de 1 h 30 ; jusqu’à deux invités.'}]}
   ];
   const groups = [
-    // Ordre = ordre des émissions : depuis le 16/12 (19h), Ameka Zrai (Babi) passe en émission 1, OG Mahilet en émission 2.
-    {id:'alchimistes',name:'Babi',room:'Grand studio',kind:'Studio principal'},
     {id:'visionnaires',name:'La nouvelle génération',room:'Studio voix 1',kind:'Cabine voix'},
+    {id:'alchimistes',name:'Babi',room:'Grand studio',kind:'Studio principal'},
     {id:'architectes',name:'Les Girls',room:'Studio voix 2',kind:'Cabine voix'},
     {id:'eclaireurs',name:'225',room:'Studio prod 1',kind:'Micro voix apporté'},
     {id:'constellations',name:'Last Last',room:'Studio prod 2',kind:'Micro voix apporté'}
@@ -26,9 +25,8 @@ const SeminarProgram = (() => {
   // Leur groupe studio se règle dans la régie (seminar.artistGroupOverrides).
   const defaultArtists = [];
   // Effectifs transmis pour les studios ; les artistes déjà affectés restent dans le premier groupe.
-  const requestedCasts = [
+  const requestedCasts = [null,
     ['Ameka Zrai','L’Oiseau Rare','OG Mahilet','TRK','Sindika','Hoodbaby'],
-    null,
     ['Dre A','Ameka Zrai','Arii','Bad Jess','Zeinab','Rbib'],
     ['TRK','L’Oiseau Rare','OG Mahilet','Toumalewe','Sindika','Ameka Zrai'],
     ['Sindika','Ameka Zrai','TRK','PurppX','Didi B','Shado Chris','MD']
@@ -112,12 +110,15 @@ const SeminarProgram = (() => {
 
   function castArtists(board,groupId) {
     const index = groups.findIndex(group => group.id === groupId);
-    const show = board.shows?.[index];
+    // Programme DIBY du 16/12 (19h) : émissions 1 et 2 inversées (drapeau de la régie).
+    // Les groupes studio gardent leur équipe : « La nouvelle génération » suit OG Mahilet (émission 2), « Babi » suit Ameka Zrai (émission 1).
+    const showIndex = board.emissions12Inversees && index < 2 ? 1 - index : index;
+    const show = board.shows?.[showIndex];
     if (index < 0 || !show) return [];
     const artists = (board.items || []).filter(item => item?.type === 'artist' && typeof item.id === 'string' && typeof item.name === 'string');
     const valid = new Set(artists.map(artist => artist.id));
     const ids = [...(Array.isArray(show.artist) ? show.artist : []),show.primaryArtist].filter(id => valid.has(id));
-    for (const artist of artists) if (defaultArtist(artist)?.show === index+1) ids.push(artist.id);
+    for (const artist of artists) if (defaultArtist(artist)?.show === showIndex+1) ids.push(artist.id);
     const allowed = requestedCasts[index] && new Set(requestedCasts[index].map(studio.artistKey));
     return [...new Set(ids)].filter(id => !allowed || allowed.has(studio.artistKey(artists.find(artist => artist.id === id).name)));
   }
