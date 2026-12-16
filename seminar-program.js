@@ -21,12 +21,9 @@ const SeminarProgram = (() => {
     {id:'staff-4',name:'',pending:false},
     {id:'staff-5',name:'',pending:false}
   ];
-  // Affectations confirmées pour l'émission 1. Elles restent modifiables dans
-  // le séminaire et ne changent pas le casting enregistré dans la régie.
-  const defaultArtists = [
-    {name:'D2R',groupId:'visionnaires',show:1},
-    {name:'Elyaquim',groupId:'visionnaires',show:1}
-  ];
+  // Plus d'affectation forcée : D2R et Elyaquim passent en émission 3 (programme DIBY du 16/12).
+  // Leur groupe studio se règle dans la régie (seminar.artistGroupOverrides).
+  const defaultArtists = [];
   // Effectifs transmis pour les studios ; les artistes déjà affectés restent dans le premier groupe.
   const requestedCasts = [null,
     ['Ameka Zrai','L’Oiseau Rare','OG Mahilet','TRK','Sindika','Hoodbaby'],

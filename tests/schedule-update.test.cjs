@@ -12,7 +12,8 @@ function board(){
  return {items,shows};
 }
 test('les cinq studios suivent les captures sans doublons et gardent D2R et Elyaquim dans le premier',()=>{
- const m=SeminarProgram.projectSeminar(board());
+ const b=board();b.seminar={artistGroupOverrides:{'D2R':'visionnaires','Elyaquim':'visionnaires'}};
+ const m=SeminarProgram.projectSeminar(b);
  assert.deepEqual(m.teams.map(g=>g.artistIds),[
   ['THB','Rbib','KRM','Lamine Lossa','Hoodbaby','OG Mahilet','Big Chekete','D2R','Elyaquim'],
   ['Ameka Zrai','L’Oiseau Rare','TRK','Sindika'],['Dre A','Arii','Bad Jess','Zeinab'],['Toumalewe'],['PurppX','Didi B','Shado Chris','MD']]);

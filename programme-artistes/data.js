@@ -25,7 +25,6 @@ const PRI = (() => {
     const sem = (await a.json()).seminar, board = (await b.json()).board;
     // Mêmes règles que le programme global : artistes de chaque émission selon la régie.
     const showArtists = board.shows.map(s => new Set([...(s.artist || []), s.primaryArtist].filter(Boolean)));
-    for (const name of ['D2R', 'Elyaquim']) { const x = sem.artists.find(y => y.name.toLowerCase() === name.toLowerCase()); if (x && showArtists[0]) showArtists[0].add(x.id); }
     const emissions = {};
     (sem.broadcasts || []).forEach(d => d.shows.forEach(s => emissions[s.number] = {date: d.date, debut: min(s.start), fin: min(s.end), convocation: min(s.call)}));
     const equipeDe = {};

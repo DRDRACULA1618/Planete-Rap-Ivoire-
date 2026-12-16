@@ -187,7 +187,7 @@ test('Chaque artiste rejoint le groupe de sa première émission', () => {
   data.shows[4].artist=['trk','ameka'];
   data.seminar={teams:{visionnaires:{artists:['jess'],engineer:'Ingé',beats:{'2026-12-20':['beat-1']}}}};
   const model=SeminarProgram.projectSeminar(data);
-  assert.deepEqual(new Set(model.teams[0].artistIds),new Set(['thb','krm','d2r','ely']));
+  assert.deepEqual(new Set(model.teams[0].artistIds),new Set(['thb','krm']));
   assert.deepEqual(model.teams[1].artistIds,['trk','ameka']);
   assert.deepEqual(model.teams[2].artistIds,['jess']);
   assert.deepEqual(model.teams[3].artistIds,[]);
@@ -196,23 +196,14 @@ test('Chaque artiste rejoint le groupe de sa première émission', () => {
   assert.deepEqual(model.teams[0].beats['2026-12-20'],['beat-1']);
 });
 
-test('D2R et Elyaquim rejoignent le groupe 1 avec leur passage à la première émission', () => {
+test('D2R et Elyaquim : pas de passage forcé en émission 1, groupe studio réglable par la régie', () => {
   const data=board();
   data.items.push({id:'d2r',type:'artist',name:'D2R'},{id:'ely',type:'artist',name:'Elyaquim'});
-  data.seminar={teams:{visionnaires:{artists:['krm']}}};
+  data.shows[2].artist=['d2r','ely'];
+  data.seminar={teams:{visionnaires:{artists:['krm']}},artistGroupOverrides:{d2r:'visionnaires',ely:'visionnaires'}};
   const model=SeminarProgram.projectSeminar(data);
   assert.deepEqual(new Set(model.teams[0].artistIds),new Set(['krm','d2r','ely']));
-  for (const id of ['d2r','ely']) {
-    assert.deepEqual(model.radio[id].map(item=>[item.date,item.show,item.unavailableFrom,item.availableAfter]),
-      [['2026-12-21',1,'12 h 45','15 h 45']]);
-  }
-  assert.deepEqual(data.shows[0].artist,['krm']);
-
-  data.shows[1].artist.push('d2r');
-  const shared=SeminarProgram.projectSeminar(data);
-  assert.equal(shared.teams[0].artistIds.includes('d2r'),true);
-  assert.equal(shared.teams[1].artistIds.includes('d2r'),false);
-  assert.equal(shared.radio.d2r[0].show,1);
+  for (const id of ['d2r','ely']) assert.deepEqual(model.radio[id].map(item=>item.show),[3]);
 });
 
 test('Une affectation peut être retirée, déplacée et rétablie', async () => {

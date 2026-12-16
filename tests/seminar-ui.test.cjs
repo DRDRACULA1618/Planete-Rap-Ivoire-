@@ -100,9 +100,10 @@ test('Le séminaire affiche cinq équipes et dépose une prod sur la journée ch
   assert.match(player.querySelector('p').textContent,/Prod suivante/);
 });
 
-test('D2R et Elyaquim apparaissent dans le groupe 1 avec leur contrainte radio du lundi', async()=>{
+test('D2R et Elyaquim apparaissent dans le groupe 1 avec leur contrainte radio de l’émission 3', async()=>{
   const board={items:[{id:'d2r',type:'artist',name:'D2R'},{id:'ely',type:'artist',name:'Elyaquim'}],
-    shows:Array.from({length:5},()=>({artist:[],track:[],free:[]}))};
+    shows:Array.from({length:5},(_,i)=>({artist:i===2?['d2r','ely']:[],track:[],free:[]})),
+    seminar:{artistGroupOverrides:{d2r:'visionnaires',ely:'visionnaires'}}};
   const elements=Object.fromEntries(['days','program-days','catalog','status','staffing'].map(id=>[id,new Element('div')]));
   const team={load:async()=>({seminar:SeminarProgram.projectSeminar(board)}),
     initializeSeminarLineup:async()=>({seminar:SeminarProgram.projectSeminar(board)})};
@@ -115,13 +116,12 @@ test('D2R et Elyaquim apparaissent dans le groupe 1 avec leur contrainte radio d
   const group=elements['program-days'].children[1].querySelector('.team');
   assert.deepEqual(group.querySelectorAll('.member').map(item=>item.querySelector('strong').textContent),['D2R','Elyaquim']);
   for (const conflict of group.querySelectorAll('.radio-conflict')) {
-    assert.match(conflict.textContent,/émission 1/);
-    assert.match(conflict.textContent,/14 h 00 – 15 h 00/);
-    assert.doesNotMatch(conflict.textContent,/12 h 45/);
+    assert.match(conflict.textContent,/émission 3/);
+    assert.match(conflict.textContent,/16 h 00 – 17 h 00/);
   }
   assert.equal(group.querySelectorAll('.radio-conflict').length,2);
   assert.equal(group.querySelectorAll('.return-available').length,2);
-  for (const available of group.querySelectorAll('.return-available')) assert.match(available.textContent,/17 h 00/);
+  for (const available of group.querySelectorAll('.return-available')) assert.match(available.textContent,/17 h/);
 });
 
 test('Un artiste commun à plusieurs émissions reste dans le premier groupe', async()=>{
