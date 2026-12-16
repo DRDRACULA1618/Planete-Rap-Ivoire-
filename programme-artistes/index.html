@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Programme par artiste · Planète Rap Ivoire</title>
+<style>
+:root{color-scheme:dark;--bg:#0e0e0d;--panel:#171715;--line:#2d2c29;--muted:#a9a69e;--y:#FFCC00;--radio:#E5484D;--studio:#FFCC00;--trajet:#6f6d66}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f6f4ee;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:inherit}main{max-width:1100px;margin:auto;padding:22px 20px 70px}
+nav{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}nav a{text-decoration:none}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:26px 0 8px;letter-spacing:-.03em}h1 span{color:var(--y)}
+.intro{color:#cfccc4;max-width:680px;margin:0 0 22px}
+h2{font-size:20px;margin:34px 0 4px}.sous{color:var(--muted);font-size:13px;margin:0 0 14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.tabs button{font:inherit;font-size:13px;border:1px solid #444;background:transparent;color:#eee;border-radius:999px;padding:7px 14px;cursor:pointer}.tabs button[aria-pressed=true]{background:var(--y);border-color:var(--y);color:#111;font-weight:700}
+.commun{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:14px}.commun b{color:var(--y)}
+.gantt{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;overflow-x:auto}
+.row{display:grid;grid-template-columns:150px minmax(520px,1fr);align-items:center;gap:10px;min-height:30px}
+.row.head{font-size:11px;color:var(--muted)}.axe{position:relative;height:18px}.axe span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.grp{grid-column:1/-1;font-size:12px;color:var(--y);text-transform:uppercase;letter-spacing:.08em;margin:12px 0 4px;font-weight:700}
+.nom{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none}.nom:hover{color:var(--y)}
+.piste{position:relative;height:22px;background:#22211e;border-radius:5px}
+.bloc{position:absolute;top:0;height:100%;border-radius:5px;font-size:11px;line-height:22px;padding:0 6px;white-space:nowrap;overflow:hidden;color:#111;font-weight:700}
+.bloc.radio{background:var(--radio);color:#fff}.bloc.studio{background:var(--studio)}.bloc.trajet{background:var(--trajet);color:#fff;font-weight:400}.bloc.approx{background-image:repeating-linear-gradient(135deg,transparent 0 6px,rgba(0,0,0,.18) 6px 12px)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.liens{display:grid;gap:8px}.lien{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.lien img,.lien .ph{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#2a2926}
+.lien b{display:block}.lien small{color:var(--muted)}.act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.act a,.act button{font:inherit;font-size:13px;border:1px solid #555;background:transparent;color:#eee;border-radius:9px;padding:7px 11px;cursor:pointer;text-decoration:none}.act .p{background:var(--y);border-color:var(--y);color:#111;font-weight:700}
+.etat{color:var(--muted)}.err{color:#ff9b9b}
+@media(max-width:640px){.lien{grid-template-columns:40px 1fr}.act{grid-column:1/-1;justify-content:flex-start}.row{grid-template-columns:96px minmax(480px,1fr)}}
+</style></head><body><main>
+<nav><a href="../programme-global/">← Programme global</a><span>Planète Rap Ivoire · Paris</span></nav>
+<h1>Le programme<br>de chaque <span>artiste.</span></h1>
+<p class="intro">Une ligne par artiste, sur une vraie échelle d’heures : on voit tout de suite qui est à Skyrock, qui arrive en retard au studio et qui est libre. Chaque artiste a sa propre page, à lui envoyer, avec son programme à télécharger.</p>
+<p class="etat" id="etat">Chargement des données de la régie…</p>
+<section><h2>Jour par jour</h2><p class="sous">Clique sur un nom pour ouvrir sa page.</p>
+<div class="tabs" id="tabs"></div><div class="commun" id="commun"></div><div class="gantt" id="gantt"></div>
+<div class="legend"><span><i style="background:var(--radio)"></i>Skyrock</span><span><i style="background:var(--trajet)"></i>Trajet</span><span><i style="background:var(--studio)"></i>Studio</span><span><i style="background:#555;background-image:repeating-linear-gradient(135deg,transparent 0 3px,rgba(0,0,0,.5) 3px 6px)"></i>À confirmer</span></div>
+</section>
+<section><h2>Liens artistes</h2><p class="sous">Le lien ouvre le programme personnel de l’artiste. Il peut le télécharger en PDF ou l’ajouter à son agenda.</p><div class="liens" id="liens"></div></section>
+</main>
+<script src="data.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const COMMUN={'2026-12-19':'<b>15 h</b> départ d’Abidjan (Air France) · <b>21 h GMT</b> arrivée à Paris. Pareil pour tout le monde.',
+'2026-12-20':'<b>17 h – minuit</b> séminaire à l’Atelier Saint-Jacques pour les artistes des groupes studio. Départ de l’hôtel vers 16 h 15.',
+'2026-12-21':'<b>14 h – 17 h</b> émissions 1 à 3 à Skyrock · <b>17 h – minuit</b> studio à l’Atelier Saint-Jacques. Les artistes rejoignent leur groupe après leur émission.',
+'2026-12-22':'<b>14 h – 16 h</b> émissions 4 et 5 à Skyrock · <b>17 h – minuit</b> studio sur rendez-vous · <b>après minuit</b> retour à Abidjan.'};
+const H0=12*60,H1=24*60,pct=m=>((Math.min(Math.max(m,H0),H1)-H0)/(H1-H0)*100);
+let data=null,jour='2026-12-21';
+const url=a=>new URL('artiste.html?a='+encodeURIComponent(a.slug),location.href).href;
+function tabs(){$('tabs').replaceChildren(...data.jours.map(j=>{const b=document.createElement('button');b.textContent=j.label;b.setAttribute('aria-pressed',String(j.date===jour));b.onclick=()=>{jour=j.date;tabs();gantt()};return b}))}
+function gantt(){
+ $('commun').innerHTML=COMMUN[jour]||'';
+ const g=$('gantt');g.replaceChildren();
+ const head=document.createElement('div');head.className='row head';const ax=document.createElement('div');ax.className='axe';
+ for(let h=12;h<=24;h+=2){const s=document.createElement('span');s.style.left=pct(h*60)+'%';s.textContent=(h===24?'0':h)+' h';ax.append(s)}
+ head.append(document.createElement('div'),ax);g.append(head);
+ let grp=null;
+ for(const a of data.artistes){
+  const nomGrp=a.equipe?a.equipe.name+' · '+a.equipe.room:'Sans session studio';
+  if(nomGrp!==grp){grp=nomGrp;const t=document.createElement('div');t.className='grp';t.textContent=grp;g.append(t)}
+  const row=document.createElement('div');row.className='row';
+  const n=document.createElement('a');n.className='nom';n.href=url(a);n.textContent=a.nom;
+  const p=document.createElement('div');p.className='piste';
+  const items=(a.jours.find(j=>j.date===jour)||{items:[]}).items;
+  const blocs=[];
+  items.forEach((it,i)=>{
+   if(it.debut==null||it.type==='voyage'||it.type==='libre')return;
+   let d=it.debut,f=it.fin;
+   if(it.type==='trajet'){const nxt=items.slice(i+1).find(x=>x.debut!=null&&x.debut>d);f=nxt?nxt.debut:d+45;if(it.titre.startsWith('Départ pour Skyrock')){const r=items.find(x=>x.type==='radio');if(r)f=r.debut}}
+   if(f==null)return;blocs.push({d,f,it});
+  });
+  blocs.forEach(({d,f,it})=>{if(f<=H0)return;const b=document.createElement('div');b.className='bloc '+it.type+(it.approx?' approx':'');b.style.left=pct(d)+'%';b.style.width=Math.max(pct(f)-pct(d),1.2)+'%';b.title=it.titre+' · '+PRI.hh(d)+(f?' – '+PRI.hh(f):'');b.textContent=it.type==='radio'?'É'+(it.emission||''):it.type==='studio'?'Studio':'';p.append(b)});
+  if(!blocs.length){const s=document.createElement('div');s.style.cssText='font-size:12px;color:#8a877f;line-height:22px;padding-left:8px';s.textContent=jour==='2026-12-19'?'Voyage Abidjan → Paris':'Quartier libre';p.append(s)}
+  row.append(n,p);g.append(row);
+ }
+}
+function liens(){
+ $('liens').replaceChildren(...data.artistes.map(a=>{
+  const l=document.createElement('div');l.className='lien';
+  let im;if(a.photo){im=document.createElement('img');im.src=a.photo;im.alt=''}else{im=document.createElement('div');im.className='ph'}
+  const t=document.createElement('div');const b=document.createElement('b');b.textContent=a.nom;const s=document.createElement('small');s.textContent=(a.emissions.length?'Émission'+(a.emissions.length>1?'s ':' ')+a.emissions.join(', '):'Pas d’émission')+(a.equipe?' · '+a.equipe.name:'');t.append(b,s);
+  const act=document.createElement('div');act.className='act';
+  const o=document.createElement('a');o.className='p';o.href=url(a);o.textContent='Ouvrir';
+  const c=document.createElement('button');c.textContent='Copier le lien';c.onclick=async()=>{try{await navigator.clipboard.writeText(url(a));c.textContent='Copié ✓';setTimeout(()=>c.textContent='Copier le lien',1800)}catch{prompt('Copie ce lien :',url(a))}};
+  const w=document.createElement('a');w.href='https://wa.me/?text='+encodeURIComponent('Salut '+a.nom+' ! Voici ton programme pour Planète Rap Ivoire à Paris, à télécharger ou à ajouter à ton agenda : '+url(a));w.target='_blank';w.rel='noopener';w.textContent='WhatsApp';
+  act.append(o,c,w);l.append(im,t,act);return l}));
+}
+PRI.charger().then(d=>{data=d;$('etat').textContent='Données à jour depuis la régie. Les horaires marqués « à confirmer » peuvent encore bouger.';tabs();gantt();liens()}).catch(e=>{$('etat').className='etat err';$('etat').textContent='Impossible de charger la régie. Recharge la page.'});
+</script></body></html>
