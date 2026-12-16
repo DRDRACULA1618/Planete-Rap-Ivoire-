@@ -10,6 +10,8 @@ const PRI = (() => {
     {date: '2026-12-22', court: 'Mar 22', label: 'Mardi 22 décembre'}
   ];
   const ATELIER = 'Atelier Saint-Jacques';
+  // Artistes qui vivent déjà en France : pas de vol aller ni retour.
+  const DEJA_EN_FRANCE = new Set(['roster-krm', 'roster-d2r', 'roster-elyaquim', 'roster-md', 'roster-purple-pix', 'roster-noj']);
   const min = t => { if (!t) return null; const m = String(t).match(/(\d{1,2})\s*(?:h|:)\s*(\d{2})?/); return m ? (+m[1]) * 60 + (+(m[2] || 0)) : null; };
   const hh = m => { if (m == null) return ''; m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60), x = m % 60; return h + ' h' + (x ? ' ' + String(x).padStart(2, '0') : ''); };
 
@@ -40,13 +42,15 @@ const PRI = (() => {
       const jours = JOURS.map(j => ({...j, items: []}));
       const J = d => jours.find(x => x.date === d);
       // Samedi : voyage
-      J('2026-12-19').items.push(
+      const surPlace = DEJA_EN_FRANCE.has(id);
+      if (surPlace) J('2026-12-19').items.push({debut: null, titre: 'Pas de voyage pour toi', detail: 'Tu es déjà en France. Le reste de l’équipe arrive d’Abidjan ce soir. Rendez-vous ' + (equipe ? 'dimanche à l’' + ATELIER + '.' : 'pour ton émission.'), type: 'libre'});
+      else J('2026-12-19').items.push(
         {debut: 15 * 60, titre: 'Départ d’Abidjan', detail: 'Heure d’Abidjan. Vol Air France vers Paris, référence du vol à confirmer.', type: 'voyage', approx: true},
         {debut: 21 * 60, titre: 'Arrivée à Paris', detail: 'Heure d’Abidjan (22 h à Paris), à confirmer. Installation à l’hôtel.', type: 'voyage', approx: true}
       );
       // Dimanche : séminaire
       if (equipe) J('2026-12-20').items.push(
-        {debut: 16 * 60 + 15, titre: 'Départ pour l’' + ATELIER, detail: 'Trajet depuis l’hôtel, heure à confirmer.', type: 'trajet', approx: true},
+        {debut: 16 * 60 + 15, titre: (surPlace ? 'Arrivée à l’' : 'Départ pour l’') + ATELIER, detail: surPlace ? 'Rendez-vous sur place, heure à confirmer.' : 'Trajet depuis l’hôtel, heure à confirmer.', type: 'trajet', approx: true},
         {debut: 17 * 60, fin: 24 * 60, titre: 'Studio · ' + equipe.name, detail: ATELIER + ', ' + equipe.room + '. Production, écriture et enregistrement.', type: 'studio'}
       ); else J('2026-12-20').items.push({debut: null, titre: 'Quartier libre', detail: 'Pas de session studio prévue pour toi ce jour-là.', type: 'libre'});
       // Lundi et mardi : radio puis studio
@@ -70,16 +74,17 @@ const PRI = (() => {
         if (equipe) {
           const debutStudio = Math.max(17 * 60, dispo || 0);
           if (dispo && dispo > 17 * 60) jour.items.push({debut: dispo - transfert, titre: 'Trajet vers l’' + ATELIER, detail: 'De Skyrock au studio, arrivée estimée à ' + hh(dispo) + '.', type: 'trajet', approx: true});
-          else if (!slots.length) jour.items.push({debut: 16 * 60 + 15, titre: 'Départ pour l’' + ATELIER, detail: 'Trajet depuis l’hôtel, heure à confirmer.', type: 'trajet', approx: true});
+          else if (!slots.length) jour.items.push({debut: 16 * 60 + 15, titre: (surPlace ? 'Arrivée à l’' : 'Départ pour l’') + ATELIER, detail: surPlace ? 'Rendez-vous sur place, heure à confirmer.' : 'Trajet depuis l’hôtel, heure à confirmer.', type: 'trajet', approx: true});
           if (d === '2026-12-21') jour.items.push({debut: debutStudio, fin: 24 * 60, titre: 'Studio · ' + equipe.name, detail: ATELIER + ', ' + equipe.room + (dispo && dispo > 17 * 60 ? '. Tu rejoins ton groupe après ton émission.' : '.'), type: 'studio'});
           else jour.items.push({debut: debutStudio, fin: 24 * 60, titre: 'Studio sur rendez-vous', detail: ATELIER + '. Séances de 1 h 30, ton horaire te sera communiqué.', type: 'studio', approx: true});
         }
         if (!jour.items.length) jour.items.push({debut: null, titre: 'Quartier libre', detail: 'Pas d’émission ni de studio prévus pour toi ce jour-là.', type: 'libre'});
-        if (d === '2026-12-22') jour.items.push({debut: 24 * 60, titre: 'Retour à Abidjan', detail: 'Après minuit. Date et horaire du vol retour à confirmer.', type: 'voyage', approx: true});
+        if (d === '2026-12-22' && !surPlace) jour.items.push({debut: 24 * 60, titre: 'Retour à Abidjan', detail: 'Après minuit. Date et horaire du vol retour à confirmer.', type: 'voyage', approx: true});
         jour.items.sort((x, y) => (x.debut == null ? -1 : x.debut) - (y.debut == null ? -1 : y.debut));
       }
       const em = [...new Set(radio.map(x => x.show))].sort();
-      artistes.push({id, slug: id.replace(/^roster-/, ''), nom: a.name, photo: a.media || '', equipe, emissions: em, jours});
+      if (surPlace) jours.forEach(j => { j.items = j.items.filter(i => !i.titre.startsWith('Arrivée à l’')); });
+      artistes.push({id, slug: id.replace(/^roster-/, ''), nom: a.name, surPlace, photo: a.media || '', equipe, emissions: em, jours});
     }
     const ordre = (sem.teams || []).map(t => t.id);
     artistes.sort((x, y) => {

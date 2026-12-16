@@ -70,7 +70,7 @@ footer{margin-top:34px;border-top:1px solid var(--line);padding-top:16px;color:v
 <details class="texte" id="texte"><summary>Afficher le programme en texte</summary><pre id="pre"></pre></details>
 <footer>Programme mis à jour automatiquement depuis la régie. Les horaires de voyage, les convocations et les trajets marqués « à confirmer » peuvent encore bouger.</footer>
 </main>
-<script src="../programme-artistes/data.js?v=3"></script>
+<script src="../programme-artistes/data.js?v=4"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -94,6 +94,7 @@ function enBref(){
   const ul=el('ul','etapes');
   for(const [h,t,d,type] of BREF[j.date]){const li=el('li');const x=el('div','t '+type);x.append(el('b',null,t),el('small',null,d));li.append(el('span','h',h),x);ul.append(li)}
   if(data){const em=data.emissions.filter(e=>e.date===j.date);if(em.length){const li=el('li');const x=el('div','t radio');x.append(el('b',null,'À l’antenne'),el('small',null,em.map(e=>'É'+e.num+' '+e.principal).join(' · ')));li.append(el('span','h',''),x);ul.insertBefore(li,ul.children[2]||null)}}
+  if(data&&(j.date==='2026-12-19'||j.date==='2026-12-22')){const sp=data.artistes.filter(a=>a.surPlace).map(a=>a.nom);if(sp.length){const li=el('li');const x=el('div','t libre');x.append(el('b',null,'Déjà en France'),el('small',null,(j.date==='2026-12-19'?'Pas de vol aller pour ':'Pas de vol retour pour ')+sp.join(', ')+'.'));li.append(el('span','h',''),x);ul.append(li)}}
   const b=el('button',null,'Voir le détail →');b.onclick=()=>{jour=j.date;$('detail').scrollIntoView({behavior:'smooth'});try{detail()}catch(e){console.error(e)}};
   c.append(ul,b);return c}));
 }
@@ -129,7 +130,7 @@ function cartesStudio(box){
  box.append(g);
 }
 function gantt(box){
- if(jour==='2026-12-19'){box.append(el('div','vide','Samedi, tout le monde voyage ensemble : départ d’Abidjan à 15 h, arrivée à Paris en soirée, puis repos.'));return}
+ if(jour==='2026-12-19'){box.append(el('div','vide','Samedi, la délégation part d’Abidjan à 15 h et arrive à Paris en soirée, puis repos. '+(()=>{const sp=data.artistes.filter(a=>a.surPlace).map(a=>a.nom);return sp.length?'Déjà en France, pas de vol : '+sp.join(', ')+'.':''})()));return}
  const t=el('h3','bloc-t','Heure par heure');t.append(el('small',null,'une ligne par artiste, clique sur un nom pour ouvrir son programme'));box.append(t);
  const g=el('div','gantt');
  const head=el('div','row head');const ax=el('div','axe');
@@ -161,6 +162,9 @@ function texte(){
  for(const j of PRI.JOURS){
   L.push(j.label.toLocaleUpperCase('fr'),'');
   for(const [h,t,d] of BREF[j.date])L.push(h+' · '+t+' : '+d);
+  const sp=data.artistes.filter(a=>a.surPlace).map(a=>a.nom);
+  if(sp.length&&j.date==='2026-12-19')L.push('Déjà en France, pas de vol aller : '+sp.join(', ')+'.');
+  if(sp.length&&j.date==='2026-12-22')L.push('Déjà en France, pas de vol retour : '+sp.join(', ')+'.');
   const em=data.emissions.filter(e=>e.date===j.date);
   for(const e of em){L.push('','Skyrock · émission '+e.num+' · '+plage(e.debut,e.fin)+(e.convocation!=null?' (convocation '+hh(e.convocation)+')':''),'Artiste principal : '+(e.principal||'à définir'),'Invités : '+(e.invites.join(', ')||'aucun'));if(e.equipe.length)L.push('Équipe : '+e.equipe.join(', '))}
   if(j.date!=='2026-12-19'){L.push('','Atelier Saint-Jacques · 17 h – minuit'+(j.date==='2026-12-22'?' (sur rendez-vous)':''));
