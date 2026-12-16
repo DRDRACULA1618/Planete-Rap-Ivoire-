@@ -24,7 +24,7 @@ footer{margin-top:30px;font-size:12px;color:#777}
 <footer>Programme mis à jour automatiquement depuis la régie. En cas de doute, demande à l’équipe Diby Production ou Universal Music Africa.</footer>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="data.js?v=7"></script>
+<script src="data.js?v=8"></script>
 <script>
 const box=document.getElementById('contenu');
 const slug=new URLSearchParams(location.search).get('a')||'';
@@ -77,5 +77,5 @@ function ics(a){
  lines.push('END:VCALENDAR');
  const blob=new Blob([lines.join('\r\n')],{type:'text/calendar'});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download='Programme PRI - '+propre(a.nom)+'.ics';document.body.append(l);l.click();l.remove();
 }
-PRI.charger().then(d=>{const a=d.artistes.find(x=>x.slug===slug||x.id===slug);if(!a){box.replaceChildren(el('p','note err','Programme introuvable. Vérifie le lien reçu.'));return}afficher(a)}).catch(()=>box.replaceChildren(el('p','note err','Impossible de charger le programme. Recharge la page.')));
+PRI.charger().then(d=>{let a=d.artistes.find(x=>x.slug===slug||x.id===slug);if(a)a=PRI.avancer(a);if(!a){box.replaceChildren(el('p','note err','Programme introuvable. Vérifie le lien reçu.'));return}afficher(a)}).catch(()=>box.replaceChildren(el('p','note err','Impossible de charger le programme. Recharge la page.')));
 </script></body></html>

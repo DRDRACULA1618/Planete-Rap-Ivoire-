@@ -102,5 +102,32 @@ const PRI = (() => {
     const equipeStudio = [...new Set((sem.teams || []).flatMap(t => [t.engineer, t.beatmaker]).concat((sem.staff || []).filter(x => x.name).map(x => x.name + (x.pending ? ' (à confirmer)' : ''))).filter(Boolean))];
     return {artistes, equipes: sem.teams || [], emissions: listeEmissions, equipeStudio, jours: JOURS, maj: sem.updatedAt || null};
   }
-  return {charger, hh, JOURS, ATELIER};
+  // Programme individuel : chaque rendez-vous est donné une heure plus tôt que l'heure réelle
+  // (demande de Ced du 16/12). Les vols et l'horaire d'antenne des émissions ne bougent pas ;
+  // la convocation de l'émission, elle, avance aussi d'une heure.
+  const AVANCE = 60;
+  function avancer(a, avance = AVANCE) {
+    // Seules les heures de rendez-vous (« à 13 h 30 », « vers 15 h ») avancent, pas les durées.
+    const decale = t => t.replace(/(à|vers) (\d{1,2}) h(?: (\d{2}))?/g, (_, mot, h, m) => mot + ' ' + hh((+h) * 60 + (+(m || 0)) - avance));
+    const jours = a.jours.map(j => {
+      // Ce qui suit une émission dépend de la fin réelle de l'émission : on n'y touche pas.
+      const radio = j.items.filter(it => it.type === 'radio' && it.debut != null).map(it => it.debut);
+      const premiere = radio.length ? Math.min(...radio) : Infinity;
+      return {...j, items: j.items.map(it => {
+        if (it.type === 'voyage' || it.type === 'libre') return it;
+        const x = {...it};
+        if (x.type === 'radio') {
+          if (x.convocation != null) x.convocation -= avance;
+          if (x.detail) x.detail = decale(x.detail);
+          return x;
+        }
+        if (x.debut == null || x.debut >= premiere || x.debut >= 24 * 60) return it;
+        x.debut -= avance;
+        if (x.detail) x.detail = decale(x.detail);
+        return x;
+      })};
+    });
+    return {...a, jours};
+  }
+  return {charger, hh, JOURS, ATELIER, avancer};
 })();
