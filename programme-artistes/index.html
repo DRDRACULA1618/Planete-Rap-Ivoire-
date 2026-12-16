@@ -78,7 +78,7 @@ function liens(){
   const act=document.createElement('div');act.className='act';
   const o=document.createElement('a');o.className='p';o.href=url(a);o.textContent='Ouvrir';
   const c=document.createElement('button');c.textContent='Copier le lien';c.onclick=async()=>{try{await navigator.clipboard.writeText(url(a));c.textContent='Copié ✓';setTimeout(()=>c.textContent='Copier le lien',1800)}catch{prompt('Copie ce lien :',url(a))}};
-  const w=document.createElement('a');w.href='https://wa.me/?text='+encodeURIComponent('Salut '+a.nom+' ! Voici ton programme pour Planète Rap Ivoire à Paris, à télécharger ou à ajouter à ton agenda : '+url(a));w.target='_blank';w.rel='noopener';w.textContent='WhatsApp';
+  const w=document.createElement('a');w.href='https://wa.me/?text='+encodeURIComponent('Salut '+a.nom+' ! Voici ton programme pour le Planète Rap et pour le séminaire (studio). Tu peux le télécharger ou l’ajouter à ton agenda : '+url(a));w.target='_blank';w.rel='noopener';w.textContent='WhatsApp';
   act.append(o,c,w);l.append(im,t,act);return l}));
 }
 PRI.charger().then(d=>{data=d;$('etat').textContent='Données à jour depuis la régie. Les horaires marqués « à confirmer » peuvent encore bouger.';liens()}).catch(e=>{$('etat').className='etat err';$('etat').textContent='Impossible de charger la régie. Recharge la page.'});
