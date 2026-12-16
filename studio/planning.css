@@ -1,10 +1,10 @@
-.plan-dialog{color:var(--ink);background:#201e1b;border:1px solid #655a4f;border-radius:1rem;width:min(28rem,calc(100% - 2rem));max-height:85vh;overflow:auto;padding:1.15rem}
-.plan-dialog::backdrop{background:#080706bb}
+.plan-dialog{color:var(--ink);background:#1F1E1C;border:1px solid #5E5A56;border-radius:1rem;width:min(28rem,calc(100% - 2rem));max-height:85vh;overflow:auto;padding:1.15rem}
+.plan-dialog::backdrop{background:#070707BB}
 .plan-dialog h2{font-size:1.25rem;margin:0 0 .65rem;line-height:1.2}
 .plan-date,.plan-form small{color:var(--muted);font-size:.86rem}
 .plan-form{display:grid;gap:.85rem;margin-top:.85rem}
 .plan-form label{display:grid;gap:.35rem}
-.plan-form select{color:inherit;background:#272523;border:1px solid #55514a;border-radius:.45rem;min-height:2.6rem;font:inherit;padding:.4rem;max-width:100%}
+.plan-form select{color:inherit;background:#262524;border:1px solid #53504C;border-radius:.45rem;min-height:2.6rem;font:inherit;padding:.4rem;max-width:100%}
 .plan-actions{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:flex-end}
 .plan-day-change{display:grid;gap:.5rem;margin:1rem 0}
 .plan-actions button{min-height:2.65rem}
