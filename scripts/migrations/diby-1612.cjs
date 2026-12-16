@@ -1,0 +1,100 @@
+// Programme des sons + liste de présence DIBY du 16/12 : mise à jour unique de la régie (drapeau dibyProgram1612).
+// THB ne fait plus partie de l'opération : OG Mahilet devient l'artiste principal de l'émission 1.
+// Elyaquim et D2R restent en émission 3. Sauvegarde des émissions d'avant dans preDiby1612.
+const P1612 = [
+  {primary:'roster-ogmahilet', artists:['roster-ogmahilet','roster-hoodbaby','roster-rbib','roster-bigchekete','roster-krm','roster-laminelossa'],
+   radio:[['YOUNG THUG','02:30','OG Mahilet'],['DE PLUS EN PLUS (exclu)','02:50','Rbib x Ameka Zrai'],['COCODY','02:28','KRM'],['AMADANE','03:14','Lamine Lossa'],['PAR ICI (exclu)','02:39','Hoodbaby']],
+   free:[['VISION (exclu)','02:11','OG Mahilet'],['FANETO (exclu)','02:13','OG Mahilet'],['TEQUILA (exclu)','02:28','Rbib'],['AMADJAI (exclu)','02:38','Rbib'],['DERNIER FLOW (exclu)','01:33','Hoodbaby'],['ATAKABORI (exclu)','02:30','Hoodbaby'],['CONNEXION MACABRE','02:59','OG Mahilet x Lamine Lossa'],['COUPE SPORT (exclu)','02:51','Lamine Lossa'],['PHÉNOMÈNE','02:26','KRM'],['FREESTYLE COCODY TRAP, VOL. 3','02:17','Big Chekete']],
+   removeStaff:['Franck Kacou'], removeInfluencers:[], extra:5},
+  {primary:'roster-amekazrai', artists:['roster-amekazrai','roster-loiseaurare','roster-sindika','roster-trk','roster-ogmahilet','roster-arii','roster-hoodbaby'],
+   radio:[['ADRIANO','02:42','Ameka Zrai'],['SANTÉ','02:32','Ameka Zrai x L’Oiseau Rare'],['A.B.F','03:22','Ameka Zrai x Hoodbaby'],['PRAY FOR ME','02:52','OG Mahilet'],['HAPPIEST','02:37','Ameka Zrai']],
+   free:[['TATINA (exclu)','02:10','Ameka Zrai'],['O CHAUD','02:25','Ameka Zrai x Carty'],['BIEN','03:22','Ameka Zrai x Sindika'],['TUCIBI','02:56','Hoodbaby x OG Mahilet'],['PAVANNER','03:24','Arii x Ameka Zrai'],['PRESSION','02:06','Sindika'],['FREESTYLE BOSS (exclu)','01:08','TRK'],['PORT D’ARME (exclu)','02:15','Hoodbaby x TRK'],['BONBON SALÉ (exclu)','01:36','Ameka Zrai'],['MÉRITE','03:00','L’Oiseau Rare']],
+   removeStaff:[], removeInfluencers:[], extra:2},
+  {primary:'roster-drea', artists:['roster-drea','roster-zeinab','roster-djess','roster-arii','roster-amekazrai','roster-elyaquim','roster-d2r','roster-shadochris','roster-blackkent','roster-noj'],
+   radio:[['TOXIC (exclu)','03:00','Dre A'],['WOLOSSO','02:48','Dre A'],['COCODY PRINCESSE (exclu)','03:00','Bad Jess x IVD x MK'],['BOUGE TON CORPS (exclu)','02:05','Arii'],['TSUNAMOUSSO','02:07','Ameka Zrai']],
+   free:[['FREESTYLE BADDIES 1','01:45','Dre A'],['HENNESSY','03:22','Arii x Bad Jess x Zeinab'],['ÇA VA (exclu)','02:47','Arii'],['DIOR (exclu)','02:35','Ameka Zrai x Dre A'],['MASHUP','02:00','Elyaquim'],['1 SON','02:38','D2R'],['1 SON','01:47','Noj'],['MILLIONS (exclu)','04:47','BigCed x Shado Chris x Black Kent']],
+   removeStaff:[], removeInfluencers:[], extra:4},
+  {primary:'roster-trk', artists:['roster-trk','roster-ogmahilet','roster-amekazrai','roster-toumalewe','roster-krm','roster-loiseaurare'],
+   radio:[['NUMERO UNO','02:52','TRK'],['NO LOVE','03:22','L’Oiseau Rare'],['MARASSE','03:01','OG Mahilet'],['DEUTCH QUALITAT','02:30','TRK'],['CONTROLLA','02:43','TRK']],
+   free:[['KATIKA','02:12','TRK x L’Oiseau Rare'],['BUGATTI (exclu)','02:24','TRK'],['PHÉNOMÈNE','02:32','TRK x OG Mahilet'],['EIGHTBOY 3 (exclu)','02:13','OG Mahilet'],['BOSS (exclu)','02:43','TRK'],['JE T’AIME (exclu)','02:34','TRK'],['AKWABA','02:40','TRK x KRM'],['BACK TO BACK','02:35','KRM'],['F.A.B 1 (exclu)','01:25','Toumalewe'],['DADDY','01:15','Toumalewe'],['TCHE','02:10','Sindika x TRK']],
+   removeStaff:[], removeInfluencers:[], extra:3},
+  {primary:'roster-sindika', artists:['roster-sindika','roster-amekazrai','roster-md','roster-purple-pix','roster-didib'],
+   radio:[['FLOCON','02:06','Sindika'],['RODELA','03:44','Sindika x Didi B'],['OVO','03:00','Sindika x MD'],['NOUCHI IN PARIS','02:53','Sindika x Ameka Zrai x TRK'],['MACHIN','02:40','Sindika x Fababy']],
+   free:[['OPULENCE (exclu)','02:25','Sindika'],['OMERTA','02:01','Sindika'],['PURPLE','02:39','PurppX x Sindika'],['MAISON HANTÉE (exclu)','02:30','Sindika x MD'],['SUR UN CALL (exclu)','03:05','MD'],['CONFRÉRIE','03:32','Sindika x Ameka Zrai'],['KEHOU','02:38','Sindika'],['SARAH VA DANSER (exclu)','02:07','Sindika'],['MOULOBEHI 5 (exclu)','03:10','Sindika']],
+   removeStaff:['Big Ced','Nomeledj','Steven','Papi','Loïc'], removeInfluencers:['Moha'], extra:11}
+];
+
+function apply1612(board, uuid) {
+  if (board.dibyProgram1612) return false;
+  const strip = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+  const normTitle = s => strip(s).replace(/\([^)]*\)/g, '').replace(/[^A-Z0-9]/g, '');
+  const normCredits = s => strip(s).split(/\s+X\s+|\s*,\s*|\s+FEAT\.?\s+/).map(x => x.replace(/[^A-Z0-9]/g, '')).filter(Boolean)
+    .map(x => x === 'ZRAI' ? 'AMEKAZRAI' : x === 'PURPPX' || x === 'PURPLEPIX' ? 'PURPPX' : x === 'BADJESS' ? 'JESS' : x).sort().join('+');
+  const split = name => { const i = String(name).indexOf(' · '); return i < 0 ? [name, ''] : [name.slice(0, i), name.slice(i + 3)]; };
+  const generic = t => ['1SON', 'EXCLU', 'SON'].includes(normTitle(t));
+  board.preDiby1612 = JSON.parse(JSON.stringify(board.shows));
+  const pool = board.shows.flatMap((show, s) => (show.track || []).map(t => ({t, s, used: false})));
+  const report = [];
+  P1612.forEach((plan, index) => {
+    const show = board.shows[index];
+    const out = [];
+    const take = (title, duration, credits, isFree) => {
+      const nt = normTitle(title), nc = normCredits(credits);
+      let hit = null;
+      if (generic(title)) hit = pool.find(p => !p.used && p.s === index && normCredits(split(p.t.name)[1]) === nc);
+      if (!hit) hit = pool.find(p => !p.used && normTitle(split(p.t.name)[0]) === nt && normCredits(split(p.t.name)[1]) === nc);
+      if (!hit) hit = pool.find(p => !p.used && p.s === index && normTitle(split(p.t.name)[0]) === nt);
+      let t;
+      if (hit) {
+        hit.used = true; t = hit.t;
+        if (!generic(title)) t.name = title + ' · ' + credits;
+        t.duration = duration;
+        report.push('E' + (index + 1) + ' = ' + t.name + (hit.s !== index ? ' (venu de E' + (hit.s + 1) + ')' : ''));
+      } else {
+        t = {name: title + ' · ' + credits, duration, id: uuid(), masterDeposited: false, masterReceived: false};
+        report.push('E' + (index + 1) + ' + ' + t.name);
+      }
+      if (isFree) t.kind = 'pbo'; else delete t.kind;
+      out.push(t);
+    };
+    plan.radio.forEach(([a, b, c]) => take(a, b, c, false));
+    plan.free.forEach(([a, b, c]) => take(a, b, c, true));
+    show.track = out;
+    show.primaryArtist = plan.primary;
+    show.artist = [...plan.artists];
+    const inShow = new Set(plan.artists);
+    show.free = (show.free || []).filter(f => !f.artistId || inShow.has(f.artistId));
+    if (Array.isArray(show.noFreestyle)) show.noFreestyle = show.noFreestyle.filter(id => inShow.has(id));
+    const drop = (list, names) => (list || []).filter(p => !names.some(n => strip(p.name).includes(strip(n))));
+    show.staff = drop(show.staff, plan.removeStaff);
+    show.influencer = drop(show.influencer, plan.removeInfluencers);
+    show.extraSeats = {...(show.extraSeats || {}), count: plan.extra};
+  });
+  pool.filter(p => !p.used).forEach(p => report.push('E' + (p.s + 1) + ' - ' + p.t.name));
+  board.dibyProgram1612 = 1;
+  return report;
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {apply1612, P1612};
+  if (require.main === module) {
+    const fs = require('node:fs');
+    const {randomUUID} = require('node:crypto');
+    const html = fs.readFileSync('index.html', 'utf8');
+    const url = html.match(/const sharedUrl='([^']+)'/)[1];
+    const apikey = html.match(/const sharedKey='([^']+)'/)[1];
+    (async () => {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const read = await fetch(url + '&select=revision,data', {headers: {apikey}});
+        if (!read.ok) throw Error('Lecture refusée ' + read.status);
+        const [row] = await read.json();
+        const report = apply1612(row.data, randomUUID);
+        if (!report) { console.log('Déjà appliqué'); return; }
+        const write = await fetch(url + '&revision=eq.' + row.revision + '&select=revision', {method: 'PATCH', headers: {apikey, 'Content-Type': 'application/json', Prefer: 'return=representation'}, body: JSON.stringify({revision: row.revision + 1, data: row.data})});
+        if (!write.ok) throw Error('Écriture refusée ' + write.status);
+        if ((await write.json()).length) { console.log(report.join('\n')); console.log('Programme du 16/12 appliqué'); return; }
+      }
+      throw Error('Révisions concurrentes');
+    })().catch(e => { console.error(e.message); process.exitCode = 1; });
+  }
+}
