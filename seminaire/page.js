@@ -17,6 +17,12 @@
   const joinDrafts = new Map();
   let current, searchText = '', dragged = null, draggedSource = null, busy = false, signature = '', catalogPlayer, catalogOpen = true, floatingGroup = '', floatingDate = '2026-12-20', floatingOpen = true;
   const openDays = new Set(['2026-12-22']);
+  const apercu = document.getElementById('apercu');
+  let staffOpen = false;
+  const NOTES = ['Fowndi : présent à Skyrock lundi et mardi, horaire de retour au studio à confirmer.',
+    'Dodji : à Paris, disponibilité studio et passages radio à confirmer.',
+    'Brut et Dose : 2 personnes chacun au séminaire (4 au total).',
+    'Trajets vers Skyrock en Uber ; les convocations manquantes restent à confirmer.'];
 
   function el(tag,text,cls) {
     const node = document.createElement(tag);
@@ -56,8 +62,10 @@
   }
 
   function renderStaff() {
-    const heading = el('h2','Beatmakers / ingénieurs du son');
-    const note = el('p','Cinq postes prévus pour les cinq studios ; les affectations par groupe restent à renseigner.','staff-note');
+    const filled = current.staff.filter(person => person.name && !person.pending).length;
+    const fold = el('details',undefined,'staff-fold');fold.open = staffOpen;
+    fold.addEventListener('toggle',() => {staffOpen = fold.open;});
+    const heading = el('summary');heading.append(el('strong','Équipe technique'),el('span',filled+' / '+current.staff.length+' beatmakers / ingés confirmés','day-subtitle'));
     const grid = el('div',undefined,'staff-grid');
     for (const [index,person] of current.staff.entries()) {
       const draft = staffDrafts.get(person.id);
@@ -83,7 +91,7 @@
       });
       card.append(role,input,badge,label,save);grid.append(card);
     }
-    staffing.replaceChildren(heading,note,grid);
+    fold.append(heading,grid);staffing.replaceChildren(fold);
   }
 
   function renderCatalog() {
@@ -214,7 +222,7 @@
     const time = last.availableAfter;
     const studioTime = time < '17 h 00' ? '17 h 00' : time;
     const travel = last.mode && last.mode !== 'En studio' ? ' · à distance' : ' · trajet inclus';
-    return 'Disponible à l’Atelier dès '+studioTime+travel+
+    return 'Studio dès '+studioTime+(travel === ' · à distance' ? travel : '')+
       (possible.length ? ' · autre présence radio à confirmer' : '')+
       (appointments.length ? ' · rendez-vous à vérifier' : '');
   }
@@ -238,8 +246,8 @@
       const row = el('li',undefined,'member'+(available?' available':''));
       if(typeof team.moveSeminarArtist === 'function') {
         row.draggable=true;row.title='Faire glisser vers un autre groupe';
-        row.addEventListener('dragstart',event=>{draggedArtist={id:artist.id,groupId:group.id};event.dataTransfer.setData(artistDragType,artist.id);event.dataTransfer.effectAllowed='move';row.classList.add('dragging');});
-        row.addEventListener('dragend',()=>{draggedArtist=null;row.classList.remove('dragging');document.querySelectorAll('.artist-drop.over').forEach(node=>node.classList.remove('over'));});
+        row.addEventListener('dragstart',event=>{document.body?.classList.add('drag-artist');draggedArtist={id:artist.id,groupId:group.id};event.dataTransfer.setData(artistDragType,artist.id);event.dataTransfer.effectAllowed='move';row.classList.add('dragging');});
+        row.addEventListener('dragend',()=>{document.body?.classList.remove('drag-artist');draggedArtist=null;row.classList.remove('dragging');document.querySelectorAll('.artist-drop.over').forEach(node=>node.classList.remove('over'));});
       }
       if (/^data:image\/(?:png|jpe?g|webp);base64,/i.test(artist.media)) {
         const image = el('img',undefined,'portrait');image.alt = '';image.src = artist.media;row.append(image);
@@ -248,21 +256,20 @@
       const nameLine = el('div',undefined,'member-name-line');
       nameLine.append(el('strong',artist.name));info.append(nameLine);
       if (available) {
-        const badge = el('span','Disponible · aucune émission prévue ce jour','availability-ok');
-        badge.setAttribute('title','Disponibilité selon le programme radio ; les autres engagements restent à confirmer.');info.append(badge);
+        row.title = 'Pas d’émission ce jour selon la régie';
       } else if (!known && !radio.length) {
         info.append(el('span','Disponibilité radio à vérifier','availability-pending'));
       }
       for (const appearance of radio) {
         const slot = current.broadcasts?.find(day => day.date === date)?.shows?.find(show => show.number === appearance.show);
         const range = slot?.start && slot?.end ? ' : '+timeLabel(slot.start)+' – '+timeLabel(slot.end) : '';
-        info.append(el('span','Radio · émission '+appearance.show+range+
+        info.append(el('span','Radio · émission '+appearance.show+range.replace(' : ',' · ')+
           (appearance.callUnconfirmed ? ' · convocation à confirmer' : ''),'radio-conflict'));
       }
       const returnTime = radioReturnLabel(radio,possible,appointments);
-      if (returnTime) info.append(el('span',returnTime,'return-available'));
+      if (returnTime) info.append(el('span',returnTime,'return-available'+(/dès 17 h 00$/.test(returnTime) ? ' on-time' : '')));
       if (radio.some(item => /^\d{2} h \d{2}$/.test(item.availableAfter||'') && item.availableAfter > '17 h 00')) {
-        info.append(el('span','Arrivée après le début de la session à 17 h','group-conflict'));
+        info.append(el('span','Arrive après le début (17 h)','group-conflict'));
       }
       for (const appearance of possible) info.append(el('span','Titre prévu · émission '+appearance.show+' : présence à confirmer','availability-pending'));
       if (tentative) info.append(el('span','Participation au séminaire à confirmer','availability-pending'));
@@ -343,6 +350,7 @@
         'Micro Shure SM7','Enceintes Mackie / Yamaha','Mackie Big Knob']) list.append(el('li',item));
       box.append(list,el('p','Capacité des cabines indiquée : 5 à 6 personnes.'));
     }
+    box.append(roomPicture(group));
     const link = el('a','Voir les photos et les cabines');link.href = '#studio-config';
     link.addEventListener('click',() => {const panel = document.getElementById('studio-config');if (panel) panel.open = true;});
     box.append(link);return box;
@@ -485,44 +493,52 @@
 
   function tuesdayAvailability() {
     const section = el('section',undefined,'tuesday-availability');
-    section.append(el('h2','Artistes disponibles mardi'),
-      el('p','En vert : aucune émission ni rendez-vous prévu ce jour dans le planning. Les autres engagements et la présence restent à confirmer.'));
+    section.append(el('h2','Qui est dispo mardi ?'));
     const candidates = Array.isArray(current.studioCandidateIds) ? current.studioCandidateIds : current.teams.flatMap(group => group.artistIds);
     const ordered = rankedArtists(tuesdayDate,candidates);
+    const line = (title,entries,label,cls) => {
+      const row = el('div',undefined,'dispo-row');row.append(el('strong',title+' · '+entries.length));
+      const chips = el('div',undefined,'available-artists');
+      for (const entry of entries) {const chip = el('span',label(entry),cls);if (entry.why) chip.title = entry.why;chips.append(chip);}
+      if (!entries.length) chips.append(el('span','Personne','empty'));
+      row.append(chips);return row;
+    };
     const free = ordered.filter(entry => entry.available);
-    const chips = el('div',undefined,'available-artists');
-    for (const entry of free) chips.append(el('span',entry.artist.name,'available-chip'));
-    if (!free.length) chips.append(el('p','Aucune disponibilité confirmable à partir de la régie.','empty'));
-    section.append(chips,tuesdayGantt(ordered));
-    section.append(el('p','Fowndi · à Skyrock lundi et mardi par défaut ; horaire de retour au studio à confirmer.','availability-pending'),
-      el('p','Dodji · à Paris ; disponibilité studio et éventuels passages radio à confirmer.','availability-pending'));
-    const pending = ordered.filter(entry => !entry.available && !entry.radio.length);
-    if (pending.length) {
-      const detail = el('details',undefined,'availability-details');
-      detail.append(el('summary','À vérifier · '+pending.length));
-      for (const entry of pending) {
-        const reason = entry.tentative ? 'participation au séminaire à confirmer' :
-          entry.possible.length ? 'titre prévu en émission, présence à confirmer' : entry.appointments.length ?
-          'déjà inscrit à un rendez-vous ; autres créneaux possibles' : 'disponibilité radio à vérifier';
-        detail.append(el('p',entry.artist.name+' · '+reason));
-      }
-      section.append(detail);
-    }
     const filmed = ordered.filter(entry => entry.radio.length);
-    if (filmed.length) {
-      const detail = el('details',undefined,'availability-details');detail.open = true;
-      detail.append(el('summary','En émission mardi · '+filmed.length));
-      for (const entry of filmed) {
-        const item = el('p',undefined,'filmed-artist');
-        const shows = entry.radio.map(appearance => 'émission '+appearance.show).join(' et ');
-        item.append(el('strong',entry.artist.name),el('span',' · '+shows));
-        const available = radioReturnLabel(entry.radio,entry.possible,entry.appointments);
-        if (available) item.append(el('span',available,'return-available'));
-        detail.append(item);
-      }
-      section.append(detail);
-    }
+    const pending = ordered.filter(entry => !entry.available && !entry.radio.length).map(entry => ({...entry,why:entry.tentative ? 'Participation au séminaire à confirmer' :
+      entry.possible.length ? 'Titre prévu en émission, présence à confirmer' : entry.appointments.length ? 'Déjà inscrit à un rendez-vous' : 'Disponibilité radio à vérifier'}));
+    section.append(line('Libres toute la soirée',free,entry => entry.artist.name,'available-chip'));
+    section.append(line('Après leur émission',filmed,entry => {
+      const after = entry.radio.map(item => item.availableAfter).filter(time => /^\d{2} h \d{2}$/.test(time || '')).sort().at(-1);
+      return entry.artist.name+' · É'+entry.radio.map(item => item.show).join('-')+(after && after > '17 h 00' ? ' · dès '+after : '');
+    },'busy-chip'));
+    if (pending.length) section.append(line('À vérifier',pending,entry => entry.artist.name+' ⓘ','pending-chip'));
     return section;
+  }
+
+  function tuesdayPlanning(all) {
+    const rows = ['17:00','18:30','20:00','21:30'];
+    const wrap = el('div',undefined,'planning-scroll');wrap.setAttribute('tabindex','0');
+    const table = el('table',undefined,'planning-grid');
+    const head = el('tr');head.append(el('th','Créneau'));
+    for (const group of current.teams) head.append(el('th',group.room));
+    table.append(head);
+    for (const start of rows) {
+      const from = slotMinutes(start), to = from + 90;
+      const tr = el('tr');tr.append(el('th',timeLabel(start)+' – '+timeLabel(endTime(start))));
+      for (const group of current.teams) {
+        const booked = all.filter(item => item.roomId === group.id && slotMinutes(item.start) >= from && slotMinutes(item.start) < to);
+        const td = el('td',undefined,booked.length ? 'taken' : 'free');
+        if (!booked.length) td.textContent = 'libre';
+        for (const item of booked) {
+          const names = item.artistIds.map(id => current.artists.find(artist => artist.id === id)?.name).filter(Boolean).join(' + ');
+          td.append(el('span',(item.start !== start ? timeLabel(item.start)+' · ' : '')+(names || 'À préciser')));
+        }
+        tr.append(td);
+      }
+      table.append(tr);
+    }
+    wrap.append(table);return wrap;
   }
 
   function appointmentCard(group,appointment) {
@@ -597,22 +613,15 @@
   function tuesdayRooms() {
     const section = el('section',undefined,'tuesday-rooms');
     section.append(el('h2','Studios · rendez-vous du mardi'),
-      el('p','Séances de 1 h 30 entre 17 h et minuit. Un artiste peut proposer un créneau et inviter jusqu’à deux artistes.','tuesday-note'));
+      el('p','Séances de 1 h 30 entre 17 h et minuit. Un artiste propose un créneau et peut inviter jusqu’à deux artistes.','tuesday-note'));
     const rooms = el('div',undefined,'teams');
     const all = Array.isArray(current.appointments) ? current.appointments : [];
+    section.append(tuesdayPlanning(all));
     for (const [index,group] of current.teams.entries()) {
       const card = el('article',undefined,'team studio-room');card.dataset.team = String(index);
       card.append(el('h3',group.room),el('p',group.kind,'room'));
       const appointments = all.filter(item => item.roomId === group.id);
-      const slots = el('div',undefined,'slot-preview');
-      for (const start of ['17:00','18:30','20:00','21:30','22:30']) {
-        const taken = roomTaken(appointments,start);
-        const end = endTime(start);
-        const state = taken ? 'occupé' : 'studio libre';
-        slots.append(el('span',timeLabel(start)+' – '+timeLabel(end)+' · '+state,
-          'slot-chip'+(taken?' occupied':'')));
-      }
-      card.append(slots);
+
       const equipment = el('details',undefined,'studio-details');
       equipment.append(el('summary','Infos du studio et équipe technique'),roomPicture(group),roomConfiguration(group),roles(group,true),
         beatSession(group,tuesdayDate,null,true));card.append(equipment);
@@ -647,11 +656,42 @@
       card.append(el('small',show.call ? 'Convocation : '+clock(show.call) : 'Convocation à confirmer'));
       list.append(card);
     }
-    section.append(list,el('p','Créneaux de tournage · prévoir le trajet en Uber ; les convocations manquantes restent à confirmer.','broadcast-note'));
-    if (day.date === '2026-12-21' || day.date === '2026-12-22') {
-      section.append(el('p','Fowndi · présence prévue à Skyrock ; horaires exacts à confirmer.','availability-pending'));
-    }
+    section.append(list);
     return section;
+  }
+
+  function renderApercu() {
+    if (!apercu) return;
+    const box = el('section',undefined,'apercu');
+    box.append(el('h2','En bref'));
+    const grid = el('div',undefined,'apercu-days');
+    for (const day of current.days) {
+      const card = el('article',undefined,'apercu-day');
+      card.append(el('strong',day.label));
+      if (day.date === tuesdayDate) {
+        const count = Array.isArray(current.appointments) ? current.appointments.length : 0;
+        card.append(el('p','Skyrock : émissions 4 et 5 l’après-midi.'),el('p','Studio de 17 h à minuit sur rendez-vous : '+count+' session'+(count>1?'s':'')+' proposée'+(count>1?'s':'')+' dans les 5 studios.'));
+      } else {
+        if (day.date === '2026-12-21') card.append(el('p','Skyrock : émissions 1, 2 et 3 de 14 h à 17 h.'));
+        const list = el('ul');
+        for (const group of current.teams) {
+          const late = day.date === '2026-12-21' ? group.artistIds.filter(id => (current.radio?.[id] || []).some(item => item.date === day.date && (item.availableAfter || '') > '17 h 00')).length : 0;
+          const li = el('li');li.append(el('b',group.room),el('span',' · '+group.name+' · '+group.artistIds.length+' artiste'+(group.artistIds.length>1?'s':'')+(late ? ', dont '+late+' après 17 h' : '')));
+          list.append(li);
+        }
+        card.append(el('p','Studio de 17 h à minuit, un groupe par studio :'),list);
+      }
+      const go = button('Voir le détail',() => {
+        openDays.add(day.date);
+        const node = programDays.querySelector?.('[data-date="'+day.date+'"]');
+        if (node) {node.open = true;node.scrollIntoView?.({behavior:'smooth',block:'start'});}
+      },'apercu-go');
+      card.append(go);grid.append(card);
+    }
+    const notes = el('details',undefined,'apercu-notes');
+    notes.append(el('summary','À confirmer · '+NOTES.length));
+    const ul = el('ul');for (const note of NOTES) ul.append(el('li',note));notes.append(ul);
+    box.append(grid,notes);apercu.replaceChildren(box);
   }
 
   function render() {
@@ -660,7 +700,7 @@
     if (content === signature) return;
     const playing = Array.from(programDays.querySelectorAll('audio')).map(audio => ({session:audio.dataset.session,
       url:audio.getAttribute('src'),time:audio.currentTime || 0,playing:!audio.paused}));
-    renderStaff();renderDays();
+    renderStaff();renderDays();renderApercu();
     const nodes = current.days.map(day => {
       const section = el('details',undefined,'day-accordion');section.dataset.date = day.date;
       section.open = openDays.has(day.date);
@@ -670,20 +710,18 @@
       section.addEventListener('toggle',() => {if (section.open) openDays.add(day.date);else openDays.delete(day.date);});
       const body = el('div',undefined,'day-body');
       body.append(broadcasts(day));
-      body.append(el('p','Présence prévue au séminaire · Brut : 2 personnes · Dose : 2 personnes · 4 personnes au total pour l’événement.','staff-note'));
       if (day.date === tuesdayDate) {
         body.append(tuesdayAvailability(),tuesdayRooms());section.append(heading,body);return section;
       }
       const head = el('div',undefined,'teams-head');
-      head.append(el('h2','Les 5 équipes · castings des émissions'),
-        el('p','Chaque artiste reste dans le groupe de sa première émission ; les passages radio et les trajets priment sur la présence au studio.'));
-      head.append(el('p','En vert : aucune émission prévue ce jour selon la régie. Autres engagements à confirmer.','availability-legend'));
+      head.append(el('h2','Les 5 groupes en studio · 17 h – minuit'),
+        el('p','Fond vert : pas d’émission ce jour. Les autres passent d’abord à Skyrock puis rejoignent leur groupe.','availability-legend'));
       body.append(head);
-      const conflicts=groupConflicts(day.date);if(conflicts)body.append(conflicts);
+      const conflicts=groupConflicts(day.date);if(conflicts){const fold=el('details',undefined,'conflict-fold');fold.append(el('summary','Points à vérifier · '+conflicts.querySelectorAll('li').length),conflicts);body.append(fold);}
       const teams = el('div',undefined,'teams');
       for (const [index,group] of current.teams.entries()) {
         const card = el('article',undefined,'team');card.dataset.team = String(index);
-        card.append(el('h3',group.name),el('p','Émission '+(index+1)+' · '+group.room+' · '+group.kind,'room'),roomPicture(group));
+        card.append(el('h3',group.name),el('p',group.room+' · '+group.kind,'room'));
         const packLink = el('a','Ouvrir et partager le pack de prods');packLink.href='../packs/?g='+index+'&date='+encodeURIComponent(day.date)+'&v=20261214-prods1';packLink.target='_blank';packLink.rel='noopener noreferrer';card.append(packLink);
         card.append(el('p',group.artistIds.length+' artiste'+(group.artistIds.length>1?'s':''),'group-count'));
         const names = group.artistIds.map(id => current.artists.find(artist => artist.id === id)?.name?.toLowerCase());
@@ -693,7 +731,11 @@
         if (group.id === 'constellations' && names.includes('shado chris')) {
           card.append(el('p','Collaborations à organiser : Shado Chris avec MD et Didi B.','collaboration-note'));
         }
-        card.append(roomConfiguration(group),members(group,day.date),roles(group),beatSession(group,day.date));teams.append(card);
+        const prods = el('details',undefined,'session-fold');
+        const chosenCount = (group.beats?.[day.date] || []).length;
+        prods.append(el('summary','Prods de la session · '+chosenCount),beatSession(group,day.date));
+        prods.addEventListener('dragover',() => {if (dragged) prods.open = true;});
+        card.append(members(group,day.date),roles(group),prods,roomConfiguration(group));teams.append(card);
       }
       body.append(teams);section.append(heading,body);return section;
     });

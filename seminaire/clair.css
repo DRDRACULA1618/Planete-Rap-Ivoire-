@@ -1,0 +1,41 @@
+/* Mise en page allégée du programme Studio & Séminaire (16 déc.) */
+/* En bref */
+.apercu{margin:0 0 1.4rem}.apercu h2{margin:0 0 .7rem}
+.apercu-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.7rem}
+.apercu-day{display:flex;flex-direction:column;gap:.35rem;background:#171715;border:1px solid #2D2C29;border-top:4px solid #FFCC00;border-radius:.8rem;padding:.8rem .9rem}
+.apercu-day>strong{font-size:1.05rem}.apercu-day p{margin:0;color:#CFCCC4;font-size:.85rem}
+.apercu-day ul{margin:.1rem 0 .3rem;padding:0;list-style:none;display:grid;gap:.25rem;font-size:.82rem;color:#CFCCC4}.apercu-day li b{color:#fff}
+.apercu-go{margin-top:auto;align-self:flex-start;background:transparent;border:1px solid #4A4843;color:#fff;border-radius:.5rem;padding:.4rem .7rem;font-size:.8rem;cursor:pointer}
+.apercu-notes{margin-top:.7rem;border:1px solid #FFCC0055;border-radius:.6rem;padding:.55rem .8rem;background:#16150f}
+.apercu-notes summary{cursor:pointer;color:#FFDE5C;font-weight:700}.apercu-notes ul{margin:.5rem 0 0;padding-left:1.1rem;font-size:.85rem;color:#E4E1D9;display:grid;gap:.25rem}
+/* Équipe technique repliée */
+.staff-fold{border:1px solid #2D2C29;border-radius:.8rem;background:#171715;padding:.6rem .9rem;margin-bottom:1rem}
+.staff-fold>summary{cursor:pointer;display:flex;gap:.6rem;align-items:baseline;flex-wrap:wrap}.staff-fold[open]>summary{margin-bottom:.7rem}
+/* Lecteur des prods dans la colonne, plus par-dessus la page */
+.floating-playlist{position:static;width:auto;max-height:none;margin-top:.8rem;box-shadow:none}body{padding-bottom:0}
+/* Cartes de groupe plus légères */
+.team .room{margin-bottom:.5rem}.team .group-count{font-size:.75rem;color:#A9A69E;margin:.2rem 0}
+.member{padding:.45rem .55rem;align-items:center}.member .portrait{width:2.2rem;height:2.2rem}
+.member-main{display:flex;flex-wrap:wrap;gap:.15rem .5rem;align-items:center}.member-name-line{flex-basis:100%}
+.member-main>span{font-size:.72rem;padding:0;border:0;background:none}
+.radio-conflict{color:#FF8A8D}.return-available{color:#CFCCC4}.group-conflict{color:#FFDE5C}
+.artist-drop{display:none}.drag-artist .artist-drop{display:block}
+.artist-move>summary{font-size:.72rem}
+.session-fold,.room-config,.conflict-fold{margin:.6rem 0 0;border-top:1px solid #2D2C29;padding-top:.5rem}
+.session-fold>summary,.conflict-fold>summary{cursor:pointer;color:#FFDE5C;font-size:.85rem;font-weight:700}
+.conflict-fold .conflict-summary>strong{display:none}
+.roles{gap:.4rem}.roles label{font-size:.72rem}
+/* Mardi */
+.dispo-row{display:grid;grid-template-columns:12rem 1fr;gap:.6rem;align-items:start;padding:.5rem 0;border-top:1px solid #2D2C29}
+.dispo-row>strong{font-size:.85rem;padding-top:.2rem}
+.busy-chip,.pending-chip{display:inline-block;padding:.2rem .6rem;border-radius:999px;font-size:.78rem;border:1px solid #6E3A3C;background:#241415;color:#FFC9CA}
+.pending-chip{border-color:#6b5a00;background:#1f1b0a;color:#FFE27A;cursor:help}
+.planning-scroll{overflow-x:auto;margin:.8rem 0 1rem;border:1px solid #2D2C29;border-radius:.7rem}
+.planning-grid{width:100%;border-collapse:collapse;font-size:.82rem;min-width:40rem}
+.planning-grid th,.planning-grid td{padding:.5rem .6rem;border-bottom:1px solid #2D2C29;text-align:left;vertical-align:top}
+.planning-grid tr:first-child th{color:#FFDE5C;background:#171715}.planning-grid th{white-space:nowrap;color:#CFCCC4;font-weight:700}
+.planning-grid td.free{color:#6F6D66}.planning-grid td.taken{background:#FFCC0018;color:#fff}.planning-grid td span{display:block}
+.availability-gantt{display:none}
+@media(max-width:40rem){.dispo-row{grid-template-columns:1fr}}
+.return-available{color:#FFDE5C;font-weight:700}.return-available.on-time{display:none}.member .group-conflict{display:none}
+@media(max-width:60rem){#catalog{order:2}}
