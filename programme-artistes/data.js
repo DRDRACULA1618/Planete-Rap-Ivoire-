@@ -86,7 +86,17 @@ const PRI = (() => {
       const ex = x.equipe ? ordre.indexOf(x.equipe.id) : 99, ey = y.equipe ? ordre.indexOf(y.equipe.id) : 99;
       return ex - ey || x.nom.localeCompare(y.nom, 'fr');
     });
-    return {artistes, equipes: sem.teams || [], jours: JOURS, maj: sem.updatedAt || null};
+    const nomDe = id => (sem.artists.find(x => x.id === id) || {}).name;
+    const listeEmissions = board.shows.map((s, i) => {
+      const e = emissions[i + 1] || {};
+      const tous = [...showArtists[i]];
+      return {num: i + 1, date: e.date, debut: e.debut, fin: e.fin, convocation: e.convocation,
+        principal: nomDe(s.primaryArtist) || '', invites: tous.filter(id => id !== s.primaryArtist).map(nomDe).filter(Boolean),
+        equipe: (s.staff || []).filter(x => x.name).map(x => x.name + (x.role && x.role !== 'à préciser' ? ' (' + x.role + ')' : '')),
+        influenceurs: (s.influencer || []).map(x => x.name).filter(Boolean)};
+    });
+    const equipeStudio = [...new Set((sem.teams || []).flatMap(t => [t.engineer, t.beatmaker]).concat((sem.staff || []).filter(x => x.name).map(x => x.name + (x.pending ? ' (à confirmer)' : ''))).filter(Boolean))];
+    return {artistes, equipes: sem.teams || [], emissions: listeEmissions, equipeStudio, jours: JOURS, maj: sem.updatedAt || null};
   }
   return {charger, hh, JOURS, ATELIER};
 })();

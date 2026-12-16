@@ -29,12 +29,8 @@ h2{font-size:20px;margin:34px 0 4px}.sous{color:var(--muted);font-size:13px;marg
 </style></head><body><main>
 <nav><a href="../programme-global/">← Programme global</a><span>Planète Rap Ivoire · Paris</span></nav>
 <h1>Le programme<br>de chaque <span>artiste.</span></h1>
-<p class="intro">Une ligne par artiste, sur une vraie échelle d’heures : on voit tout de suite qui est à Skyrock, qui arrive en retard au studio et qui est libre. Chaque artiste a sa propre page, à lui envoyer, avec son programme à télécharger.</p>
+<p class="intro">Chaque artiste a sa propre page, avec son programme à télécharger en PDF ou à ajouter à son agenda. Envoie-lui son lien. La vue d’ensemble heure par heure est dans le <a href="../programme-global/" style="color:var(--y)">programme global</a>.</p>
 <p class="etat" id="etat">Chargement des données de la régie…</p>
-<section><h2>Jour par jour</h2><p class="sous">Clique sur un nom pour ouvrir sa page.</p>
-<div class="tabs" id="tabs"></div><div class="commun" id="commun"></div><div class="gantt" id="gantt"></div>
-<div class="legend"><span><i style="background:var(--radio)"></i>Skyrock</span><span><i style="background:var(--trajet)"></i>Trajet</span><span><i style="background:var(--studio)"></i>Studio</span><span><i style="background:#555;background-image:repeating-linear-gradient(135deg,transparent 0 3px,rgba(0,0,0,.5) 3px 6px)"></i>À confirmer</span></div>
-</section>
 <section><h2>Liens artistes</h2><p class="sous">Le lien ouvre le programme personnel de l’artiste. Il peut le télécharger en PDF ou l’ajouter à son agenda.</p><div class="liens" id="liens"></div></section>
 </main>
 <script src="data.js"></script>
@@ -85,5 +81,5 @@ function liens(){
   const w=document.createElement('a');w.href='https://wa.me/?text='+encodeURIComponent('Salut '+a.nom+' ! Voici ton programme pour Planète Rap Ivoire à Paris, à télécharger ou à ajouter à ton agenda : '+url(a));w.target='_blank';w.rel='noopener';w.textContent='WhatsApp';
   act.append(o,c,w);l.append(im,t,act);return l}));
 }
-PRI.charger().then(d=>{data=d;$('etat').textContent='Données à jour depuis la régie. Les horaires marqués « à confirmer » peuvent encore bouger.';tabs();gantt();liens()}).catch(e=>{$('etat').className='etat err';$('etat').textContent='Impossible de charger la régie. Recharge la page.'});
+PRI.charger().then(d=>{data=d;$('etat').textContent='Données à jour depuis la régie. Les horaires marqués « à confirmer » peuvent encore bouger.';liens()}).catch(e=>{$('etat').className='etat err';$('etat').textContent='Impossible de charger la régie. Recharge la page.'});
 </script></body></html>
