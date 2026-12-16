@@ -70,7 +70,7 @@ footer{margin-top:34px;border-top:1px solid var(--line);padding-top:16px;color:v
 <details class="texte" id="texte"><summary>Afficher le programme en texte</summary><pre id="pre"></pre></details>
 <footer>Programme mis à jour automatiquement depuis la régie. Les horaires de voyage, les convocations et les trajets marqués « à confirmer » peuvent encore bouger.</footer>
 </main>
-<script src="../programme-artistes/data.js"></script>
+<script src="../programme-artistes/data.js?v=3"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -94,7 +94,7 @@ function enBref(){
   const ul=el('ul','etapes');
   for(const [h,t,d,type] of BREF[j.date]){const li=el('li');const x=el('div','t '+type);x.append(el('b',null,t),el('small',null,d));li.append(el('span','h',h),x);ul.append(li)}
   if(data){const em=data.emissions.filter(e=>e.date===j.date);if(em.length){const li=el('li');const x=el('div','t radio');x.append(el('b',null,'À l’antenne'),el('small',null,em.map(e=>'É'+e.num+' '+e.principal).join(' · ')));li.append(el('span','h',''),x);ul.insertBefore(li,ul.children[2]||null)}}
-  const b=el('button',null,'Voir le détail →');b.onclick=()=>{jour=j.date;detail();$('detail').scrollIntoView({behavior:'smooth'})};
+  const b=el('button',null,'Voir le détail →');b.onclick=()=>{jour=j.date;$('detail').scrollIntoView({behavior:'smooth'});try{detail()}catch(e){console.error(e)}};
   c.append(ul,b);return c}));
 }
 function tabs(){$('tabs').replaceChildren(...PRI.JOURS.map(j=>{const b=el('button',null,j.label);b.setAttribute('aria-pressed',String(j.date===jour));b.onclick=()=>{jour=j.date;detail()};return b}))}
@@ -176,5 +176,5 @@ async function copier(v){if(!data){$('feedback').textContent='Les données ne so
 $('copy').onclick=()=>copier('PROGRAMME GLOBAL · PLANÈTE RAP IVOIRE\n\n'+texte());
 $('mail').onclick=()=>copier('Objet : Planète Rap Ivoire — programme global\n\nBonjour à tous,\n\nVoici le programme prévisionnel du déplacement et des activités.\n\n'+texte()+'\n\nChaque artiste a aussi son programme personnel, à télécharger ou à ajouter à son agenda. Les convocations individuelles et les informations de voyage seront précisées.\n\nBien à vous,\nGaoussou.');
 enBref();tabs();
-PRI.charger().then(d=>{data=d;enBref();detail();$('pre').textContent=texte()}).catch(()=>{$('jourDetail').replaceChildren(el('p','sous err','Impossible de charger la régie. Recharge la page.'))});
+PRI.charger().then(d=>{if(!d.emissions)d.emissions=[];data=d;enBref();detail();$('pre').textContent=texte()}).catch(()=>{$('jourDetail').replaceChildren(el('p','sous err','Impossible de charger la régie. Recharge la page.'))});
 </script></body></html>
