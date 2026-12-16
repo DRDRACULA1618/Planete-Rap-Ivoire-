@@ -10,6 +10,7 @@ const PRI = (() => {
     {date: '2026-12-22', court: 'Mar 22', label: 'Mardi 22 décembre'}
   ];
   const ATELIER = 'Atelier Saint-Jacques';
+  const HOTEL = 'Hôtel Observatoire Luxembourg, 107 boulevard Saint-Michel, Paris 5e';
   // Artistes qui vivent déjà en France : pas de vol aller ni retour.
   const DEJA_EN_FRANCE = new Set(['roster-krm', 'roster-d2r', 'roster-elyaquim', 'roster-md', 'roster-purple-pix', 'roster-noj']);
   const min = t => { if (!t) return null; const m = String(t).match(/(\d{1,2})\s*(?:h|:)\s*(\d{2})?/); return m ? (+m[1]) * 60 + (+(m[2] || 0)) : null; };
@@ -46,11 +47,11 @@ const PRI = (() => {
       if (surPlace) J('2026-12-19').items.push({debut: null, titre: 'Pas de voyage pour toi', detail: 'Tu es déjà en France. Le reste de l’équipe arrive d’Abidjan ce soir. Rendez-vous ' + (equipe ? 'dimanche à l’' + ATELIER + '.' : 'pour ton émission.'), type: 'libre'});
       else J('2026-12-19').items.push(
         {debut: 15 * 60, titre: 'Départ d’Abidjan', detail: 'Heure d’Abidjan. Vol Air France vers Paris, référence du vol à confirmer.', type: 'voyage', approx: true},
-        {debut: 21 * 60, titre: 'Arrivée à Paris', detail: 'Heure d’Abidjan (22 h à Paris), à confirmer. Installation à l’hôtel.', type: 'voyage', approx: true}
+        {debut: 21 * 60, titre: 'Arrivée à Paris', detail: 'Heure d’Abidjan (22 h à Paris), à confirmer. Installation à l’' + HOTEL + '.', type: 'voyage', approx: true}
       );
       // Dimanche : séminaire
       if (equipe) J('2026-12-20').items.push(
-        {debut: 16 * 60 + 15, titre: (surPlace ? 'Arrivée à l’' : 'Départ pour l’') + ATELIER, detail: surPlace ? 'Rendez-vous sur place, heure à confirmer.' : 'Trajet depuis l’hôtel, heure à confirmer.', type: 'trajet', approx: true},
+        {debut: 16 * 60 + 15, titre: (surPlace ? 'Arrivée à l’' : 'Départ pour l’') + ATELIER, detail: surPlace ? 'Rendez-vous sur place, heure à confirmer.' : 'Depuis l’hôtel, à quelques minutes à pied de l’Atelier. Heure à confirmer.', type: 'trajet', approx: true},
         {debut: 17 * 60, fin: 24 * 60, titre: 'Studio · ' + equipe.name, detail: ATELIER + ', ' + equipe.room + '. Production, écriture et enregistrement.', type: 'studio'}
       ); else J('2026-12-20').items.push({debut: null, titre: 'Quartier libre', detail: 'Pas de session studio prévue pour toi ce jour-là.', type: 'libre'});
       // Lundi et mardi : radio puis studio
@@ -74,7 +75,7 @@ const PRI = (() => {
         if (equipe) {
           const debutStudio = Math.max(17 * 60, dispo || 0);
           if (dispo && dispo > 17 * 60) jour.items.push({debut: dispo - transfert, titre: 'Trajet vers l’' + ATELIER, detail: 'De Skyrock au studio, arrivée estimée à ' + hh(dispo) + '.', type: 'trajet', approx: true});
-          else if (!slots.length) jour.items.push({debut: 16 * 60 + 15, titre: (surPlace ? 'Arrivée à l’' : 'Départ pour l’') + ATELIER, detail: surPlace ? 'Rendez-vous sur place, heure à confirmer.' : 'Trajet depuis l’hôtel, heure à confirmer.', type: 'trajet', approx: true});
+          else if (!slots.length) jour.items.push({debut: 16 * 60 + 15, titre: (surPlace ? 'Arrivée à l’' : 'Départ pour l’') + ATELIER, detail: surPlace ? 'Rendez-vous sur place, heure à confirmer.' : 'Depuis l’hôtel, à quelques minutes à pied de l’Atelier. Heure à confirmer.', type: 'trajet', approx: true});
           if (d === '2026-12-21') jour.items.push({debut: debutStudio, fin: 24 * 60, titre: 'Studio · ' + equipe.name, detail: ATELIER + ', ' + equipe.room + (dispo && dispo > 17 * 60 ? '. Tu rejoins ton groupe après ton émission.' : '.'), type: 'studio'});
           else jour.items.push({debut: debutStudio, fin: 24 * 60, titre: 'Studio sur rendez-vous', detail: ATELIER + '. Séances de 1 h 30, ton horaire te sera communiqué.', type: 'studio', approx: true});
         }
