@@ -5,7 +5,7 @@ const StudioProgram = (() => {
     {key: 'lundi', date: '2026-12-21', label: 'Lundi 21 décembre', shows: [0, 1, 2]},
     {key: 'mardi', date: '2026-12-22', label: 'Mardi 22 décembre', shows: [3, 4]}
   ];
-  const themes = ['La nouvelle génération', 'Ameka Zrai', 'Dre A / Les Girls', 'TRK', 'Sindika'];
+  const themes = ['Ameka Zrai', 'La nouvelle génération', 'Dre A / Les Girls', 'TRK', 'Sindika'];
   const artistNames = [
     'TRK', 'Ameka Zrai', 'Sindika', 'OG Mahilet', 'Goh Dedi', 'KRM', 'L’Oiseau Rare',
     'THB', 'Hoodbaby', 'Big Chekete', 'LA M1M1', 'Bad Jess', 'Rbib', 'Dre A',
