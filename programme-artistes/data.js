@@ -78,8 +78,9 @@ const PRI = (() => {
         const jour = J(d), slots = radio.filter(x => x.date === d).sort((x, y) => x.show - y.show);
         let dispo = null;
         if (slots.length) {
-          const dep = min(slots[0].unavailableFrom);
-          jour.items.push({debut: dep, titre: 'Départ pour Skyrock', detail: 'Trajet d’environ ' + transfert + ' min.', type: 'trajet'});
+          const departConfirme = id === trkId && d === '2026-12-22';
+          const dep = departConfirme ? 11 * 60 + 45 : min(slots[0].unavailableFrom);
+          jour.items.push({debut: dep, titre: departConfirme ? 'Départ de l’hôtel pour Skyrock' : 'Départ pour Skyrock', detail: departConfirme ? 'Départ de l’hôtel confirmé à 11 h 45.' : 'Trajet d’environ ' + transfert + ' min.', type: 'trajet', heureConfirmee: departConfirme});
           slots.forEach((s, k) => {
             const e = emissions[s.show] || {};
             const conv = k === 0 ? (e.convocation != null ? e.convocation : (dep != null ? dep + transfert : null)) : null;
@@ -96,7 +97,7 @@ const PRI = (() => {
           if (dispo && slots.length) jour.items.push({debut: dispo - transfert, fin: dispo, titre: 'Trajet vers l’' + ATELIER, detail: 'De Skyrock au studio, arrivée estimée à ' + hh(dispo) + '.', type: 'trajet', approx: true});
           else if (!slots.length) jour.items.push({debut: 16 * 60 + 15, titre: (surPlace ? 'Arrivée à l’' : 'Départ pour l’') + ATELIER, detail: surPlace ? 'Rendez-vous sur place, heure à confirmer.' : 'Trajet depuis l’hôtel, heure à confirmer.', type: 'trajet', approx: true});
           if (d === '2026-12-21') jour.items.push({debut: debutStudio, fin: 24 * 60, titre: 'Studio · ' + equipe.name, detail: ATELIER + ', ' + equipe.room + (dispo && dispo > 17 * 60 ? '. Tu rejoins ton groupe après ton émission.' : '.'), type: 'studio'});
-          else jour.items.push({debut: debutStudio, fin: 24 * 60, titre: 'Studio sur rendez-vous', detail: ATELIER + '. Séances de 1 h 30, ton horaire te sera communiqué.', type: 'studio', approx: true});
+          else { const rdvConfirme = id === trkId && d === '2026-12-22'; jour.items.push({debut: debutStudio, fin: 24 * 60, titre: 'Studio sur rendez-vous', detail: ATELIER + (rdvConfirme ? '. Rendez-vous confirmé à 17 h.' : '. Séances de 1 h 30, ton horaire te sera communiqué.'), type: 'studio', approx: !rdvConfirme}); }
         }
         if (!jour.items.length) jour.items.push({debut: null, titre: 'Quartier libre', detail: 'Pas d’émission ni de studio prévus pour toi ce jour-là.', type: 'libre'});
         if (d === '2026-12-22' && !surPlace) jour.items.push({debut: 24 * 60, titre: 'Retour à Abidjan', detail: 'Après minuit. Date et horaire du vol retour à confirmer.', type: 'voyage', approx: true});
@@ -115,9 +116,11 @@ const PRI = (() => {
     const listeEmissions = board.shows.map((s, i) => {
       const e = emissions[i + 1] || {};
       const tous = [...showArtists[i]];
+      const staff = [...(s.staff || [])];
+      if (!staff.some(x => (x.name || '').trim().toLocaleLowerCase('fr') === 'herman')) staff.push({name:'Herman', role:'Diby Production'});
       return {num: i + 1, date: e.date, debut: e.debut, fin: e.fin, convocation: e.convocation,
         principal: nomDe(s.primaryArtist) || '', invites: tous.filter(id => id !== s.primaryArtist).map(nomDe).filter(Boolean),
-        equipe: (s.staff || []).filter(x => x.name).map(x => x.name + (x.role && x.role !== 'à préciser' ? ' (' + x.role + ')' : '')),
+        equipe: staff.filter(x => x.name).map(x => x.name + (x.role && x.role !== 'à préciser' ? ' (' + x.role + ')' : '')),
         influenceurs: (s.influencer || []).map(x => x.name).filter(Boolean)};
     });
     const equipeStudio = [...new Set((sem.teams || []).flatMap(t => [t.engineer, t.beatmaker]).concat((sem.staff || []).filter(x => x.name).map(x => x.name + (x.pending ? ' (à confirmer)' : ''))).filter(Boolean))];
@@ -135,7 +138,7 @@ const PRI = (() => {
       const radio = j.items.filter(it => it.type === 'radio' && it.debut != null).map(it => it.debut);
       const premiere = radio.length ? Math.min(...radio) : Infinity;
       return {...j, items: j.items.map(it => {
-        if (it.type === 'voyage' || it.type === 'libre') return it;
+        if (it.type === 'voyage' || it.type === 'libre' || it.heureConfirmee) return it;
         const x = {...it};
         if (x.type === 'radio') {
           if (x.convocation != null) x.convocation -= avance;
