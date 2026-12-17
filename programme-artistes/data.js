@@ -25,6 +25,27 @@ const PRI = (() => {
     const sem = (await a.json()).seminar, board = (await b.json()).board;
     // Mêmes règles que le programme global : artistes de chaque émission selon la régie.
     const showArtists = board.shows.map(s => new Set([...(s.artist || []), s.primaryArtist].filter(Boolean)));
+    // Présence confirmée de TRK aux deux émissions du mardi 22 décembre.
+    // Cet ajout complète le programme sans modifier les affectations des groupes.
+    const trkId = 'roster-trk';
+    const trkShow = (sem.broadcasts || []).flatMap(d =>
+      d.shows.map(s => ({date: d.date, ...s}))
+    ).find(s => s.date === '2026-12-22' && s.number === 5);
+    if (trkShow && sem.artists.some(a => a.id === trkId) &&
+        min(trkShow.start) != null && min(trkShow.end) != null) {
+      if (showArtists[4]) showArtists[4].add(trkId);
+      sem.radio = sem.radio || {};
+      const appearances = sem.radio[trkId] || (sem.radio[trkId] = []);
+      if (!appearances.some(x => x.date === trkShow.date && x.show === 5)) {
+        const transfert = sem.transferMinutes || 45;
+        appearances.push({
+          date: trkShow.date, show: 5,
+          unavailableFrom: hh(min(trkShow.start) - transfert),
+          availableAfter: hh(min(trkShow.end) + transfert),
+          estimated: false, callUnconfirmed: !trkShow.call, mode: 'En studio'
+        });
+      }
+    }
     const emissions = {};
     (sem.broadcasts || []).forEach(d => d.shows.forEach(s => emissions[s.number] = {date: d.date, debut: min(s.start), fin: min(s.end), convocation: min(s.call)}));
     const equipeDe = {};
@@ -72,7 +93,7 @@ const PRI = (() => {
         });
         if (equipe) {
           const debutStudio = Math.max(17 * 60, dispo || 0);
-          if (dispo && dispo > 17 * 60) jour.items.push({debut: dispo - transfert, titre: 'Trajet vers l’' + ATELIER, detail: 'De Skyrock au studio, arrivée estimée à ' + hh(dispo) + '.', type: 'trajet', approx: true});
+          if (dispo && slots.length) jour.items.push({debut: dispo - transfert, fin: dispo, titre: 'Trajet vers l’' + ATELIER, detail: 'De Skyrock au studio, arrivée estimée à ' + hh(dispo) + '.', type: 'trajet', approx: true});
           else if (!slots.length) jour.items.push({debut: 16 * 60 + 15, titre: (surPlace ? 'Arrivée à l’' : 'Départ pour l’') + ATELIER, detail: surPlace ? 'Rendez-vous sur place, heure à confirmer.' : 'Trajet depuis l’hôtel, heure à confirmer.', type: 'trajet', approx: true});
           if (d === '2026-12-21') jour.items.push({debut: debutStudio, fin: 24 * 60, titre: 'Studio · ' + equipe.name, detail: ATELIER + ', ' + equipe.room + (dispo && dispo > 17 * 60 ? '. Tu rejoins ton groupe après ton émission.' : '.'), type: 'studio'});
           else jour.items.push({debut: debutStudio, fin: 24 * 60, titre: 'Studio sur rendez-vous', detail: ATELIER + '. Séances de 1 h 30, ton horaire te sera communiqué.', type: 'studio', approx: true});
