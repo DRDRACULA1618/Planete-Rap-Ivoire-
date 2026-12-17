@@ -180,7 +180,7 @@ span.track-kind,.card .track-master>span:first-of-type{width:fit-content;border:
 </main>
 <script>
 const readerSettings=new Map();const readerStorage={getItem:key=>readerSettings.get(key)??null,setItem:(key,value)=>readerSettings.set(key,value)};
-const shootDays=[{"key":"lundi","date":"2026-12-21","label":"Lundi 21 décembre","shows":[0,1,2]},{"key":"mardi","date":"2026-12-22","label":"Mardi 22 décembre","shows":[3,4]}];const themes=["La nouvelle génération","Ameka Zrai","Dre A / Les Girls","TRK","Sindika"];const artistAliases={"badjess":["postbadjess","djess"],"lam1m1":["zeinab"]};const artistKey=name => name.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const shootDays=[{"key":"lundi","date":"2026-12-21","label":"Lundi 21 décembre","shows":[0,1,2]},{"key":"mardi","date":"2026-12-22","label":"Mardi 22 décembre","shows":[3,4]}];const themes=["Ameka Zrai","La nouvelle génération","Dre A / Les Girls","TRK","Sindika"];const artistAliases={"badjess":["postbadjess","djess"],"lam1m1":["zeinab"]};const artistKey=name => name.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 function primaryArtist(show) {
     return show.primaryArtist === undefined ? show.artist[0] ?? null : show.primaryArtist;
   }
