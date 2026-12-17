@@ -71,7 +71,7 @@ footer{margin-top:34px;border-top:1px solid var(--line);padding-top:16px;color:v
 <details class="texte" id="texte"><summary>Afficher le programme en texte</summary><pre id="pre"></pre></details>
 <footer>Programme mis à jour automatiquement depuis la régie. Les horaires de voyage, les convocations et les trajets marqués « à confirmer » peuvent encore bouger.</footer>
 </main>
-<script src="../programme-artistes/data.js?v=8"></script>
+<script src="../programme-artistes/data.js?v=9"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -161,7 +161,7 @@ function gantt(box){
   const row=el('div','row');const n=el('a','nom',a.nom);n.href=urlArtiste(a);
   const p=el('div','piste');const blocs=[];
   items.forEach((it,i)=>{if(it.debut==null||it.type==='voyage'||it.type==='libre')return;let d=it.debut,f=it.fin;
-   if(it.type==='trajet'){const nx=items.slice(i+1).find(x=>x.debut!=null&&x.debut>d);f=nx?nx.debut:d+45}
+   if(it.type==='trajet'){const nx=items.slice(i+1).find(x=>x.debut!=null&&x.debut>d);f=it.fin!=null?it.fin:(nx?nx.debut:d+45)}
    if(f!=null&&f>H0)blocs.push({d,f,it})});
   for(const {d,f,it} of blocs){const b=el('div','b '+it.type+(it.approx?' approx':''));b.style.left=pct(d)+'%';b.style.width=Math.max(pct(f)-pct(d),1.2)+'%';b.title=it.titre+' · '+plage(d,f);b.textContent=it.type==='radio'?'É'+(it.emission||''):it.type==='studio'?'Studio':'';p.append(b)}
   if(!blocs.length){const s=el('div',null,'Quartier libre');s.style.cssText='font-size:12px;color:#8a877f;line-height:22px;padding-left:8px';p.append(s)}
