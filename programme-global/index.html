@@ -33,6 +33,7 @@ h3.bloc-t{font-size:15px;margin:22px 0 8px;color:#fff}h3.bloc-t small{color:var(
 .carte .h{font-size:12px;color:var(--muted);font-weight:700}.carte b.titre{display:block;font-size:17px;margin:2px 0 6px}
 .carte dl{margin:0;font-size:13px}.carte dt{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.07em;margin-top:8px}.carte dd{margin:2px 0 0}
 .tard{color:#ffd966}
+.cast-links{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:5px;color:#c9c6bd}.cast-links li{padding:5px 8px;border-radius:6px;background:#24231e;line-height:1.35}.cast-links b{color:#f6f4ee}
 .gantt{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;overflow-x:auto}
 .row{display:grid;grid-template-columns:150px minmax(520px,1fr);align-items:center;gap:10px;min-height:28px}
 .row.head{font-size:11px;color:var(--muted)}.axe{position:relative;height:18px}.axe span{position:absolute;transform:translateX(-50%);white-space:nowrap}
@@ -113,6 +114,15 @@ function cartesEmissions(box){
   c.append(dl);g.append(c)}
  box.append(g);
 }
+// Les invités restent rattachés à leur groupe initial, même s’ils participent à une autre émission.
+function autresDuCasting(eq){
+ const numero=data.equipes.findIndex(e=>e.id===eq.id)+1;
+ const emission=data.emissions.find(e=>e.num===numero);
+ if(!emission)return [];
+ const noms=new Set([emission.principal,...emission.invites].filter(Boolean));
+ return data.artistes.filter(a=>noms.has(a.nom)&&(!a.equipe||a.equipe.id!==eq.id))
+  .map(a=>({nom:a.nom,groupe:a.equipe?a.equipe.name:'Groupe à définir'}));
+}
 function cartesStudio(box){
  if(jour==='2026-12-19')return;
  const t=el('h3','bloc-t','À l’Atelier Saint-Jacques');t.append(el('small',null,jour==='2026-12-22'?'17 h – minuit, sur rendez-vous':'17 h – minuit'));box.append(t);
@@ -124,6 +134,13 @@ function cartesStudio(box){
   for(const a of membres){const s=itemsDe(a,jour).find(x=>x.type==='studio');if(!s)continue;(s.debut>17*60?tard:presents).push(s.debut>17*60?a.nom+' vers '+hh(s.debut):a.nom)}
   dl.append(el('dt',null,'Dès 17 h ('+presents.length+')'),el('dd',null,presents.join(', ')||'Personne'));
   if(tard.length){dl.append(el('dt',null,'Arrivent après leur émission'));dl.append(el('dd','tard',tard.join(', ')))}
+  const autres=autresDuCasting(eq);
+  if(autres.length){
+   dl.append(el('dt',null,'Autres artistes de l’émission '+(data.equipes.findIndex(e=>e.id===eq.id)+1)+' · leur groupe au séminaire'));
+   const dd=el('dd');const ul=el('ul','cast-links');
+   for(const a of autres){const li=el('li');li.append(el('b',null,a.nom),document.createTextNode(' · '+a.groupe));ul.append(li)}
+   dd.append(ul);dl.append(dd);
+  }
   const enc=[eq.engineer&&'Ingé son : '+eq.engineer,eq.beatmaker&&'Beatmaker : '+eq.beatmaker].filter(Boolean).join(' · ');
   if(enc){dl.append(el('dt',null,'Encadrement'),el('dd',null,enc))}
   c.append(dl);g.append(c)}
@@ -170,7 +187,8 @@ function texte(){
   if(j.date!=='2026-12-19'){L.push('','Atelier Saint-Jacques · 17 h – minuit'+(j.date==='2026-12-22'?' (sur rendez-vous)':''));
    for(const eq of data.equipes){const m=data.artistes.filter(a=>a.equipe&&a.equipe.id===eq.id);if(!m.length)continue;
     const noms=m.map(a=>{const s=itemsDe(a,j.date).find(x=>x.type==='studio');return s&&s.debut>17*60?a.nom+' (arrive vers '+hh(s.debut)+')':a.nom});
-    L.push('• '+eq.name+' ('+eq.room+') : '+noms.join(', '))}}
+    L.push('• '+eq.name+' ('+eq.room+') : '+noms.join(', '));
+    const autres=autresDuCasting(eq);if(autres.length)L.push('  Autres artistes de l’émission '+(data.equipes.findIndex(e=>e.id===eq.id)+1)+' : '+autres.map(a=>a.nom+' — '+a.groupe).join(', '))}}
   L.push('','');
  }
  return L.join('\n').trim();
