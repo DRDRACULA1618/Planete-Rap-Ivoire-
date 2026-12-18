@@ -101,7 +101,7 @@ const PRI = (() => {
         }
         if (!jour.items.length) jour.items.push({debut: null, titre: 'Quartier libre', detail: 'Pas d’émission ni de studio prévus pour toi ce jour-là.', type: 'libre'});
         if (d === '2026-12-22' && !surPlace) jour.items.push({debut: null, titre: 'Retour à Abidjan', detail: 'Après le séminaire. Date et horaire du vol retour à confirmer.', type: 'voyage', approx: true});
-        jour.items.sort((x, y) => (x.debut == null ? -1 : x.debut) - (y.debut == null ? -1 : y.debut));
+        jour.items.sort((x, y) => (x.debut == null ? (x.titre === 'Retour à Abidjan' ? Infinity : -1) : x.debut) - (y.debut == null ? (y.titre === 'Retour à Abidjan' ? Infinity : -1) : y.debut));
       }
       const em = [...new Set(radio.map(x => x.show))].sort();
       if (surPlace) jours.forEach(j => { j.items = j.items.filter(i => !i.titre.startsWith('Arrivée à l’')); });
