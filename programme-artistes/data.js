@@ -84,7 +84,7 @@ const PRI = (() => {
           slots.forEach((s, k) => {
             const e = emissions[s.show] || {};
             const conv = k === 0 ? (e.convocation != null ? e.convocation : (dep != null ? dep + transfert : null)) : null;
-            jour.items.push({debut: e.debut, fin: e.fin, convocation: conv, titre: 'Planète Rap · émission ' + s.show, detail: k > 0 ? 'Tu restes à Skyrock entre les deux émissions.' : (e.convocation != null ? 'Convocation à ' + hh(e.convocation) + ' à Skyrock.' : 'Arrivée à Skyrock vers ' + hh(conv) + ', heure de convocation à confirmer.'), type: 'radio', approx: !!s.callUnconfirmed, emission: s.show});
+            jour.items.push({debut: e.debut, fin: e.fin, convocation: conv, titre: 'Planète Rap · émission ' + s.show, detail: k > 0 ? '' : (e.convocation != null ? 'Convocation à ' + hh(e.convocation) + ' à Skyrock.' : 'Arrivée à Skyrock vers ' + hh(conv) + ', heure de convocation à confirmer.'), type: 'radio', approx: !!s.callUnconfirmed, emission: s.show});
           });
           dispo = min(slots[slots.length - 1].availableAfter);
         }
@@ -138,7 +138,7 @@ const PRI = (() => {
         slots.forEach((n, k) => {
           const e = emissions[n] || {};
           jour.items.push({debut: e.debut, fin: e.fin, convocation: k === 0 ? conv : null, titre: 'Planète Rap · émission ' + n + ' (DJ)',
-            detail: k > 0 ? 'Tu restes à Skyrock entre les émissions.' : (e.convocation != null ? 'Convocation à ' + hh(e.convocation) + ' à Skyrock.' : 'Arrivée à Skyrock vers ' + hh(conv) + ', heure de convocation à confirmer.'),
+            detail: k > 0 ? '' : (e.convocation != null ? 'Convocation à ' + hh(e.convocation) + ' à Skyrock.' : 'Arrivée à Skyrock vers ' + hh(conv) + ', heure de convocation à confirmer.'),
             type: 'radio', approx: k === 0 && e.convocation == null, emission: n});
         });
       }
