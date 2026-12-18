@@ -65,12 +65,12 @@ const PRI = (() => {
       const surPlace = DEJA_EN_FRANCE.has(id);
       if (surPlace) J('2026-12-19').items.push({debut: null, titre: 'Pas de voyage pour toi', detail: 'Tu es déjà en France. Le reste de l’équipe arrive d’Abidjan ce soir. Rendez-vous ' + (equipe ? 'dimanche à l’' + ATELIER + '.' : 'pour ton émission.'), type: 'libre'});
       else J('2026-12-19').items.push(
-        {debut: 15 * 60, titre: 'Départ d’Abidjan', detail: 'Heure d’Abidjan. Vol Air France vers Paris, référence du vol à confirmer.', type: 'voyage', approx: true},
-        {debut: 21 * 60, titre: 'Arrivée à Paris', detail: 'Heure d’Abidjan (22 h à Paris), à confirmer. Installation à l’hôtel.', type: 'voyage', approx: true}
+        {debut: 15 * 60, titre: 'Départ d’Abidjan', detail: 'Heure d’Abidjan.', type: 'voyage', approx: true},
+        {debut: 21 * 60, titre: 'Arrivée à Paris', detail: 'Heure d’Abidjan (22 h à Paris).', type: 'voyage', approx: true}
       );
       // Dimanche : séminaire
       if (equipe) J('2026-12-20').items.push(
-        {debut: null, titre: (surPlace ? 'Arrivée à l’' : 'Départ pour l’') + ATELIER, detail: surPlace ? 'Rendez-vous sur place, heure à confirmer.' : 'Horaire de départ et trajet à confirmer.', type: 'trajet', approx: true},
+        {debut: null, titre: (surPlace ? 'Arrivée à l’' : 'Départ pour l’') + ATELIER, detail: surPlace ? '' : '', type: 'trajet', approx: true},
         {debut: 20 * 60, fin: 27 * 60, titre: 'Studio · ' + equipe.name, detail: ATELIER + ', ' + equipe.room + '. Production, écriture et enregistrement.', type: 'studio'}
       ); else J('2026-12-20').items.push({debut: null, titre: 'Quartier libre', detail: 'Pas de session studio prévue pour toi ce jour-là.', type: 'libre'});
       // Lundi et mardi : radio puis studio
@@ -95,12 +95,12 @@ const PRI = (() => {
         if (equipe) {
           const debutStudio = Math.max(20 * 60, dispo || 0);
           if (dispo && slots.length) jour.items.push({debut: dispo - transfert, fin: dispo, titre: 'Trajet vers l’' + ATELIER, detail: 'De Skyrock au studio, arrivée estimée à ' + hh(dispo) + '.', type: 'trajet', approx: true});
-          else if (!slots.length) jour.items.push({debut: null, titre: (surPlace ? 'Arrivée à l’' : 'Départ pour l’') + ATELIER, detail: surPlace ? 'Rendez-vous sur place, heure à confirmer.' : 'Horaire de départ et trajet à confirmer.', type: 'trajet', approx: true});
+          else if (!slots.length) jour.items.push({debut: null, titre: (surPlace ? 'Arrivée à l’' : 'Départ pour l’') + ATELIER, detail: surPlace ? '' : '', type: 'trajet', approx: true});
           if (d === '2026-12-21') jour.items.push({debut: debutStudio, fin: 27 * 60, titre: 'Studio · ' + equipe.name, detail: ATELIER + ', ' + equipe.room + (dispo && dispo > 20 * 60 ? '. Tu rejoins ton groupe après ton émission.' : '.'), type: 'studio'});
           else { const rdvConfirme = id === trkId && d === '2026-12-22'; jour.items.push({debut: debutStudio, fin: 27 * 60, titre: 'Studio sur rendez-vous', detail: ATELIER + (rdvConfirme ? '. Séminaire à 20 h. Ancien rendez-vous à 17 h : nouvel horaire à confirmer.' : '. Séances de 1 h 30, ton horaire te sera communiqué.'), type: 'studio', approx: true}); }
         }
         if (!jour.items.length) jour.items.push({debut: null, titre: 'Quartier libre', detail: 'Pas d’émission ni de studio prévus pour toi ce jour-là.', type: 'libre'});
-        if (d === '2026-12-22' && !surPlace) jour.items.push({debut: null, titre: 'Retour à Abidjan', detail: 'Après le séminaire. Date et horaire du vol retour à confirmer.', type: 'voyage', approx: true});
+        if (d === '2026-12-22' && !surPlace) jour.items.push({debut: null, titre: 'Retour à Abidjan', detail: '', type: 'voyage', approx: true});
         jour.items.sort((x, y) => (x.debut == null ? (x.titre === 'Retour à Abidjan' ? Infinity : -1) : x.debut) - (y.debut == null ? (y.titre === 'Retour à Abidjan' ? Infinity : -1) : y.debut));
       }
       const nomArtiste = a.name.trim().toLocaleLowerCase('fr');

@@ -71,7 +71,7 @@ footer{margin-top:34px;border-top:1px solid var(--line);padding-top:16px;color:v
 <details class="texte" id="texte"><summary>Afficher le programme en texte</summary><pre id="pre"></pre></details>
 <footer>Programme mis à jour automatiquement depuis la régie. Les horaires de voyage, les convocations et les trajets marqués « à confirmer » peuvent encore bouger.</footer>
 </main>
-<script src="../programme-artistes/data.js?v=12"></script>
+<script src="../programme-artistes/data.js?v=20261218-sobre"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -80,7 +80,7 @@ const hh=m=>PRI.hh(m);
 const plage=(d,f)=>hh(d)+' – '+(hh(f)+(f>=1440?' (lendemain)':''));
 // Le tronc commun, jour par jour.
 const BREF={
-'2026-12-19':[['15 h','Départ d’Abidjan','Vol Air France, référence à confirmer.','voyage'],['21 h','Arrivée à Paris','Heure d’Abidjan (22 h à Paris). Installation à l’hôtel.','voyage'],['Soir','Repos','Quartier libre.','libre']],
+'2026-12-19':[['15 h','Départ d’Abidjan','Heure d’Abidjan.','voyage'],['21 h','Arrivée à Paris','Heure d’Abidjan (22 h à Paris). Installation à l’hôtel.','voyage'],['Soir','Repos','Quartier libre.','libre']],
 '2026-12-20':[['À confirmer','Départ pour l’Atelier','Trajet depuis l’hôtel, heure à confirmer.','trajet'],['20 h – 3 h (lendemain)','Séminaire studio','Atelier Saint-Jacques : les 5 groupes en production et écriture.','studio']],
 '2026-12-21':[['13 h 30','Convocation Skyrock','Pour l’émission 1. Les autres arrivent selon leur émission.','trajet'],['14 h – 17 h','Planète Rap','Émissions 1, 2 et 3.','radio'],['20 h – 3 h (lendemain)','Séminaire studio','Chacun rejoint son groupe après son émission.','studio']],
 '2026-12-22':[['13 h 30','Convocation Skyrock','Pour l’émission 4. Émission 5 : convocation à 15 h.','trajet'],['14 h – 16 h','Planète Rap','Émissions 4 et 5.','radio'],['20 h – 3 h (lendemain)','Studio sur rendez-vous','Séances de 1 h 30.','studio'],['À confirmer','Retour à Abidjan','Vol retour à confirmer.','voyage']]};
