@@ -103,6 +103,17 @@ const PRI = (() => {
         if (d === '2026-12-22' && !surPlace) jour.items.push({debut: null, titre: 'Retour à Abidjan', detail: 'Après le séminaire. Date et horaire du vol retour à confirmer.', type: 'voyage', approx: true});
         jour.items.sort((x, y) => (x.debut == null ? (x.titre === 'Retour à Abidjan' ? Infinity : -1) : x.debut) - (y.debut == null ? (y.titre === 'Retour à Abidjan' ? Infinity : -1) : y.debut));
       }
+      const nomArtiste = a.name.trim().toLocaleLowerCase('fr');
+      const autresStudios = (sem.teams || []).filter(team =>
+        team.id !== equipe?.id && team.beatmaker?.trim().toLocaleLowerCase('fr') === nomArtiste
+      );
+      if (autresStudios.length) {
+        const groupes = autresStudios.map(team => team.name + ' (' + team.room + ')').join(', ');
+        for (const jour of jours) {
+          const session = jour.items.find(item => item.type === 'studio');
+          if (session) session.detail += ' Également beatmaker pour ' + groupes + '.';
+        }
+      }
       const em = [...new Set(radio.map(x => x.show))].sort();
       if (surPlace) jours.forEach(j => { j.items = j.items.filter(i => !i.titre.startsWith('Arrivée à l’')); });
       artistes.push({id, slug: id.replace(/^roster-/, ''), nom: a.name, surPlace, photo: a.media || '', equipe, emissions: em, jours});

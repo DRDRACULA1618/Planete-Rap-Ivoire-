@@ -130,6 +130,7 @@ const SeminarProgram = (() => {
       .sort((a,b) => a.name.localeCompare(b.name,'fr'));
     const beats = studioData.beats || [];
     const validArtists = new Set(artists.map(artist => artist.id));
+    const sindikaId = artists.find(artist => studio.artistKey(artist.name) === 'sindika')?.id;
     const validBeats = new Set(beats.map(beat => beat.id));
     const saved = board.seminar?.teams || {};
     const castOwner = new Map();
@@ -158,8 +159,12 @@ const SeminarProgram = (() => {
         [...new Set((Array.isArray(entry.beats?.[day.date]) && !emptySchedule(day.date) ? entry.beats[day.date] :
           beats.filter((beat,index) => index % groups.length === groupIndex).map(beat => beat.id)).filter(id => validBeats.has(id)))]
       ]));
+      // Shado Chris assure aussi le rôle de beatmaker dans le studio de Sindika.
+      const plannedBeatmaker = group.id === 'constellations' || memberIds.includes(sindikaId)
+        ? 'Shado Chris'
+        : '';
       return {...group,artistIds:memberIds,engineer:typeof entry.engineer === 'string' ? entry.engineer : '',
-        beatmaker:entry.beatmaker || (group.id === 'constellations' ? 'Shado Chris' : ''),beats:byDate};
+        beatmaker:entry.beatmaker || plannedBeatmaker,beats:byDate};
     });
     const staff = staffDefaults.map(item => {
       const saved = board.seminar?.staff?.[item.id];

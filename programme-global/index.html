@@ -71,7 +71,7 @@ footer{margin-top:34px;border-top:1px solid var(--line);padding-top:16px;color:v
 <details class="texte" id="texte"><summary>Afficher le programme en texte</summary><pre id="pre"></pre></details>
 <footer>Programme mis à jour automatiquement depuis la régie. Les horaires de voyage, les convocations et les trajets marqués « à confirmer » peuvent encore bouger.</footer>
 </main>
-<script src="../programme-artistes/data.js?v=11"></script>
+<script src="../programme-artistes/data.js?v=12"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -188,6 +188,7 @@ function texte(){
    for(const eq of data.equipes){const m=data.artistes.filter(a=>a.equipe&&a.equipe.id===eq.id);if(!m.length)continue;
     const noms=m.map(a=>{const s=itemsDe(a,j.date).find(x=>x.type==='studio');return s&&s.debut>20*60?a.nom+' (arrive vers '+hh(s.debut)+')':a.nom});
     L.push('• '+eq.name+' ('+eq.room+') : '+noms.join(', '));
+    if(eq.beatmaker)L.push('  Beatmaker : '+eq.beatmaker);
     const autres=autresDuCasting(eq);if(autres.length)L.push('  Autres artistes de l’émission '+(data.equipes.findIndex(e=>e.id===eq.id)+1)+' : '+autres.map(a=>a.nom+' — '+a.groupe).join(', '))}}
   L.push('','');
  }
