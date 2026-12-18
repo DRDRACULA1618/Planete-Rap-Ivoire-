@@ -180,7 +180,7 @@ span.track-kind,.card .track-master>span:first-of-type{width:fit-content;border:
 </main>
 <script>
 const readerSettings=new Map();const readerStorage={getItem:key=>readerSettings.get(key)??null,setItem:(key,value)=>readerSettings.set(key,value)};
-const shootDays=[{"key":"lundi","date":"2026-12-21","label":"Lundi 21 décembre","shows":[0,2,1]},{"key":"mardi","date":"2026-12-22","label":"Mardi 22 décembre","shows":[3,4]}];const themes=["Ameka Zrai","TRK","Dre A / Les Girls","La nouvelle génération","Sindika"];const artistAliases={"badjess":["postbadjess","djess"],"lam1m1":["zeinab"]};const artistKey=name => name.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const shootDays=[{"key":"lundi","date":"2026-12-21","label":"Lundi 21 décembre","shows":[0,1,2]},{"key":"mardi","date":"2026-12-22","label":"Mardi 22 décembre","shows":[3,4]}];const themes=["Ameka Zrai","Dre A / Les Girls","TRK","La nouvelle génération","Sindika"];const artistAliases={"badjess":["postbadjess","djess"],"lam1m1":["zeinab"]};const artistKey=name => name.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 function primaryArtist(show) {
     return show.primaryArtist === undefined ? show.artist[0] ?? null : show.primaryArtist;
   }
@@ -927,8 +927,8 @@ const dibyProgram=themes.map(theme=>({theme}));
 function personZone(kind,show){const info=peopleKinds[kind];const zone=make('div','','influencer-zone '+kind+'-zone');const head=make('div','','influencer-head');head.append(make('span',info.label,'principal-label'));zone.append(head);const list=show[kind]||[];if(!list.length)zone.append(make('p',info.empty,'influencer-empty'));for(const person of list){const row=make('div','','card influencer-card '+kind+'-card');const details=make('div');details.append(make('b',person.name));if(person[info.key])details.append(make('div',person[info.key],'track-duration'));row.append(details);zone.append(row)}return zone}
 const showInfo = [
  {diffusion: 'Lundi 21 déc.', tournage: 'lundi 21 · créneau 1', guests: ['Nomeledj Diby', 'Franck Kacou']},
- {diffusion: 'Mardi 22 déc.', tournage: 'lundi 21 · créneau 3', guests: []},
- {diffusion: 'Mercredi 23 déc.', tournage: 'lundi 21 · créneau 2', guests: []},
+ {diffusion: 'Mardi 22 déc.', tournage: 'lundi 21 · créneau 2', guests: []},
+ {diffusion: 'Mercredi 23 déc.', tournage: 'lundi 21 · créneau 3', guests: []},
  {diffusion: 'Jeudi 24 déc.', tournage: 'mardi 22 · créneau 1', guests: ['Nomeledj Diby']},
  {diffusion: 'Vendredi 25 déc.', tournage: 'mardi 22 · créneau 2', guests: ['Franck Kacou']}
 ];
