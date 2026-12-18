@@ -2,10 +2,10 @@
 
 const StudioProgram = (() => {
   const shootDays = [
-    {key: 'lundi', date: '2026-12-21', label: 'Lundi 21 décembre', shows: [0, 1, 2]},
+    {key: 'lundi', date: '2026-12-21', label: 'Lundi 21 décembre', shows: [0, 2, 1]},
     {key: 'mardi', date: '2026-12-22', label: 'Mardi 22 décembre', shows: [3, 4]}
   ];
-  const themes = ['Ameka Zrai', 'La nouvelle génération', 'Dre A / Les Girls', 'TRK', 'Sindika'];
+  const themes = ['Ameka Zrai', 'TRK', 'Dre A / Les Girls', 'La nouvelle génération', 'Sindika'];
   const artistNames = [
     'TRK', 'Ameka Zrai', 'Sindika', 'OG Mahilet', 'Goh Dedi', 'KRM', 'L’Oiseau Rare',
     'THB', 'Hoodbaby', 'Big Chekete', 'LA M1M1', 'Bad Jess', 'Rbib', 'Dre A',
@@ -57,8 +57,9 @@ const StudioProgram = (() => {
   // des émissions 2 et 3 restent à confirmer ; leur début sert de référence.
   const filming = [
     {call:'13:30', start:'14:00', startDisplay:'14 h 00', end:'15:00'},
-    {call:null, start:'15:00', startDisplay:'15 h 00', end:'16:00'},
+    // 18/12 : TRK (émission 2) tourne en 3e créneau du lundi, Dre A (émission 3) en 2e.
     {call:null, start:'16:00', startDisplay:'16 h 00', end:'17:00'},
+    {call:null, start:'15:00', startDisplay:'15 h 00', end:'16:00'},
     {call:'13:30', start:'14:00', startDisplay:'14 h 00', end:'15:00'},
     {call:'15:00', start:'15:00', startDisplay:'15 h 00', end:'16:00'}
   ];
