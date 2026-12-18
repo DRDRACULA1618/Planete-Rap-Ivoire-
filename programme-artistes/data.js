@@ -139,7 +139,7 @@ const PRI = (() => {
           const e = emissions[n] || {};
           jour.items.push({debut: e.debut, fin: e.fin, convocation: k === 0 ? conv : null, titre: 'Planète Rap · émission ' + n + ' (DJ)',
             detail: k > 0 ? 'Tu restes à Skyrock entre les émissions.' : (e.convocation != null ? 'Convocation à ' + hh(e.convocation) + ' à Skyrock.' : 'Arrivée à Skyrock vers ' + hh(conv) + ', heure de convocation à confirmer.'),
-            type: 'radio', approx: e.convocation == null, emission: n});
+            type: 'radio', approx: k === 0 && e.convocation == null, emission: n});
         });
       }
       artistes.push({id: slug, slug, nom, surPlace: true, photo: '', equipe: null, emissions: nums.slice().sort((x, y) => x - y), jours, dj: true});
