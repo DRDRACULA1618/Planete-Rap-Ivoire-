@@ -24,7 +24,7 @@ footer{margin-top:30px;font-size:12px;color:#777}
 <footer>Programme mis à jour automatiquement depuis la régie. En cas de doute, demande à l’équipe Diby Production ou Universal Music Africa.</footer>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="data.js?v=20261218-sobre"></script>
+<script src="data.js?v=20261218-pdf"></script>
 <script>
 const box=document.getElementById('contenu');
 const slug=new URLSearchParams(location.search).get('a')||'';
@@ -48,24 +48,29 @@ function propre(t){return String(t).replace(/[’‘]/g,"'").replace(/[«»]/g,'
 function pdf(a){
  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
  let y=20;const L=18,W=174;
- doc.setFillColor(17,17,17);doc.rect(0,0,210,34,'F');doc.setTextColor(255,204,0);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('PLANETE RAP IVOIRE  ·  ABIDJAN -> PARIS  ·  DECEMBRE 2026',L,12);
+ doc.setFillColor(17,17,17);doc.rect(0,0,210,34,'F');doc.setTextColor(255,204,0);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('PLANÈTE RAP IVOIRE  ·  ABIDJAN -> PARIS  ·  DÉCEMBRE 2026',L,12);
  doc.setTextColor(255,255,255);doc.setFontSize(22);doc.text(propre(a.nom),L,24);
- doc.setFontSize(10);doc.setFont('helvetica','normal');doc.text(propre((a.emissions.length?'Emission'+(a.emissions.length>1?'s ':' ')+a.emissions.join(', '):'Pas d\'emission prevue')+(a.equipe?'  ·  Groupe '+a.equipe.name+' ('+a.equipe.room+')':'')),L,30);
+ doc.setFontSize(10);doc.setFont('helvetica','normal');doc.text(propre((a.emissions.length?'Émission'+(a.emissions.length>1?'s ':' ')+a.emissions.join(', '):'Pas d\'émission prévue')+(a.equipe?'  ·  Groupe '+a.equipe.name+' ('+a.equipe.room+')':'')),L,30);
  y=44;doc.setTextColor(30,30,30);
  for(const j of a.jours){
   if(y>260){doc.addPage();y=20}
   doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(150,115,0);doc.text(propre(j.label.toUpperCase()),L,y);y+=6;doc.setTextColor(30,30,30);
   for(const it of j.items){
-   const det=doc.splitTextToSize(propre(it.detail||''),W-32);const h=6+det.length*4.6;
-   if(y+h>285){doc.addPage();y=20}
-   doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(propre(horaire(it)||'-'),L,y);
-   doc.text(propre(it.titre+(it.approx?' (a confirmer)':'')),L+32,y);
-   doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(90,90,90);doc.text(det,L+32,y+4.8);doc.setTextColor(30,30,30);
-   y+=h+2;
+   const C=40;
+   doc.setFont('helvetica','normal');doc.setFontSize(9.5);
+   const det=it.detail?doc.splitTextToSize(propre(it.detail),W-C):[];
+   doc.setFont('helvetica','bold');doc.setFontSize(10);
+   const tit=doc.splitTextToSize(propre(it.titre+(it.approx?' (à confirmer)':'')),W-C);
+   const hor=doc.splitTextToSize(propre(horaire(it)||'-'),C-4);
+   const hg=Math.max(hor.length*4.6,tit.length*4.6+det.length*4.4);
+   if(y+hg>285){doc.addPage();y=20}
+   doc.text(hor,L,y);doc.text(tit,L+C,y);
+   if(det.length){doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(90,90,90);doc.text(det,L+C,y+tit.length*4.6);doc.setTextColor(30,30,30)}
+   y+=hg+3;
   }
   y+=4;
  }
- doc.setFontSize(8);doc.setTextColor(120,120,120);doc.text(propre('Programme genere le '+new Date().toLocaleString('fr-FR')+'. Les horaires a confirmer peuvent changer : '+location.href),L,290,{maxWidth:W});
+ doc.setFontSize(8);doc.setTextColor(120,120,120);doc.text(propre('Programme généré le '+new Date().toLocaleString('fr-FR')+'. Les horaires à confirmer peuvent changer : '+location.href),L,290,{maxWidth:W});
  doc.save('Programme PRI - '+propre(a.nom)+'.pdf');
 }
 function ics(a){
