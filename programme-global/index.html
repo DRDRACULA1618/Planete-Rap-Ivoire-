@@ -71,20 +71,20 @@ footer{margin-top:34px;border-top:1px solid var(--line);padding-top:16px;color:v
 <details class="texte" id="texte"><summary>Afficher le programme en texte</summary><pre id="pre"></pre></details>
 <footer>Programme mis à jour automatiquement depuis la régie. Les horaires de voyage, les convocations et les trajets marqués « à confirmer » peuvent encore bouger.</footer>
 </main>
-<script src="../programme-artistes/data.js?v=10"></script>
+<script src="../programme-artistes/data.js?v=11"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
 const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
 const hh=m=>PRI.hh(m);
-const plage=(d,f)=>hh(d)+' – '+(f>=1440?'minuit':hh(f));
+const plage=(d,f)=>hh(d)+' – '+(hh(f)+(f>=1440?' (lendemain)':''));
 // Le tronc commun, jour par jour.
 const BREF={
 '2026-12-19':[['15 h','Départ d’Abidjan','Vol Air France, référence à confirmer.','voyage'],['21 h','Arrivée à Paris','Heure d’Abidjan (22 h à Paris). Installation à l’hôtel.','voyage'],['Soir','Repos','Quartier libre.','libre']],
-'2026-12-20':[['16 h 15','Départ pour l’Atelier','Trajet depuis l’hôtel, heure à confirmer.','trajet'],['17 h – 0 h','Séminaire studio','Atelier Saint-Jacques : les 5 groupes en production et écriture.','studio']],
-'2026-12-21':[['13 h 30','Convocation Skyrock','Pour l’émission 1. Les autres arrivent selon leur émission.','trajet'],['14 h – 17 h','Planète Rap','Émissions 1, 2 et 3.','radio'],['17 h – 0 h','Séminaire studio','Chacun rejoint son groupe après son émission.','studio']],
-'2026-12-22':[['13 h 30','Convocation Skyrock','Pour l’émission 4. Émission 5 : convocation à 15 h.','trajet'],['14 h – 16 h','Planète Rap','Émissions 4 et 5.','radio'],['17 h – 0 h','Studio sur rendez-vous','Séances de 1 h 30.','studio'],['Après 0 h','Retour à Abidjan','Vol retour à confirmer.','voyage']]};
-const H0=12*60,H1=24*60,pct=m=>((Math.min(Math.max(m,H0),H1)-H0)/(H1-H0)*100);
+'2026-12-20':[['À confirmer','Départ pour l’Atelier','Trajet depuis l’hôtel, heure à confirmer.','trajet'],['20 h – 3 h (lendemain)','Séminaire studio','Atelier Saint-Jacques : les 5 groupes en production et écriture.','studio']],
+'2026-12-21':[['13 h 30','Convocation Skyrock','Pour l’émission 1. Les autres arrivent selon leur émission.','trajet'],['14 h – 17 h','Planète Rap','Émissions 1, 2 et 3.','radio'],['20 h – 3 h (lendemain)','Séminaire studio','Chacun rejoint son groupe après son émission.','studio']],
+'2026-12-22':[['13 h 30','Convocation Skyrock','Pour l’émission 4. Émission 5 : convocation à 15 h.','trajet'],['14 h – 16 h','Planète Rap','Émissions 4 et 5.','radio'],['20 h – 3 h (lendemain)','Studio sur rendez-vous','Séances de 1 h 30.','studio'],['À confirmer','Retour à Abidjan','Vol retour à confirmer.','voyage']]};
+const H0=12*60,H1=27*60,pct=m=>((Math.min(Math.max(m,H0),H1)-H0)/(H1-H0)*100);
 let data=null,jour='2026-12-21';
 const urlArtiste=a=>'../programme-artistes/artiste.html?a='+encodeURIComponent(a.slug);
 const itemsDe=(a,d)=>(a.jours.find(j=>j.date===d)||{items:[]}).items;
@@ -125,14 +125,14 @@ function autresDuCasting(eq){
 }
 function cartesStudio(box){
  if(jour==='2026-12-19')return;
- const t=el('h3','bloc-t','À l’Atelier Saint-Jacques');t.append(el('small',null,jour==='2026-12-22'?'17 h – minuit, sur rendez-vous':'17 h – minuit'));box.append(t);
+ const t=el('h3','bloc-t','À l’Atelier Saint-Jacques');t.append(el('small',null,jour==='2026-12-22'?'20 h – 3 h (lendemain), sur rendez-vous':'20 h – 3 h (lendemain)'));box.append(t);
  const g=el('div','cartes');
  for(const eq of data.equipes){
   const membres=data.artistes.filter(a=>a.equipe&&a.equipe.id===eq.id);if(!membres.length)continue;
   const c=el('article','carte studio');c.append(el('div','h',eq.room+(eq.kind?' · '+eq.kind:'')),el('b','titre',eq.name));
   const dl=el('dl');const presents=[],tard=[];
-  for(const a of membres){const s=itemsDe(a,jour).find(x=>x.type==='studio');if(!s)continue;(s.debut>17*60?tard:presents).push(s.debut>17*60?a.nom+' vers '+hh(s.debut):a.nom)}
-  dl.append(el('dt',null,'Dès 17 h ('+presents.length+')'),el('dd',null,presents.join(', ')||'Personne'));
+  for(const a of membres){const s=itemsDe(a,jour).find(x=>x.type==='studio');if(!s)continue;(s.debut>20*60?tard:presents).push(s.debut>20*60?a.nom+' vers '+hh(s.debut):a.nom)}
+  dl.append(el('dt',null,'Dès 20 h ('+presents.length+')'),el('dd',null,presents.join(', ')||'Personne'));
   if(tard.length){dl.append(el('dt',null,'Arrivent après leur émission'));dl.append(el('dd','tard',tard.join(', ')))}
   const autres=autresDuCasting(eq);
   if(autres.length){
@@ -151,7 +151,7 @@ function gantt(box){
  const t=el('h3','bloc-t','Heure par heure');t.append(el('small',null,'une ligne par artiste, clique sur un nom pour ouvrir son programme'));box.append(t);
  const g=el('div','gantt');
  const head=el('div','row head');const ax=el('div','axe');
- for(let h=12;h<=24;h+=2){const s=el('span',null,(h===24?'0':h)+' h');s.style.left=pct(h*60)+'%';ax.append(s)}
+ for(let h=12;h<=27;h+=3){const s=el('span',null,(h%24)+' h');s.style.left=pct(h*60)+'%';ax.append(s)}
  head.append(el('div'),ax);g.append(head);
  let grp=null;
  for(const a of data.artistes){
@@ -184,9 +184,9 @@ function texte(){
   if(sp.length&&j.date==='2026-12-22')L.push('Déjà en France, pas de vol retour : '+sp.join(', ')+'.');
   const em=data.emissions.filter(e=>e.date===j.date);
   for(const e of em){L.push('','Skyrock · émission '+e.num+' · '+plage(e.debut,e.fin)+(e.convocation!=null?' (convocation '+hh(e.convocation)+')':''),'Artiste principal : '+(e.principal||'à définir'),'Invités : '+(e.invites.join(', ')||'aucun'));if(e.equipe.length)L.push('Équipe : '+e.equipe.join(', '))}
-  if(j.date!=='2026-12-19'){L.push('','Atelier Saint-Jacques · 17 h – minuit'+(j.date==='2026-12-22'?' (sur rendez-vous)':''));
+  if(j.date!=='2026-12-19'){L.push('','Atelier Saint-Jacques · 20 h – 3 h (lendemain)'+(j.date==='2026-12-22'?' (sur rendez-vous)':''));
    for(const eq of data.equipes){const m=data.artistes.filter(a=>a.equipe&&a.equipe.id===eq.id);if(!m.length)continue;
-    const noms=m.map(a=>{const s=itemsDe(a,j.date).find(x=>x.type==='studio');return s&&s.debut>17*60?a.nom+' (arrive vers '+hh(s.debut)+')':a.nom});
+    const noms=m.map(a=>{const s=itemsDe(a,j.date).find(x=>x.type==='studio');return s&&s.debut>20*60?a.nom+' (arrive vers '+hh(s.debut)+')':a.nom});
     L.push('• '+eq.name+' ('+eq.room+') : '+noms.join(', '));
     const autres=autresDuCasting(eq);if(autres.length)L.push('  Autres artistes de l’émission '+(data.equipes.findIndex(e=>e.id===eq.id)+1)+' : '+autres.map(a=>a.nom+' — '+a.groupe).join(', '))}}
   L.push('','');
