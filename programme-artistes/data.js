@@ -70,8 +70,8 @@ const PRI = (() => {
       );
       // Dimanche : séminaire
       if (equipe) J('2026-12-20').items.push(
-        {debut: 16 * 60 + 15, titre: (surPlace ? 'Arrivée à l’' : 'Départ pour l’') + ATELIER, detail: surPlace ? 'Rendez-vous sur place, heure à confirmer.' : 'Trajet depuis l’hôtel, heure à confirmer.', type: 'trajet', approx: true},
-        {debut: 17 * 60, fin: 24 * 60, titre: 'Studio · ' + equipe.name, detail: ATELIER + ', ' + equipe.room + '. Production, écriture et enregistrement.', type: 'studio'}
+        {debut: null, titre: (surPlace ? 'Arrivée à l’' : 'Départ pour l’') + ATELIER, detail: surPlace ? 'Rendez-vous sur place, heure à confirmer.' : 'Horaire de départ et trajet à confirmer.', type: 'trajet', approx: true},
+        {debut: 20 * 60, fin: 27 * 60, titre: 'Studio · ' + equipe.name, detail: ATELIER + ', ' + equipe.room + '. Production, écriture et enregistrement.', type: 'studio'}
       ); else J('2026-12-20').items.push({debut: null, titre: 'Quartier libre', detail: 'Pas de session studio prévue pour toi ce jour-là.', type: 'libre'});
       // Lundi et mardi : radio puis studio
       for (const d of ['2026-12-21', '2026-12-22']) {
@@ -93,14 +93,14 @@ const PRI = (() => {
           jour.items.push({debut: e.debut, fin: e.fin, titre: 'Émission ' + x.show + ' possible', detail: 'Ton passage reste à confirmer.', type: 'radio', approx: true, emission: x.show});
         });
         if (equipe) {
-          const debutStudio = Math.max(17 * 60, dispo || 0);
+          const debutStudio = Math.max(20 * 60, dispo || 0);
           if (dispo && slots.length) jour.items.push({debut: dispo - transfert, fin: dispo, titre: 'Trajet vers l’' + ATELIER, detail: 'De Skyrock au studio, arrivée estimée à ' + hh(dispo) + '.', type: 'trajet', approx: true});
-          else if (!slots.length) jour.items.push({debut: 16 * 60 + 15, titre: (surPlace ? 'Arrivée à l’' : 'Départ pour l’') + ATELIER, detail: surPlace ? 'Rendez-vous sur place, heure à confirmer.' : 'Trajet depuis l’hôtel, heure à confirmer.', type: 'trajet', approx: true});
-          if (d === '2026-12-21') jour.items.push({debut: debutStudio, fin: 24 * 60, titre: 'Studio · ' + equipe.name, detail: ATELIER + ', ' + equipe.room + (dispo && dispo > 17 * 60 ? '. Tu rejoins ton groupe après ton émission.' : '.'), type: 'studio'});
-          else { const rdvConfirme = id === trkId && d === '2026-12-22'; jour.items.push({debut: debutStudio, fin: 24 * 60, titre: 'Studio sur rendez-vous', detail: ATELIER + (rdvConfirme ? '. Rendez-vous confirmé à 17 h.' : '. Séances de 1 h 30, ton horaire te sera communiqué.'), type: 'studio', approx: !rdvConfirme}); }
+          else if (!slots.length) jour.items.push({debut: null, titre: (surPlace ? 'Arrivée à l’' : 'Départ pour l’') + ATELIER, detail: surPlace ? 'Rendez-vous sur place, heure à confirmer.' : 'Horaire de départ et trajet à confirmer.', type: 'trajet', approx: true});
+          if (d === '2026-12-21') jour.items.push({debut: debutStudio, fin: 27 * 60, titre: 'Studio · ' + equipe.name, detail: ATELIER + ', ' + equipe.room + (dispo && dispo > 20 * 60 ? '. Tu rejoins ton groupe après ton émission.' : '.'), type: 'studio'});
+          else { const rdvConfirme = id === trkId && d === '2026-12-22'; jour.items.push({debut: debutStudio, fin: 27 * 60, titre: 'Studio sur rendez-vous', detail: ATELIER + (rdvConfirme ? '. Séminaire à 20 h. Ancien rendez-vous à 17 h : nouvel horaire à confirmer.' : '. Séances de 1 h 30, ton horaire te sera communiqué.'), type: 'studio', approx: true}); }
         }
         if (!jour.items.length) jour.items.push({debut: null, titre: 'Quartier libre', detail: 'Pas d’émission ni de studio prévus pour toi ce jour-là.', type: 'libre'});
-        if (d === '2026-12-22' && !surPlace) jour.items.push({debut: 24 * 60, titre: 'Retour à Abidjan', detail: 'Après minuit. Date et horaire du vol retour à confirmer.', type: 'voyage', approx: true});
+        if (d === '2026-12-22' && !surPlace) jour.items.push({debut: null, titre: 'Retour à Abidjan', detail: 'Après le séminaire. Date et horaire du vol retour à confirmer.', type: 'voyage', approx: true});
         jour.items.sort((x, y) => (x.debut == null ? -1 : x.debut) - (y.debut == null ? -1 : y.debut));
       }
       const em = [...new Set(radio.map(x => x.show))].sort();
@@ -138,7 +138,7 @@ const PRI = (() => {
       const radio = j.items.filter(it => it.type === 'radio' && it.debut != null).map(it => it.debut);
       const premiere = radio.length ? Math.min(...radio) : Infinity;
       return {...j, items: j.items.map(it => {
-        if (it.type === 'voyage' || it.type === 'libre' || it.heureConfirmee) return it;
+        if (it.type === 'voyage' || it.type === 'libre' || it.type === 'studio' || it.heureConfirmee) return it;
         const x = {...it};
         if (x.type === 'radio') {
           if (x.convocation != null) x.convocation -= avance;
