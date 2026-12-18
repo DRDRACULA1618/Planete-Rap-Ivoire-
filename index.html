@@ -1551,7 +1551,7 @@ function renderShow(show,index){
    const badge=make('span',n+'/'+TRACK_LIMIT,'track-count'+(n>TRACK_LIMIT?' over':n===TRACK_LIMIT?' full':''));
    badge.title=n+' morceau(x) programmé(s) en plus du titre d’ouverture · '+TRACK_LIMIT+' attendus';
    heading.append(badge);
-   heading.append(durationBadge(programmed(show).reduce((sum,track)=>sum+trackSeconds(track),0),0,'Durée totale des titres à passer (hors titre d’ouverture)'));
+   heading.append(durationBadge((show.track||[]).filter(track=>!track.kind).reduce((sum,track)=>sum+trackSeconds(track),0),0,'Durée totale des titres à passer (hors titre d’ouverture)'));
   }
   if(key==='free'){
    const total=freeTracks(show).reduce((sum,track)=>sum+trackSeconds(track),0)+(show.free||[]).reduce((sum,entry)=>sum+freeSeconds(show,entry),0);
@@ -1580,7 +1580,7 @@ function renderShow(show,index){
    content.append(slot);
    entries=entries.filter(id=>id!==primary);
   }else{
-   if(key==='track')entries=programmed(show);
+   if(key==='track')entries=(show.track||[]).filter(track=>!track.kind);
    if(key==='free'){
     for(const track of freeTracks(show)){
      const row=make('div','','card entry-card free-track');
@@ -1609,7 +1609,7 @@ function renderShow(show,index){
      const list=board.shows[index][key];
      const position=entryPosition(list,entry);
      if(position>=0)list.splice(position,1);
-    }));if(key==='track'&&!entry.kind&&programmed(show).indexOf(entry)>=TRACK_LIMIT){row.classList.add('over-limit');row.title='Au-delà des '+TRACK_LIMIT+' morceaux programmés'}remove.setAttribute('aria-label','Retirer '+entry.name);const label=(key==='track'?(position+1)+'. ':'')+entry.name+(entry.mode&&key!=='free'?' · '+entry.mode:'');
+    }));if(key==='track'&&!entry.kind&&programmed(show).indexOf(entry)>=TRACK_LIMIT){row.classList.add('over-limit');row.title='Au-delà des '+TRACK_LIMIT+' morceaux programmés'}remove.setAttribute('aria-label','Retirer '+entry.name);const label=(key==='track'?(isSpeech(entry)?'🎙 ':(programmed(show).indexOf(entry)+1)+'. '):'')+entry.name+(entry.mode&&key!=='free'?' · '+entry.mode:'');
     const details=make('div');
     if(key==='track'){const line=make('div','','track-selects');line.append(trackMasterSelect(entry,index));if(!isSpeech(entry))line.append(trackKindSelect(entry,index));details.append(line)}
     if(key==='free'){details.append(freeSelects(entry,index,show));const linked=linkedTrack(show,entry);if(linked){const sec=trackSeconds(linked);details.append(make('div','🎵 Son : '+linked.name+(sec?' · '+clock(sec):''),'free-link'));if(linked.master)details.append(trackMasterSelect(linked,index))}else if(freeSeconds(show,entry))details.append(make('div','⏱ '+clock(freeSeconds(show,entry)),'track-duration'));const target=entry.sound?.type==='beat'?state.items.find(item=>item.id===entry.sound.id):null;if(target)details.append(make('div','🎛️ Instru : '+beatDisplayName(target),'free-link'))}
