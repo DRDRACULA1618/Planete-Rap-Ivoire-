@@ -232,6 +232,7 @@ function addRoster(board){
 }
 
 function trackMasterSelect(track,index) {
+  if(/^DISCOURS\b/i.test(String(track.name||'')))return make('span','Discours · pas de son','track-kind');
   const received=track.masterReceived===true || !!track.master;
   const control=make('div','','track-master');
   control.dataset.received=String(received);
@@ -487,7 +488,8 @@ function peopleSummary(count,big){
  return line;
 }
 const trackKinds=[['','Morceau programmé'],['pbo','Freestyle · PBO'],['pur','Freestyle pur']];
-const programmed=show=>(show.track||[]).filter(track=>!track.kind);
+function isSpeech(track){return /^DISCOURS\b/i.test(String(track&&track.name||''))}
+const programmed=show=>(show.track||[]).filter(track=>!track.kind&&!isSpeech(track));
 const freeModes=['En studio','Appel audio','Visio'];
 function linkedTrack(show,entry){return entry.sound?.type==='track'?(show.track||[]).find(track=>(track.id||track.name)===entry.sound.id):null}
 function freeKind(show,entry){const track=linkedTrack(show,entry);return track?track.kind||'':entry.kind||''}
@@ -1039,7 +1041,7 @@ function renderShow(show,index){
 
     if(key==='track'&&!entry.kind&&programmed(show).indexOf(entry)>=TRACK_LIMIT){row.classList.add('over-limit');row.title='Au-delà des '+TRACK_LIMIT+' morceaux programmés'}const label=(key==='track'?(position+1)+'. ':'')+entry.name+(entry.mode&&key!=='free'?' · '+entry.mode:'');
     const details=make('div');
-    if(key==='track'){const line=make('div','','track-selects');line.append(trackMasterSelect(entry,index),trackKindSelect(entry,index));details.append(line)}
+    if(key==='track'){const line=make('div','','track-selects');line.append(trackMasterSelect(entry,index));if(!isSpeech(entry))line.append(trackKindSelect(entry,index));details.append(line)}
     if(key==='free'){details.append(freeSelects(entry,index,show));const linked=linkedTrack(show,entry);if(linked){const sec=trackSeconds(linked);details.append(make('div','🎵 Son : '+linked.name+(sec?' · '+clock(sec):''),'free-link'));if(linked.master)details.append(trackMasterSelect(linked,index))}else if(freeSeconds(show,entry))details.append(make('div','⏱ '+clock(freeSeconds(show,entry)),'track-duration'));const target=entry.sound?.type==='beat'?state.items.find(item=>item.id===entry.sound.id):null;if(target)details.append(make('div','🎛️ Instru : '+beatDisplayName(target),'free-link'))}
     const nameEl=make('b',label,'entry-title');
     if(entry.duration&&key==='track')nameEl.append(make('span',' · '+entry.duration,'track-duration inline'));
