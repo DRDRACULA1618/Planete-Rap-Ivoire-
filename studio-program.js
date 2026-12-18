@@ -20,16 +20,16 @@ const StudioProgram = (() => {
 
   const calls = [
     [
-      ['lundi-premiers', '14:00', 'Priorité aux artistes qui tournent mardi'],
-      ['lundi-apres-1', '16:00', 'Après l’émission 1'],
-      ['lundi-apres-2', '16:45', 'Après l’émission 2'],
-      ['lundi-apres-3', '18:30', 'Après l’émission 3 · reprise après la pause']
+      ['lundi-premiers', '20:00', 'Priorité aux artistes qui tournent mardi'],
+      ['lundi-apres-1', '20:00', 'Après l’émission 1'],
+      ['lundi-apres-2', '20:00', 'Après l’émission 2'],
+      ['lundi-apres-3', '20:00', 'Après l’émission 3']
     ],
     [
-      ['mardi-premiers', '14:00', 'Premier groupe sans tournage mardi'],
-      ['mardi-seconds', '14:00', 'Deuxième groupe sans tournage mardi'],
-      ['mardi-apres-4', '16:00', 'Après l’émission 4'],
-      ['mardi-apres-5', '16:45', 'Après l’émission 5']
+      ['mardi-premiers', '20:00', 'Premier groupe sans tournage mardi'],
+      ['mardi-seconds', '20:00', 'Deuxième groupe sans tournage mardi'],
+      ['mardi-apres-4', '20:00', 'Après l’émission 4'],
+      ['mardi-apres-5', '20:00', 'Après l’émission 5']
     ]
   ];
 
@@ -139,7 +139,9 @@ const StudioProgram = (() => {
       warnings.push('L’heure de la convocation studio reste à fixer. La compatibilité avec le plateau et le trajet reste à vérifier.');
       return {errors,warnings};
     }
-    const target = minutes(time);
+    const rawTarget = minutes(time);
+    const target = rawTarget < 3*60 ? rawTarget + 24*60 : rawTarget;
+    if (target < 20*60 || target >= 27*60) warnings.push('Horaire hors séminaire : 20 h à 3 h le lendemain. À vérifier.');
     for (const show of radio) {
       if (show.date !== date || show.mode !== 'En studio') continue;
       const reference = show.call || show.start;
