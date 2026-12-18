@@ -118,6 +118,32 @@ const PRI = (() => {
       if (surPlace) jours.forEach(j => { j.items = j.items.filter(i => !i.titre.startsWith('Arrivée à l’')); });
       artistes.push({id, slug: id.replace(/^roster-/, ''), nom: a.name, surPlace, photo: a.media || '', equipe, emissions: em, jours});
     }
+    // DJ des émissions (demande de Ced du 18/12) : programme individuel construit à partir du champ DJ de chaque émission.
+    // DJ Trixx vit en France : pas de vol, pas de session studio.
+    const djs = new Map();
+    board.shows.forEach((s, i) => (s.dj || []).forEach(dj => {
+      const nom = (dj && dj.name || '').trim();
+      if (nom) (djs.get(nom) || djs.set(nom, []).get(nom)).push(i + 1);
+    }));
+    for (const [nom, nums] of djs) {
+      const slug = 'dj-' + nom.toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').replace(/^dj-/, '');
+      if (artistes.some(x => x.slug === slug)) continue;
+      const jours = JOURS.map(j => ({...j, items: []}));
+      for (const jour of jours) {
+        const slots = nums.filter(n => emissions[n] && emissions[n].date === jour.date).sort((x, y) => x - y);
+        if (!slots.length) { jour.items.push({debut: null, titre: 'Pas de rendez-vous', detail: 'Rien de prévu pour toi ce jour-là.', type: 'libre'}); continue; }
+        const e0 = emissions[slots[0]];
+        const conv = e0.convocation != null ? e0.convocation : (e0.debut != null ? e0.debut - 30 : null);
+        jour.items.push({debut: conv != null ? conv - transfert : null, titre: 'Départ pour Skyrock', detail: 'Trajet d’environ ' + transfert + ' min.', type: 'trajet'});
+        slots.forEach((n, k) => {
+          const e = emissions[n] || {};
+          jour.items.push({debut: e.debut, fin: e.fin, convocation: k === 0 ? conv : null, titre: 'Planète Rap · émission ' + n + ' (DJ)',
+            detail: k > 0 ? 'Tu restes à Skyrock entre les émissions.' : (e.convocation != null ? 'Convocation à ' + hh(e.convocation) + ' à Skyrock.' : 'Arrivée à Skyrock vers ' + hh(conv) + ', heure de convocation à confirmer.'),
+            type: 'radio', approx: e.convocation == null, emission: n});
+        });
+      }
+      artistes.push({id: slug, slug, nom, surPlace: true, photo: '', equipe: null, emissions: nums.slice().sort((x, y) => x - y), jours, dj: true});
+    }
     const ordre = (sem.teams || []).map(t => t.id);
     artistes.sort((x, y) => {
       const ex = x.equipe ? ordre.indexOf(x.equipe.id) : 99, ey = y.equipe ? ordre.indexOf(y.equipe.id) : 99;
