@@ -3,9 +3,9 @@
 const SeminarProgram = (() => {
   const studio = typeof module !== 'undefined' && module.exports ? require('./studio-program.js') : StudioProgram;
   const days = [
-    {date:'2026-12-20',label:'Dimanche 20 décembre',steps:[{time:'17 h – minuit',title:'Session studio',detail:'Production, écriture et enregistrement ; horaires des pauses à préciser.'}]},
-    {date:'2026-12-21',label:'Lundi 21 décembre',steps:[{time:'17 h – minuit',title:'Session studio',detail:'Les artistes rejoignent leur groupe après leurs émissions et le trajet.'}]},
-    {date:'2026-12-22',label:'Mardi 22 décembre',steps:[{time:'17 h – minuit',title:'Sessions sur rendez-vous',detail:'Séances de 1 h 30 ; jusqu’à deux invités.'}]}
+    {date:'2026-12-20',label:'Dimanche 20 décembre',steps:[{time:'20 h – 3 h (lendemain)',title:'Session studio',detail:'Production, écriture et enregistrement ; horaires des pauses à préciser.'}]},
+    {date:'2026-12-21',label:'Lundi 21 décembre',steps:[{time:'20 h – 3 h (lendemain)',title:'Session studio',detail:'Les artistes rejoignent leur groupe après leurs émissions et le trajet.'}]},
+    {date:'2026-12-22',label:'Mardi 22 décembre',steps:[{time:'20 h – 3 h (lendemain)',title:'Sessions sur rendez-vous',detail:'Séances de 1 h 30 ; jusqu’à deux invités.'}]}
   ];
   const groups = [
     {id:'visionnaires',name:'La nouvelle génération',room:'Studio voix 1',kind:'Cabine voix'},
@@ -31,8 +31,9 @@ const SeminarProgram = (() => {
     ['TRK','L’Oiseau Rare','OG Mahilet','Toumalewe','Sindika','Ameka Zrai'],
     ['Sindika','Ameka Zrai','TRK','PurppX','Didi B','Shado Chris','MD']
   ];
-  const toMinutes = value => Number(value.slice(0,2))*60 + Number(value.slice(3));
-  const endMinutes = value => value === '00:00' ? 24*60 : toMinutes(value);
+  // Les heures après minuit appartiennent au lendemain de la journée du séminaire.
+  const toMinutes = value => {const h=Number(value.slice(0,2));return (h < 12 ? h+24 : h)*60 + Number(value.slice(3));};
+  const endMinutes = value => toMinutes(value);
   const clock = value => String(Math.floor(Math.max(0,value)/60)).padStart(2,'0')+' h '+String(Math.max(0,value)%60).padStart(2,'0');
   const tuesday = '2026-12-22';
 
@@ -224,7 +225,7 @@ const SeminarProgram = (() => {
       .map(item => ({id:item.id,date:item.date,roomId:item.roomId,start:item.start,end:item.end,
         artistIds:[...new Set((Array.isArray(item.artistIds) ? item.artistIds : []).filter(id => validArtists.has(id)))],
         beatIds:[...new Set((Array.isArray(item.beatIds) ? item.beatIds : []).filter(id => validBeats.has(id)))]}))
-      .sort((a,b) => a.start.localeCompare(b.start) || a.roomId.localeCompare(b.roomId));
+      .sort((a,b) => toMinutes(a.start)-toMinutes(b.start) || a.roomId.localeCompare(b.roomId));
     const featuredArtistIds = [...new Set((board.shows || []).flatMap(show => [...(Array.isArray(show?.artist) ? show.artist : []),show?.primaryArtist]).filter(id => validArtists.has(id)))];
     const model = {days,teams,artists,beats,staff,radio,possibleRadio,broadcasts,appointments,featuredArtistIds,
       studioCandidateIds:[...rosterIds],tentativeArtists,matches:studioData.matches || {},transferMinutes:transfer};
@@ -241,7 +242,7 @@ const SeminarProgram = (() => {
       return {errors,warnings};
     }
     const start = toMinutes(appointment.start), end = endMinutes(appointment.end);
-    if (start < 17*60 || end > 24*60 || end <= start) errors.push('Choisis un créneau entre 17 h et minuit.');
+    if (start < 20*60 || end > 27*60 || end <= start) errors.push('Choisis un créneau entre 20 h et 3 h le lendemain.');
     if (end-start !== 90) errors.push('Les séances du mardi durent 1 h 30.');
     if (ids.length < 1 || ids.length > 3 || new Set(ids).size !== ids.length) errors.push('Choisis un artiste et jusqu’à deux invités différents.');
     const artists = ids.map(id => model.artists.find(artist => artist.id === id));
