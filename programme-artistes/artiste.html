@@ -24,12 +24,12 @@ footer{margin-top:30px;font-size:12px;color:#777}
 <footer>Programme mis à jour automatiquement depuis la régie. En cas de doute, demande à l’équipe Diby Production ou Universal Music Africa.</footer>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="data.js?v=10"></script>
+<script src="data.js?v=11"></script>
 <script>
 const box=document.getElementById('contenu');
 const slug=new URLSearchParams(location.search).get('a')||'';
 const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
-const horaire=it=>it.debut==null?'':it.debut>=1440?'Après minuit':PRI.hh(it.debut)+(it.fin&&it.fin!==it.debut?' – '+(it.fin>=1440?'minuit':PRI.hh(it.fin)):'');
+const horaire=it=>it.debut==null?'':PRI.hh(it.debut)+(it.debut>=1440?' (lendemain)':'')+(it.fin&&it.fin!==it.debut?' – '+PRI.hh(it.fin)+(it.fin>=1440?' (lendemain)':''):'');
 function afficher(a){
  document.title=a.nom+' · Mon programme · Planète Rap Ivoire';
  box.replaceChildren();
