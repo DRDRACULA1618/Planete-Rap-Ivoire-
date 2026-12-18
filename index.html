@@ -47,6 +47,10 @@ canvas.wave{display:block;width:100%;height:44px;min-width:0;cursor:pointer}
 .column canvas.wave{display:none}
 .player{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:auto auto minmax(120px,240px) auto minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:10px clamp(12px,2vw,34px);background:#121211ee;backdrop-filter:blur(10px);border-top:2px solid var(--accent)}
 .player[hidden]{display:none}
+.player-fold{display:none}
+@media(max-width:760px){.player-fold{display:block;position:absolute;right:12px;top:-34px;min-height:34px;padding:6px 12px;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;background:#121211ee;color:#f6f5ef;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.player.is-folded{padding-top:6px;padding-bottom:6px}.player.is-folded #player-source,.player.is-folded #player-wave,.player.is-folded #player-meta,.player.is-folded #player-beat-actions{display:none}
+body.has-player.player-folded{padding-bottom:70px}}
 .player-controls{display:flex;align-items:center;gap:6px}
 .player-controls .skip{background:none;border:0;color:#f6f5ef;min-width:36px;min-height:36px;padding:7px;cursor:pointer;display:grid;place-items:center}
 .player-controls .skip svg{width:21px;height:21px;fill:currentColor}.player-controls .skip:disabled{opacity:.35;cursor:default}
@@ -154,6 +158,7 @@ html.studio-view,html.studio-view body{height:100%;margin:0;padding:0}
 <p id="sync-status" role="status">Connexion à la régie partagée…</p>
 <button id="import-local" hidden>Publier les données de ce navigateur</button>
 <div class="player" id="player" role="region" aria-label="Lecteur d’instrus" hidden>
+ <button type="button" class="player-fold" id="player-fold" aria-expanded="true" aria-controls="player" onclick="var p=document.getElementById('player'),f=p.classList.toggle('is-folded');this.setAttribute('aria-expanded',String(!f));this.textContent=f?'▴ Afficher le lecteur':'▾ Réduire';document.body.classList.toggle('player-folded',f);try{localStorage.setItem('pri-player-folded',f?'1':'0')}catch(e){}">▾ Réduire</button>
  <div class="player-controls">
   <button class="skip" id="beat-previous" type="button" aria-label="Instru précédente"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
   <button class="play" id="beat-toggle" type="button" aria-label="Lecture"></button>
@@ -171,6 +176,7 @@ html.studio-view,html.studio-view body{height:100%;margin:0;padding:0}
 <p id="notice" role="status"></p>
 <div id="day-filter" class="day-filter" role="group" aria-label="Filtrer par jour de tournage"></div>
 <div id="shows"></div>
+<script>(function(){var p=document.getElementById('player'),b=document.getElementById('player-fold');if(!p||!b)return;var v=null;try{v=localStorage.getItem('pri-player-folded')}catch(e){}var fold=v===null?window.matchMedia('(max-width:760px)').matches:v==='1';if(fold){p.classList.add('is-folded');document.body.classList.add('player-folded');b.setAttribute('aria-expanded','false');b.textContent='▴ Afficher le lecteur'}})();</script>
 </main>
 <dialog id="dialog"><form id="form"><h2 id="form-title"></h2><div id="fields"></div><div class="actions"><button class="primary" type="submit">Valider</button><button type="button" id="cancel">Annuler</button></div></form></dialog>
 <script src="studio-program.js?v=20261218-ordre3"></script>
