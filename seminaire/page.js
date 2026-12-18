@@ -220,7 +220,7 @@
     if (!ordered.length) return '';
     const last = ordered[ordered.length-1];
     const time = last.availableAfter;
-    const studioTime = time < '17 h 00' ? '17 h 00' : time;
+    const studioTime = time < '20 h 00' ? '20 h 00' : time;
     const travel = last.mode && last.mode !== 'En studio' ? ' · à distance' : ' · trajet inclus';
     return 'Studio dès '+studioTime+(travel === ' · à distance' ? travel : '')+
       (possible.length ? ' · autre présence radio à confirmer' : '')+
@@ -267,9 +267,9 @@
           (appearance.callUnconfirmed ? ' · convocation à confirmer' : ''),'radio-conflict'));
       }
       const returnTime = radioReturnLabel(radio,possible,appointments);
-      if (returnTime) info.append(el('span',returnTime,'return-available'+(/dès 17 h 00$/.test(returnTime) ? ' on-time' : '')));
-      if (radio.some(item => /^\d{2} h \d{2}$/.test(item.availableAfter||'') && item.availableAfter > '17 h 00')) {
-        info.append(el('span','Arrive après le début (17 h)','group-conflict'));
+      if (returnTime) info.append(el('span',returnTime,'return-available'+(/dès 20 h 00$/.test(returnTime) ? ' on-time' : '')));
+      if (radio.some(item => /^\d{2} h \d{2}$/.test(item.availableAfter||'') && item.availableAfter > '20 h 00')) {
+        info.append(el('span','Arrive après le début (20 h)','group-conflict'));
       }
       for (const appearance of possible) info.append(el('span','Titre prévu · émission '+appearance.show+' : présence à confirmer','availability-pending'));
       if (tentative) info.append(el('span','Participation au séminaire à confirmer','availability-pending'));
@@ -301,7 +301,7 @@
     for(const group of current.teams){
       for(const id of group.artistIds){
         const artist=current.artists.find(item=>item.id===id);
-        const late=(current.radio?.[id]||[]).filter(item=>item.date===date && /^\d{2} h \d{2}$/.test(item.availableAfter||'') && item.availableAfter>'17 h 00')
+        const late=(current.radio?.[id]||[]).filter(item=>item.date===date && /^\d{2} h \d{2}$/.test(item.availableAfter||'') && item.availableAfter>'20 h 00')
           .sort((a,b)=>b.availableAfter.localeCompare(a.availableAfter))[0];
         if(artist&&late)notes.push(artist.name+' · '+group.name+' : arrivée estimée à '+late.availableAfter+' après l’émission '+late.show+' et le trajet.');
       }
@@ -444,15 +444,15 @@
   }
 
   const tuesdayDate = '2026-12-22';
-  const appointmentStarts = ['17:00','17:30','18:00','18:30','19:00','19:30','20:00','20:30','21:00','21:30','22:00','22:30'];
+  const appointmentStarts = ['20:00','20:30','21:00','21:30','22:00','22:30','23:00','23:30','00:00','00:30','01:00','01:30'];
   function timeLabel(value) {return value.replace(':',' h ');}
   function endTime(value) {
     const minutes = Number(value.slice(0,2))*60 + Number(value.slice(3))+90;
     return String(Math.floor((minutes%1440)/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
   }
   function slotMinutes(value,isEnd=false) {
-    if (isEnd && value === '00:00') return 1440;
-    return Number(value.slice(0,2))*60+Number(value.slice(3));
+    const h = Number(value.slice(0,2));
+    return (h < 12 ? h+24 : h)*60+Number(value.slice(3));
   }
   function roomTaken(appointments,start) {
     const from = slotMinutes(start), end = slotMinutes(endTime(start),true);
@@ -477,16 +477,16 @@
   }
   function tuesdayGantt(ordered) {
     const wrapper=el('section',undefined,'availability-gantt');
-    wrapper.append(el('h3','Disponibilités du mardi · 17 h – minuit'),el('p','Vert : disponible selon la régie · orange : radio et trajet · bleu : rendez-vous · fond sombre : disponibilité à confirmer. Les autres engagements restent à confirmer.','gantt-note'));
+    wrapper.append(el('h3','Disponibilités du mardi · 20 h – 3 h'),el('p','Vert : disponible selon la régie · orange : radio et trajet · bleu : rendez-vous · fond sombre : disponibilité à confirmer. Les autres engagements restent à confirmer.','gantt-note'));
     const scroller=el('div',undefined,'gantt-scroll');scroller.setAttribute('tabindex','0');scroller.setAttribute('role','region');scroller.setAttribute('aria-label','Diagramme des disponibilités du mardi');
-    const grid=el('div',undefined,'gantt-grid');const top=el('div','Artiste','gantt-name gantt-head');grid.append(top);const ticks=el('div',undefined,'gantt-ticks');for(let h=17;h<=24;h++){const tick=el('span',h===24?'minuit':h+' h');tick.style.left=((h-17)/7*100)+'%';ticks.append(tick)}grid.append(ticks);
+    const grid=el('div',undefined,'gantt-grid');const top=el('div','Artiste','gantt-name gantt-head');grid.append(top);const ticks=el('div',undefined,'gantt-ticks');for(let h=20;h<=27;h++){const tick=el('span',h===24?'minuit':(h%24)+' h');tick.style.left=((h-20)/7*100)+'%';ticks.append(tick)}grid.append(ticks);
     const parse=value=>{const m=String(value||'').match(/(\d{1,2})\s*(?:h|:)\s*(\d{1,2})?/i);return m?Number(m[1])*60+Number(m[2]||0):null};
-    const rows=[...ordered].sort((a,b)=>{const returnTime=x=>x.radio.length?Math.max(...x.radio.map(y=>parse(y.availableAfter)||1020)):1020;return returnTime(a)-returnTime(b)||a.artist.name.localeCompare(b.artist.name,'fr')});
-    for(const entry of rows){const name=el('div',undefined,'gantt-name');name.append(el('strong',entry.artist.name));if(entry.radio.length){const last=[...entry.radio].sort((a,b)=>a.show-b.show).at(-1);name.append(el('small','Atelier dès '+(last.availableAfter<'17 h 00'?'17 h 00':last.availableAfter)+' · trajet inclus'))}if(entry.possible.length||entry.tentative)name.append(el('small','À confirmer'));grid.append(name);const track=el('div',undefined,'gantt-track');track.setAttribute('aria-label',entry.artist.name+' : voir les intervalles radio, trajets et rendez-vous');
+    const rows=[...ordered].sort((a,b)=>{const returnTime=x=>x.radio.length?Math.max(...x.radio.map(y=>parse(y.availableAfter)||1200)):1200;return returnTime(a)-returnTime(b)||a.artist.name.localeCompare(b.artist.name,'fr')});
+    for(const entry of rows){const name=el('div',undefined,'gantt-name');name.append(el('strong',entry.artist.name));if(entry.radio.length){const last=[...entry.radio].sort((a,b)=>a.show-b.show).at(-1);name.append(el('small','Atelier dès '+(last.availableAfter<'20 h 00'?'20 h 00':last.availableAfter)+' · trajet inclus'))}if(entry.possible.length||entry.tentative)name.append(el('small','À confirmer'));grid.append(name);const track=el('div',undefined,'gantt-track');track.setAttribute('aria-label',entry.artist.name+' : voir les intervalles radio, trajets et rendez-vous');
       const reliable=!entry.possible.length&&!entry.tentative&&entry.radio.every(item=>parse(item.unavailableFrom)!==null&&parse(item.availableAfter)!==null);if(reliable){const base=el('div',undefined,'gantt-segment gantt-free');base.style.left='0%';base.style.width='100%';base.title='Créneau libre selon les informations de la régie';track.append(base)}
-      function block(start,end,cls,label){if(start===null||end===null)return;start=Math.max(1020,start);end=Math.min(1440,end);if(end<=start)return;const seg=el('div',undefined,'gantt-segment '+cls);seg.style.left=((start-1020)/420*100)+'%';seg.style.width=((end-start)/420*100)+'%';seg.title=label;seg.setAttribute('aria-label',label);track.append(seg)}
+      function block(start,end,cls,label){if(start===null||end===null)return;start=Math.max(1200,start);end=Math.min(1620,end);if(end<=start)return;const seg=el('div',undefined,'gantt-segment '+cls);seg.style.left=((start-1200)/420*100)+'%';seg.style.width=((end-start)/420*100)+'%';seg.title=label;seg.setAttribute('aria-label',label);track.append(seg)}
       for(const radio of entry.radio)block(parse(radio.unavailableFrom),parse(radio.availableAfter),'gantt-radio','Émission '+radio.show+' et trajet · '+radio.unavailableFrom+' – '+radio.availableAfter);
-      for(const appointment of current.appointments||[])if(appointment.date===tuesdayDate&&appointment.artistIds?.includes(entry.artist.id))block(parse(appointment.start),appointment.end==='00:00'?1440:parse(appointment.end),'gantt-booked','Rendez-vous · '+appointment.start+' – '+appointment.end);
+      for(const appointment of current.appointments||[])if(appointment.date===tuesdayDate&&appointment.artistIds?.includes(entry.artist.id))block(slotMinutes(appointment.start),slotMinutes(appointment.end,true),'gantt-booked','Rendez-vous · '+appointment.start+' – '+appointment.end);
       grid.append(track)}
     scroller.append(grid);wrapper.append(scroller);return wrapper;
   }
@@ -510,24 +510,24 @@
     section.append(line('Libres toute la soirée',free,entry => entry.artist.name,'available-chip'));
     section.append(line('Après leur émission',filmed,entry => {
       const after = entry.radio.map(item => item.availableAfter).filter(time => /^\d{2} h \d{2}$/.test(time || '')).sort().at(-1);
-      return entry.artist.name+' · É'+entry.radio.map(item => item.show).join('-')+(after && after > '17 h 00' ? ' · dès '+after : '');
+      return entry.artist.name+' · É'+entry.radio.map(item => item.show).join('-')+(after && after > '20 h 00' ? ' · dès '+after : '');
     },'busy-chip'));
     if (pending.length) section.append(line('À vérifier',pending,entry => entry.artist.name+' ⓘ','pending-chip'));
     return section;
   }
 
   function tuesdayPlanning(all) {
-    const rows = ['17:00','18:30','20:00','21:30'];
+    const rows = ['20:00','21:30','23:00','00:30','02:00'];
     const wrap = el('div',undefined,'planning-scroll');wrap.setAttribute('tabindex','0');
     const table = el('table',undefined,'planning-grid');
     const head = el('tr');head.append(el('th','Créneau'));
     for (const group of current.teams) head.append(el('th',group.room));
     table.append(head);
     for (const start of rows) {
-      const from = slotMinutes(start), to = from + 90;
-      const tr = el('tr');tr.append(el('th',timeLabel(start)+' – '+timeLabel(endTime(start))));
+      const from = slotMinutes(start), to = Math.min(from + 90, 27*60);
+      const tr = el('tr');tr.append(el('th',timeLabel(start)+' – '+(start==='02:00'?'03 h 00':timeLabel(endTime(start)))));
       for (const group of current.teams) {
-        const booked = all.filter(item => item.roomId === group.id && slotMinutes(item.start) >= from && slotMinutes(item.start) < to);
+        const booked = all.filter(item => item.roomId === group.id && slotMinutes(item.start) < to && slotMinutes(item.end,true) > from);
         const td = el('td',undefined,booked.length ? 'taken' : 'free');
         if (!booked.length) td.textContent = 'libre';
         for (const item of booked) {
@@ -613,7 +613,7 @@
   function tuesdayRooms() {
     const section = el('section',undefined,'tuesday-rooms');
     section.append(el('h2','Studios · rendez-vous du mardi'),
-      el('p','Séances de 1 h 30 entre 17 h et minuit. Un artiste propose un créneau et peut inviter jusqu’à deux artistes.','tuesday-note'));
+      el('p','Séances de 1 h 30 entre 20 h et 3 h le lendemain. Un artiste propose un créneau et peut inviter jusqu’à deux artistes.','tuesday-note'));
     const rooms = el('div',undefined,'teams');
     const all = Array.isArray(current.appointments) ? current.appointments : [];
     section.append(tuesdayPlanning(all));
@@ -670,16 +670,16 @@
       card.append(el('strong',day.label));
       if (day.date === tuesdayDate) {
         const count = Array.isArray(current.appointments) ? current.appointments.length : 0;
-        card.append(el('p','Skyrock : émissions 4 et 5 l’après-midi.'),el('p','Studio de 17 h à minuit sur rendez-vous : '+count+' session'+(count>1?'s':'')+' proposée'+(count>1?'s':'')+' dans les 5 studios.'));
+        card.append(el('p','Skyrock : émissions 4 et 5 l’après-midi.'),el('p','Studio de 20 h à 3 h le lendemain sur rendez-vous : '+count+' session'+(count>1?'s':'')+' proposée'+(count>1?'s':'')+' dans les 5 studios.'));
       } else {
         if (day.date === '2026-12-21') card.append(el('p','Skyrock : émissions 1, 2 et 3 de 14 h à 17 h.'));
         const list = el('ul');
         for (const group of current.teams) {
-          const late = day.date === '2026-12-21' ? group.artistIds.filter(id => (current.radio?.[id] || []).some(item => item.date === day.date && (item.availableAfter || '') > '17 h 00')).length : 0;
-          const li = el('li');li.append(el('b',group.room),el('span',' · '+group.name+' · '+group.artistIds.length+' artiste'+(group.artistIds.length>1?'s':'')+(late ? ', dont '+late+' après 17 h' : '')));
+          const late = day.date === '2026-12-21' ? group.artistIds.filter(id => (current.radio?.[id] || []).some(item => item.date === day.date && (item.availableAfter || '') > '20 h 00')).length : 0;
+          const li = el('li');li.append(el('b',group.room),el('span',' · '+group.name+' · '+group.artistIds.length+' artiste'+(group.artistIds.length>1?'s':'')+(late ? ', dont '+late+' après 20 h' : '')));
           list.append(li);
         }
-        card.append(el('p','Studio de 17 h à minuit, un groupe par studio :'),list);
+        card.append(el('p','Studio de 20 h à 3 h le lendemain, un groupe par studio :'),list);
       }
       const go = button('Voir le détail',() => {
         openDays.add(day.date);
@@ -706,7 +706,7 @@
       section.open = openDays.has(day.date);
       const heading = el('summary');
       heading.append(el('strong',day.label),el('span',day.date === tuesdayDate ?
-        '17 h – minuit · 5 studios · rendez-vous' : '17 h – minuit · 5 groupes','day-subtitle'));
+        '20 h – 3 h · 5 studios · rendez-vous' : '20 h – 3 h · 5 groupes','day-subtitle'));
       section.addEventListener('toggle',() => {if (section.open) openDays.add(day.date);else openDays.delete(day.date);});
       const body = el('div',undefined,'day-body');
       body.append(broadcasts(day));
@@ -714,7 +714,7 @@
         body.append(tuesdayAvailability(),tuesdayRooms());section.append(heading,body);return section;
       }
       const head = el('div',undefined,'teams-head');
-      head.append(el('h2','Les 5 groupes en studio · 17 h – minuit'),
+      head.append(el('h2','Les 5 groupes en studio · 20 h – 3 h'),
         el('p','Fond vert : pas d’émission ce jour. Les autres passent d’abord à Skyrock puis rejoignent leur groupe.','availability-legend'));
       body.append(head);
       const conflicts=groupConflicts(day.date);if(conflicts){const fold=el('details',undefined,'conflict-fold');fold.append(el('summary','Points à vérifier · '+conflicts.querySelectorAll('li').length),conflicts);body.append(fold);}
