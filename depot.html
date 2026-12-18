@@ -98,6 +98,7 @@ function entries(){
   list.push({key:'recurring',show:-1,title,artists,master:data.recurringMaster});
  }
  (data.shows||[]).forEach((show,index)=>(show.track||[]).forEach(track=>{
+  if(/^DISCOURS\b/i.test(String(track.name)))return;
   const [title,...rest]=String(track.name).split(' · ');
   list.push({key:track.id||track.name,show:index,title,artists:rest.join(' · '),duration:track.duration,master:track.master});
  }));

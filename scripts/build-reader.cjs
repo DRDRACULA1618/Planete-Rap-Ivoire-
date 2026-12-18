@@ -48,6 +48,7 @@ span.track-kind,.card .track-master>span:first-of-type{width:fit-content;border:
 // For elements whose editor version opens a menu or submits a change, render the
 // current value. Play controls use the same functions as the editor.
 function trackMasterSelect(track,index) {
+  if(/^DISCOURS\b/i.test(String(track.name||'')))return make('span','Discours · pas de son','track-kind');
   const received=track.masterReceived===true || !!track.master;
   const control=make('div','','track-master');
   control.dataset.received=String(received);
