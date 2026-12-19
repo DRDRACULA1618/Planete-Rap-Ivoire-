@@ -113,8 +113,8 @@ const SeminarProgram = (() => {
     const index = groups.findIndex(group => group.id === groupId);
     // Programme DIBY du 16/12 (19h) : émissions 1 et 2 inversées (drapeau de la régie).
     // Les groupes studio gardent leur équipe : « La nouvelle génération » suit OG Mahilet (émission 2), « Babi » suit Ameka Zrai (émission 1).
-    // 18/12 : ordre Ameka Zrai, Les Girls, TRK, OG Mahilet, Sindika. Chaque groupe suit l'émission de son artiste principal.
-    const GROUP_LEAD = ['roster-ogmahilet','roster-amekazrai','roster-drea','roster-trk','roster-sindika'];
+    // 19/12 : ordre Ameka Zrai, Les Girls, TRK, Hoodbaby (La nouvelle génération), Sindika. Chaque groupe suit l'émission de son artiste principal.
+    const GROUP_LEAD = ['roster-hoodbaby','roster-amekazrai','roster-drea','roster-trk','roster-sindika'];
     const byLead = (board.shows || []).findIndex(show => show?.primaryArtist === GROUP_LEAD[index]);
     const showIndex = byLead >= 0 ? byLead : ((board.emissions12Inversees || board.seminar?.emissions12Inversees) && index < 2 ? 1 - index : index);
     const show = board.shows?.[showIndex];
