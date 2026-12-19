@@ -179,8 +179,8 @@ html.studio-view,html.studio-view body{height:100%;margin:0;padding:0}
 <script>(function(){var p=document.getElementById('player'),b=document.getElementById('player-fold');if(!p||!b)return;var v=null;try{v=localStorage.getItem('pri-player-folded')}catch(e){}var fold=v===null?window.matchMedia('(max-width:760px)').matches:v==='1';if(fold){p.classList.add('is-folded');document.body.classList.add('player-folded');b.setAttribute('aria-expanded','false');b.textContent='▴ Afficher le lecteur'}})();</script>
 </main>
 <dialog id="dialog"><form id="form"><h2 id="form-title"></h2><div id="fields"></div><div class="actions"><button class="primary" type="submit">Valider</button><button type="button" id="cancel">Annuler</button></div></form></dialog>
-<script src="studio-program.js?v=20261218-ordre3"></script>
-<script src="seminar-program.js?v=20261219-hood"></script>
+<script src="studio-program.js?v=20261219-diby"></script>
+<script src="seminar-program.js?v=20261219-diby"></script>
 <script>
 const {artistAliases,artistKey,primaryArtist,shootDays,themes}=StudioProgram;
 const $=id=>document.getElementById(id);
@@ -1476,11 +1476,11 @@ function applyDibyProgram(board){
  return true;
 }
 const showInfo = [
- {diffusion: 'Lundi 21 déc.', tournage: 'lundi 21 · créneau 1', guests: ['Nomeledj Diby', 'Franck Kacou']},
- {diffusion: 'Mardi 22 déc.', tournage: 'lundi 21 · créneau 2', guests: []},
+ {diffusion: 'Lundi 21 déc.', tournage: 'lundi 21 · créneau 1', guests: ['Franck Kacou']},
+ {diffusion: 'Mardi 22 déc.', tournage: 'lundi 21 · créneau 2', guests: ['Nomeledj Diby']},
  {diffusion: 'Mercredi 23 déc.', tournage: 'lundi 21 · créneau 3', guests: []},
- {diffusion: 'Jeudi 24 déc.', tournage: 'mardi 22 · créneau 1', guests: ['Nomeledj Diby']},
- {diffusion: 'Vendredi 25 déc.', tournage: 'mardi 22 · créneau 2', guests: ['Franck Kacou']}
+ {diffusion: 'Jeudi 24 déc.', tournage: 'mardi 22 · créneau 1', guests: []},
+ {diffusion: 'Vendredi 25 déc.', tournage: 'mardi 22 · créneau 2', guests: ['Nomeledj Diby', 'Franck Kacou']}
 ];
 const showName = i => 'Émission ' + (i + 1);
 function setRecurring(){
