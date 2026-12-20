@@ -9,6 +9,13 @@
 <style>
 :root{color-scheme:dark;--bg:#0F0E0E;--panel:#181717;--line:#33312F;--muted:#9F9B98;--accent:#F8DC6D;--accent-dark:#242221}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 84% -20%,#2E2C2A 0,transparent 42%),var(--bg);color:#F4F4F3;font:15px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}button,a{font:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #FFE270;outline-offset:3px}.wrap{max-width:960px;margin:auto;padding:clamp(22px,5vw,54px) 24px 180px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-size:.68rem;letter-spacing:.16em;font-weight:800;color:#BAB8B5;text-transform:uppercase}.upload{background:#F8DC6D;color:#191818;border:0;border-radius:11px;font-weight:750;padding:12px 15px;white-space:nowrap}.upload:disabled{opacity:.55;cursor:not-allowed}.hero{padding:50px 0 28px;border-bottom:1px solid var(--line)}.eyebrow{color:var(--accent);text-transform:uppercase;letter-spacing:.14em;font-weight:800;font-size:.68rem}.hero h1{margin:8px 0 8px;letter-spacing:-.045em;font-size:clamp(2rem,5vw,3.55rem);line-height:1.08}.description{color:var(--muted);margin:0}.upload-note{color:var(--muted);font-size:.72rem;text-align:right;margin:8px 0 0}.list-heading{display:flex;align-items:baseline;justify-content:space-between;padding:25px 0 12px;gap:1rem}.list-heading h2{font-size:1rem;margin:0}.list-heading span{color:var(--muted);font-size:.75rem}.track-list{list-style:none;margin:0;padding:0}.track{display:flex;align-items:center;gap:13px;min-width:0;padding:12px 8px;border-bottom:1px solid #2D2B2A}.track.current{background:linear-gradient(90deg,#282625AA,transparent);border-radius:9px}.track-number{color:#928D88;font-size:.74rem;width:22px;flex:none;text-align:center;font-variant-numeric:tabular-nums}.track.current .track-number{color:var(--accent)}.track-info{min-width:0;flex:1}.track-name{display:block;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.track-meta{display:block;font-size:.7rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.track-actions{display:flex;gap:7px;flex:none}.action{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #43403E;border-radius:9px;color:#EDEDEC;background:#232221;text-decoration:none;height:38px;padding:0 12px;font-size:.76rem;font-weight:700}.action:hover{border-color:var(--accent);color:var(--accent)}.action.listen{color:var(--accent);background:var(--accent-dark)}.action.disabled{opacity:.4;pointer-events:none}.icon{font-size:1rem;line-height:1}.player{position:fixed;z-index:10;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));width:min(860px,calc(100% - 32px));border:1px solid #4D4A47;border-radius:17px;background:#1D1C1BF5;box-shadow:0 16px 48px #000b;backdrop-filter:blur(16px);padding:12px 16px;display:grid;grid-template-columns:minmax(110px,1fr) auto minmax(125px,1.2fr);gap:16px;align-items:center}.now{min-width:0}.now-label{color:var(--accent);font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;font-weight:800}.now-title{font-size:.83rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}.transport{display:flex;align-items:center;gap:10px}.transport button{border:0;color:#F4F4F3;background:transparent;width:36px;height:36px;border-radius:50%;font-size:1.05rem}.transport .play-pause{background:var(--accent);color:#161515;width:42px;height:42px;font-size:1.1rem}.transport button:disabled{opacity:.35;cursor:not-allowed}.seek{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.65rem;font-variant-numeric:tabular-nums}.seek input{width:100%;min-width:20px;accent-color:var(--accent);cursor:pointer}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.empty{color:var(--muted);padding:20px 8px}
 @media(max-width:600px){.wrap{padding:24px 16px 175px}.hero{padding:38px 0 23px}.hero h1{font-size:2.2rem}.upload{font-size:.76rem;padding:10px}.track{gap:8px;padding:12px 2px}.track-number{width:20px}.track-name{font-size:.83rem}.action{width:38px;padding:0}.action .action-text{display:none}.player{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:10px 12px;bottom:max(8px,env(safe-area-inset-bottom));width:calc(100% - 16px)}.seek{grid-column:1/-1}.track-meta{font-size:.65rem}}
+
+.pack-download{display:grid;justify-items:start;gap:6px;margin-top:18px}
+.pack-download button{border:0;border-radius:11px;background:var(--accent);color:#191818;font-weight:750;min-height:44px;padding:10px 15px}
+.pack-download button:disabled{opacity:.55;cursor:not-allowed}
+.pack-download p{margin:0;color:var(--muted);font-size:.77rem;overflow-wrap:anywhere}
+.pack-download p:empty{line-height:0}
+@media(max-width:600px){.pack-download button{width:100%}}
 </style>
 </head>
 <body>
@@ -16,7 +23,15 @@
   <header>
     <div class="top"><div class="brand">Planète Rap Ivoire <span aria-hidden="true">✳</span> Séminaire</div><button class="upload" type="button" disabled aria-describedby="upload-note">＋ Ajouter une prod</button></div>
     <p id="upload-note" class="upload-note">Ajout de fichiers indisponible pour le moment.</p>
-    <div class="hero"><div class="eyebrow">Atelier Saint-Jacques · Pack de prods</div><h1 id="title">Chargement…</h1><p id="status" class="description" role="status">Préparation de la playlist</p></div>
+    <div class="hero">
+      <div class="eyebrow">Atelier Saint-Jacques · Pack de prods</div>
+      <h1 id="title">Chargement…</h1>
+      <p id="status" class="description" role="status">Préparation de la playlist</p>
+      <div class="pack-download">
+        <button id="zip-pack" type="button" disabled aria-describedby="zip-status">Télécharger le pack de prods</button>
+        <p id="zip-status" role="status"></p>
+      </div>
+    </div>
   </header>
   <div class="list-heading"><h2>La playlist</h2><span>Écoute &amp; téléchargement</span></div>
   <ol id="tracks" class="track-list"></ol>
@@ -27,6 +42,8 @@
   <div class="seek"><span id="elapsed">0:00</span><label class="sr-only" for="progress">Position de lecture</label><input id="progress" type="range" min="0" max="1000" value="0" disabled><span id="duration">0:00</span></div>
   <audio id="audio" preload="none"></audio>
 </section>
+<script src="../assets/zip.js?v=20261220-pack1"></script>
+<script src="../assets/production-pack.js?v=20261220-pack2"></script>
 <script>
 (async()=>{
   const params=new URLSearchParams(location.search),rawGroup=params.get('g');
@@ -42,6 +59,23 @@
     const date=Object.hasOwn(dates,requestedDate)?requestedDate:'2026-12-20';
     const ids=d.teams[g].beats?.[date],tracks=Array.isArray(ids)?ids.map(id=>d.beats.find(b=>b.id===id)).filter(Boolean):d.beats.filter((_,i)=>i%5===g);
     title.textContent=d.teams[g].name;status.textContent=dates[date]+' · '+tracks.length+' prod'+(tracks.length>1?'s':'');
+    const downloadPack = document.getElementById('zip-pack');
+    const zipStatus = document.getElementById('zip-status');
+    const pack = ProductionPack.prepare(tracks);
+    const report = message => {zipStatus.textContent = message;};
+    report(pack.message);
+    downloadPack.disabled = !pack.files.length;
+    downloadPack.addEventListener('click',async () => {
+      if (downloadPack.disabled) return;
+      downloadPack.disabled = true;
+      try {
+        await ProductionPack.download(pack,d.teams[g].name,date,report);
+      } catch (error) {
+        report('Téléchargement interrompu ('+error.message+'). Réessaie.');
+      } finally {
+        downloadPack.disabled = false;
+      }
+    });
     let index=-1;const rows=[];
     const direct=b=>typeof b.media==='string'&&/^https:\/\//i.test(b.media)&&!/(?:soundcloud\.com|snd\.sc)/i.test(b.media);
     const fmt=t=>Number.isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
