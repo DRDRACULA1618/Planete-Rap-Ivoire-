@@ -5,39 +5,118 @@
    "jour": "Lundi 21 décembre",
    "court": "LUN 21",
    "date": "2026-12-21",
-   "revele": false
+   "titre": "Sindika",
+   "star": "sindika",
+   "artistes": [
+    "sindika",
+    "amekazrai",
+    "md",
+    "purppx",
+    "shadochris"
+   ],
+   "revele": true
   },
   {
    "n": 2,
    "jour": "Mardi 22 décembre",
    "court": "MAR 22",
    "date": "2026-12-22",
-   "revele": false
+   "revele": false,
+   "passagers": [
+    "hoodbaby"
+   ]
   },
   {
    "n": 3,
    "jour": "Mercredi 23 décembre",
    "court": "MER 23",
    "date": "2026-12-23",
-   "revele": false
+   "revele": false,
+   "passagers": [
+    "drea"
+   ]
   },
   {
    "n": 4,
    "jour": "Jeudi 24 décembre",
    "court": "JEU 24",
    "date": "2026-12-24",
-   "revele": false
+   "revele": false,
+   "passagers": [
+    "trk"
+   ]
   },
   {
    "n": 5,
    "jour": "Vendredi 25 décembre",
    "court": "VEN 25",
    "date": "2026-12-25",
-   "revele": false
+   "revele": false,
+   "passagers": [
+    "amekazrai"
+   ]
   }
  ],
- "artistes": {},
- "ordre": [],
+ "artistes": {
+  "sindika": {
+   "n": "Sindika",
+   "img": "sindika.jpg",
+   "ini": null,
+   "bio": "Le rappeur de la série « INVASION » : Tome I en 2025, n° 1 des albums Apple Music en Côte d'Ivoire, puis Tome II en mars 2026."
+  },
+  "amekazrai": {
+   "n": "Ameka Zrai",
+   "img": "amekazrai.jpg",
+   "ini": null,
+   "bio": "Originaire d'Oumé, né à Yopougon. Son titre « Happiest » a fait partie des sons les plus écoutés de Côte d'Ivoire à l'été 2025."
+  },
+  "md": {
+   "n": "MD",
+   "img": null,
+   "ini": "MD",
+   "bio": null
+  },
+  "purppx": {
+   "n": "PurppX",
+   "img": "purppx.jpg",
+   "ini": null,
+   "bio": null
+  },
+  "shadochris": {
+   "n": "Shado Chris",
+   "img": "shadochris.jpg",
+   "ini": null,
+   "bio": "Producteur. Il a réalisé le premier album de Kiff No Beat et produit « Flocon » de Sindika."
+  },
+  "hoodbaby": {
+   "n": "Hoodbaby",
+   "img": "hoodbaby.jpg",
+   "ini": null,
+   "bio": null
+  },
+  "drea": {
+   "n": "Dre A",
+   "img": "drea.jpg",
+   "ini": null,
+   "bio": "Née en 2000 à Bouaké. Premier single « On fait comme dab » en 2019, nommée aux PRIMUD la même année. Une des voix fortes du rap ivoire au féminin."
+  },
+  "trk": {
+   "n": "TRK",
+   "img": "trk.jpg",
+   "ini": null,
+   "bio": "Rappeur d'Abidjan signé chez Diby Production, révélé en 2024 avec l'EP « B4 ROTY ». La presse ivoirienne l'appelle le « Golden Boy »."
+  }
+ },
+ "ordre": [
+  "sindika",
+  "amekazrai",
+  "md",
+  "purppx",
+  "shadochris",
+  "hoodbaby",
+  "drea",
+  "trk"
+ ],
  "escales": [
   {
    "d": "Mai 2024",
@@ -52,9 +131,39 @@
    "c": ""
   },
   {
+   "d": "24 mai 2025",
+   "t": "« Happiest » d'Ameka Zrai",
+   "p": "Le titre de l'album « Mercon2babière » devient l'un des sons de l'été en Côte d'Ivoire.",
+   "c": ""
+  },
+  {
+   "d": "21 août 2025",
+   "t": "Sindika, « Invasion : Tome I »",
+   "p": "Premier album produit par Diby Production, n° 1 du Top Albums Apple Music en Côte d'Ivoire.",
+   "c": ""
+  },
+  {
+   "d": "10 oct. 2025",
+   "t": "Ameka Zrai, étoile montante",
+   "p": "Au PRIMUD 2025, Ameka Zrai décroche l'Étoile montante Rap Ivoire.",
+   "c": "trophee"
+  },
+  {
    "d": "Déc. 2025",
    "t": "Diby Production signe avec Universal Music Africa",
    "p": "Le label de Nomélèdje Diby signe un contrat de distribution avec Universal Music Africa.",
+   "c": ""
+  },
+  {
+   "d": "27 mars 2026",
+   "t": "Sindika, « Invasion : Tome II »",
+   "p": "Le deuxième tome, 15 titres, distribué par Sony Music Africa.",
+   "c": ""
+  },
+  {
+   "d": "11 avr. 2026",
+   "t": "Ameka Zrai, « Flâ Ni »",
+   "p": "L'album porté par « Adriano », distribué par Virgin Music Africa.",
    "c": ""
   },
   {
