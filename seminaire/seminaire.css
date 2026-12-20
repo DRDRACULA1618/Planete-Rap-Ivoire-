@@ -29,3 +29,8 @@ button,input,select{font:inherit;color:inherit;border-radius:.45rem;border:1px s
 @media(pointer:coarse){.member-name-line .match-trigger{min-width:2.5rem;min-height:2.5rem}}
 
 .return-available{display:block;width:fit-content;margin-top:.35rem;padding:.3rem .5rem;border:1px solid #4aa66a;border-radius:.45rem;background:#163420;color:#b8f4c7;font-size:.78rem;font-weight:800}.filmed-artist{margin:.45rem 0;padding:.4rem .5rem;border-radius:.45rem;background:#1a211b}.filmed-artist strong{color:#F4F4F3}
+
+.pack-download{display:grid;justify-items:start;gap:.3rem;margin:.5rem 0 .65rem}
+.pack-download button{border-color:var(--accent);font-weight:750;text-align:left}
+.pack-download p{margin:0;color:var(--muted);font-size:.75rem;overflow-wrap:anywhere}
+.pack-download p:empty{margin:0;padding:0;line-height:0}

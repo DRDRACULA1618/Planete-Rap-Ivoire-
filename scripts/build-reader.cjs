@@ -126,6 +126,7 @@ function buildReader(editor) {
     section('const $=id=>','const storageKey='), 'let state={items:[],shows:[]};',
     section('const artistRoster = [','const hasLocalChanges='),
     ...functions, section('function masterItem(','function masterLink('),
+    require('node:fs').readFileSync(require('node:path').join(__dirname,'../assets/zip.js'),'utf8'),
     section('const safeName=','function transfer('),
     section('const defaultBeatGenres=','function saveBeatGenre('),
     trackCard,section('function artistFreestyle(','function addEntry('),

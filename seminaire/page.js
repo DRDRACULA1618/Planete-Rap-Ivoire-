@@ -369,10 +369,95 @@
     return figure;
   }
 
+  function beatsByIds(ids) {
+    const byId = new Map(current.beats.map(beat => [beat.id,beat]));
+    return ids.map(id => byId.get(id)).filter(Boolean);
+  }
+
+  const publicAudio = 'https://hgvwsbpkjqskhinjmgmf.supabase.co/storage/v1/object/public/instrus/';
+  let activeDownload;
+
+  function safeFileName(value) {
+    return String(value || '').replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g,'-')
+      .replace(/\s+/g,' ').trim().slice(0,100).replace(/[. ]+$/,'');
+  }
+
+  function packFiles(beats) {
+    return beats.flatMap((beat,index) => {
+      if (typeof beat.media !== 'string' || !beat.media.startsWith(publicAudio)) return [];
+      const ext = new URL(beat.media).pathname.match(/\.(mp3|wav|m4a|aac|ogg|opus|flac|aif|aiff|webm|m4b|mp4|wma)$/i)?.[0];
+      if (!ext) return [];
+      const title = safeFileName(beat.name) || 'Prod';
+      const name = title.toLowerCase().endsWith(ext.toLowerCase()) ? title : title+ext.toLowerCase();
+      return [{name:String(index+1).padStart(2,'0')+' - '+name,url:beat.media,audio:true}];
+    });
+  }
+
+  function packDownload(group,date) {
+    const beats = beatsByIds(group.beats?.[date] || []);
+    const files = packFiles(beats);
+    const key = 'download-pack-'+date+'-'+group.id;
+    const excluded = beats.length-files.length;
+    const wrap = el('div',undefined,'pack-download');
+    const feedback = el('p',activeDownload?.key === key ? activeDownload.message :
+      !files.length ? 'Aucun fichier audio téléchargeable dans ce pack.' :
+      excluded ? excluded+' lien(s) externe(s) ou fichier(s) non téléchargeable(s) hors du ZIP.' : '');
+    feedback.id = key+'-status';
+    feedback.setAttribute('role','status');
+
+    const download = button('Télécharger le pack de prods', async () => {
+      if (activeDownload) {
+        feedback.textContent = 'Un pack est déjà en cours de préparation.';
+        return;
+      }
+      const job = {key,message:''};
+      activeDownload = job;
+      download.disabled = true;
+      const report = message => {
+        job.message = message;
+        const liveFeedback = document.getElementById(key+'-status');
+        if (liveFeedback) liveFeedback.textContent = message;
+      };
+      try {
+        report('Préparation du ZIP…');
+        const zip = await ZipArchive.create(files,index => {
+          report('Préparation du ZIP · '+(index+1)+' / '+files.length);
+        });
+        const url = URL.createObjectURL(zip);
+        const link = el('a');
+        link.href = url;
+        link.download = 'Planete Rap Ivoire - '+(safeFileName(group.name)||'Groupe')+' - '+date+'.zip';
+        document.body.append(link);
+        try {
+          link.click();
+        } finally {
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url),60000);
+        }
+        report('ZIP prêt · '+files.length+' fichier(s) audio'+(excluded ? ' · '+excluded+' élément(s) hors ZIP' : '')+'.');
+      } catch (error) {
+        report('Téléchargement interrompu ('+error.message+'). Réessaie.');
+      } finally {
+        activeDownload = undefined;
+        const currentButton = document.getElementById(key);
+        if (currentButton) {
+          currentButton.disabled = currentButton.dataset.hasFiles !== 'true';
+        }
+      }
+    });
+    download.id = key;
+    download.dataset.hasFiles = String(files.length>0);
+    download.setAttribute('aria-label','Télécharger le pack de prods de '+group.name);
+    download.setAttribute('aria-describedby',feedback.id);
+    download.disabled = !files.length || activeDownload?.key === key;
+    wrap.append(download,feedback);
+    return wrap;
+  }
+
   function beatSession(group,date,appointment,byRoom = false) {
     const assigned = appointment ? appointment.beatIds : group.beats[date] || [];
     const sessionLabel = appointment || byRoom ? group.room : group.name;
-    const chosen = assigned.map(id => current.beats.find(beat => beat.id === id)).filter(Boolean);
+    const chosen = beatsByIds(assigned);
     const box = el('div',undefined,'session');
     const count = chosen.length+' prod'+(chosen.length>1?'s':'');
     box.append(el('p','Prods choisies pour la session · '+count,'session-title'));
@@ -619,7 +704,7 @@
     section.append(tuesdayPlanning(all));
     for (const [index,group] of current.teams.entries()) {
       const card = el('article',undefined,'team studio-room');card.dataset.team = String(index);
-      card.append(el('h3',group.room),el('p',group.kind,'room'));
+      card.append(el('h3',group.room),el('p',group.kind,'room'),packDownload(group,tuesdayDate));
       const appointments = all.filter(item => item.roomId === group.id);
 
       const equipment = el('details',undefined,'studio-details');
@@ -722,7 +807,7 @@
       for (const [index,group] of current.teams.entries()) {
         const card = el('article',undefined,'team');card.dataset.team = String(index);
         card.append(el('h3',group.name),el('p',group.room+' · '+group.kind,'room'));
-        const packLink = el('a','Ouvrir et partager le pack de prods');packLink.href='../packs/?g='+index+'&date='+encodeURIComponent(day.date)+'&v=20261214-prods1';packLink.target='_blank';packLink.rel='noopener noreferrer';card.append(packLink);
+        const packLink = el('a','Ouvrir et partager le pack de prods');packLink.href='../packs/?g='+index+'&date='+encodeURIComponent(day.date)+'&v=20261214-prods1';packLink.target='_blank';packLink.rel='noopener noreferrer';card.append(packLink,packDownload(group,day.date));
         card.append(el('p',group.artistIds.length+' artiste'+(group.artistIds.length>1?'s':''),'group-count'));
         const names = group.artistIds.map(id => current.artists.find(artist => artist.id === id)?.name?.toLowerCase());
         if (names.includes('thb') && names.includes('trk')) {
