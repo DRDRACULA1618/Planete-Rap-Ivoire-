@@ -21,10 +21,16 @@
    "jour": "Mardi 22 décembre",
    "court": "MAR 22",
    "date": "2026-12-22",
-   "revele": false,
-   "passagers": [
-    "hoodbaby"
-   ]
+   "titre": "La nouvelle génération",
+   "star": "hoodbaby",
+   "artistes": [
+    "hoodbaby",
+    "rbib",
+    "bigchekete",
+    "krm",
+    "laminelossa"
+   ],
+   "revele": true
   },
   {
    "n": 3,
@@ -94,6 +100,30 @@
    "ini": null,
    "bio": null
   },
+  "rbib": {
+   "n": "Rbib",
+   "img": "rbib.jpg",
+   "ini": null,
+   "bio": null
+  },
+  "bigchekete": {
+   "n": "Big Chekete",
+   "img": "bigchekete.jpg",
+   "ini": null,
+   "bio": null
+  },
+  "krm": {
+   "n": "KRM",
+   "img": "krm.jpg",
+   "ini": null,
+   "bio": null
+  },
+  "laminelossa": {
+   "n": "Lamine Lossa",
+   "img": "laminelossa.jpg",
+   "ini": null,
+   "bio": null
+  },
   "drea": {
    "n": "Dre A",
    "img": "drea.jpg",
@@ -114,6 +144,10 @@
   "purppx",
   "shadochris",
   "hoodbaby",
+  "rbib",
+  "bigchekete",
+  "krm",
+  "laminelossa",
   "drea",
   "trk"
  ],
