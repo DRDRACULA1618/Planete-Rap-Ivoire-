@@ -97,6 +97,9 @@ jobs:
       - name: Ajouter les deux invités aux listes Skyrock
         if: github.event_name == 'push' && github.event.head_commit.message == 'Ajouter Alexandre Kourou et Ouattara Marina aux listes Skyrock'
         run: node scripts/migrations/acces-kourou-ouattara.cjs
+      - name: Corriger le nom d’Alexandre Kohou
+        if: github.event_name == 'push' && github.event.head_commit.message == 'Corriger le nom d’Alexandre Kohou dans les listes Skyrock'
+        run: node scripts/migrations/acces-kohou.cjs
       - name: Publier la régie en lecture seule et les convocations
         shell: bash
         run: |
