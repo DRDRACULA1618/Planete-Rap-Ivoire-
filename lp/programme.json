@@ -37,10 +37,22 @@
    "jour": "Mercredi 23 décembre",
    "court": "MER 23",
    "date": "2026-12-23",
-   "revele": false,
-   "passagers": [
-    "drea"
-   ]
+   "titre": "Dre A",
+   "star": "drea",
+   "artistes": [
+    "drea",
+    "zeinab",
+    "djess",
+    "arii",
+    "amekazrai",
+    "elyaquim",
+    "d2r",
+    "shadochris",
+    "blackkent",
+    "abescar",
+    "noj"
+   ],
+   "revele": true
   },
   {
    "n": 4,
@@ -130,6 +142,54 @@
    "ini": null,
    "bio": "Née en 2000 à Bouaké. Premier single « On fait comme dab » en 2019, nommée aux PRIMUD la même année. Une des voix fortes du rap ivoire au féminin."
   },
+  "zeinab": {
+   "n": "Zeinab",
+   "img": "zeinab.jpg",
+   "ini": null,
+   "bio": null
+  },
+  "djess": {
+   "n": "Bad Jess",
+   "img": "djess.jpg",
+   "ini": null,
+   "bio": null
+  },
+  "arii": {
+   "n": "Arii",
+   "img": "arii.jpg",
+   "ini": null,
+   "bio": null
+  },
+  "elyaquim": {
+   "n": "Elyaquim",
+   "img": "elyaquim.jpg",
+   "ini": null,
+   "bio": null
+  },
+  "d2r": {
+   "n": "D2R",
+   "img": "d2r.jpg",
+   "ini": null,
+   "bio": null
+  },
+  "blackkent": {
+   "n": "Black Kent",
+   "img": null,
+   "ini": "BK",
+   "bio": "Franck Kacou de son vrai nom, né à Abidjan. Albums « Yes I Kent » (2010) et « Vendeur de rêves » (2012), aujourd'hui directeur général d'Universal Music Africa."
+  },
+  "abescar": {
+   "n": "Abescar",
+   "img": null,
+   "ini": "A",
+   "bio": null
+  },
+  "noj": {
+   "n": "Noj",
+   "img": "noj.jpg",
+   "ini": null,
+   "bio": null
+  },
   "trk": {
    "n": "TRK",
    "img": "trk.jpg",
@@ -149,6 +209,14 @@
   "krm",
   "laminelossa",
   "drea",
+  "zeinab",
+  "djess",
+  "arii",
+  "elyaquim",
+  "d2r",
+  "blackkent",
+  "abescar",
+  "noj",
   "trk"
  ],
  "escales": [
@@ -157,6 +225,12 @@
    "t": "Universal Music Africa frappe à la porte de Skyrock",
    "p": "Franck Kacou, directeur général d'Universal Music Africa, prend contact avec Laurent Bouneau, de Skyrock, pour mettre le rap ivoire en avant à l'antenne.",
    "c": ""
+  },
+  {
+   "d": "10 nov. 2024",
+   "t": "Dre A, étoile montante",
+   "p": "Dre A remporte le PRIMUD de l'Étoile montante Rap Ivoire.",
+   "c": "trophee"
   },
   {
    "d": "Janv. 2025",
