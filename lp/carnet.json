@@ -1,1 +1,96 @@
-[]
+[
+  {
+    "id": "manuel-img7580",
+    "jour": 2,
+    "type": "photo",
+    "src": "carnet/j2-manuel-img7580.jpg",
+    "legende": "",
+    "lieu": "",
+    "ajoute": "2026-12-22T17:31:26+01:00"
+  },
+  {
+    "id": "manuel-img7584",
+    "jour": 2,
+    "type": "video",
+    "src": "carnet/j2-manuel-img7584.mp4",
+    "poster": "carnet/j2-manuel-img7584.jpg",
+    "legende": "",
+    "lieu": "",
+    "ajoute": "2026-12-22T17:31:27+01:00"
+  },
+  {
+    "id": "manuel-img7603",
+    "jour": 2,
+    "type": "photo",
+    "src": "carnet/j2-manuel-img7603.jpg",
+    "legende": "",
+    "lieu": "",
+    "ajoute": "2026-12-22T17:31:28+01:00"
+  },
+  {
+    "id": "manuel-img7609",
+    "jour": 2,
+    "type": "photo",
+    "src": "carnet/j2-manuel-img7609.jpg",
+    "legende": "",
+    "lieu": "",
+    "ajoute": "2026-12-22T17:31:29+01:00"
+  },
+  {
+    "id": "manuel-img7610",
+    "jour": 2,
+    "type": "photo",
+    "src": "carnet/j2-manuel-img7610.jpg",
+    "legende": "",
+    "lieu": "",
+    "ajoute": "2026-12-22T17:31:30+01:00"
+  },
+  {
+    "id": "manuel-img7611",
+    "jour": 2,
+    "type": "photo",
+    "src": "carnet/j2-manuel-img7611.jpg",
+    "legende": "",
+    "lieu": "",
+    "ajoute": "2026-12-22T17:31:31+01:00"
+  },
+  {
+    "id": "manuel-img7612",
+    "jour": 2,
+    "type": "photo",
+    "src": "carnet/j2-manuel-img7612.jpg",
+    "legende": "",
+    "lieu": "",
+    "ajoute": "2026-12-22T17:31:32+01:00"
+  },
+  {
+    "id": "manuel-img7623",
+    "jour": 2,
+    "type": "video",
+    "src": "carnet/j2-manuel-img7623.mp4",
+    "poster": "carnet/j2-manuel-img7623.jpg",
+    "legende": "",
+    "lieu": "",
+    "ajoute": "2026-12-22T17:31:33+01:00"
+  },
+  {
+    "id": "manuel-img7625",
+    "jour": 2,
+    "type": "video",
+    "src": "carnet/j2-manuel-img7625.mp4",
+    "poster": "carnet/j2-manuel-img7625.jpg",
+    "legende": "",
+    "lieu": "",
+    "ajoute": "2026-12-22T17:31:34+01:00"
+  },
+  {
+    "id": "manuel-img7626",
+    "jour": 2,
+    "type": "video",
+    "src": "carnet/j2-manuel-img7626.mp4",
+    "poster": "carnet/j2-manuel-img7626.jpg",
+    "legende": "",
+    "lieu": "",
+    "ajoute": "2026-12-22T17:31:35+01:00"
+  }
+]
