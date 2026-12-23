@@ -53,14 +53,13 @@ footer{max-width:980px;margin:30px auto 40px;padding:0 clamp(16px,4vw,48px);colo
 <label><span>Artiste(s) *</span><input id="f-artists" required placeholder="Ex. : Sindika, KRM" autocomplete="off"></label>
 <label><span>Titre <span class="opt">(facultatif)</span></span><input id="f-title" placeholder="Titre du son" autocomplete="off"></label>
 </div>
-<label><span>Adresse e-mail <span class="opt">(facultatif, visible seulement par l’équipe)</span></span><input id="f-email" type="email" autocomplete="email"></label>
 <label><span>Fichier audio *</span><input id="f-file" type="file" required accept=".wav,.aif,.aiff,.flac,.mp3,.m4a,audio/*"></label>
 <div class="preview" id="preview"><button type="button" class="round" id="pv-toggle" aria-label="Écouter avant d’envoyer"></button><canvas id="pv-wave" aria-label="Position de lecture"></canvas><span class="time" id="pv-time">0:00</span><span class="n" id="pv-name"></span><audio id="pv-audio" preload="metadata"></audio></div>
 <progress id="f-progress" value="0" max="1" hidden></progress>
 <p class="status" id="f-status" role="status"></p>
 <div class="actions"><button id="f-send">Envoyer le son</button></div>
 </form>
-<h2 class="list-title">Playlist du séminaire <small id="count"></small></h2>
+<h2 class="list-title">Playlist du séminaire <small id="count"></small> <small class="only-depot"><a href="ecoute/" style="color:var(--accent-soft)">Ouvrir la page d’écoute seule</a></small></h2>
 <input class="search" id="search" type="search" placeholder="Rechercher un artiste ou un titre" aria-label="Rechercher un artiste ou un titre">
 <div class="list" id="list"><p class="status">Chargement…</p></div>
 </main>
@@ -162,10 +161,10 @@ $('pv-wave').addEventListener('click',e=>{seek($('pv-wave'),pv,e);drawPv()});
 // ---- envoi ----
 $('form').onsubmit=async e=>{
  e.preventDefault();const status=t=>$('f-status').textContent=t;
- let file=$('f-file').files[0];const artists=$('f-artists').value.trim(),title=$('f-title').value.trim(),email=$('f-email').value.trim();
+ let file=$('f-file').files[0];const artists=$('f-artists').value.trim(),title=$('f-title').value.trim();
  if(!artists)return status('Indique le ou les artistes.');if(!file)return status('Choisis un fichier audio.');
  let ext=file.name.split('.').pop().toLowerCase();if(!formats[ext])return status('Format non pris en charge : envoie un WAV, AIFF, FLAC, M4A ou MP3.');
- const lock=on=>['f-artists','f-title','f-email','f-file','f-send'].forEach(id=>$(id).disabled=on);lock(true);pv.pause();
+ const lock=on=>['f-artists','f-title','f-file','f-send'].forEach(id=>$(id).disabled=on);lock(true);pv.pause();
  try{
   if(file.size>LIMIT){try{file=await toWav16(file,status)}catch{throw new Error('Impossible de convertir ce fichier. Exporte-le en WAV 16 bits ou en MP3 320 (moins de 50 Mo).')}ext='wav';if(file.size>LIMIT)throw new Error('Même converti, le fichier dépasse 50 Mo. Envoie un MP3 320.')}
   const id=crypto.randomUUID(),path='instrus/'+id+'.'+ext;
@@ -173,7 +172,7 @@ $('form').onsubmit=async e=>{
   await upload(file,path,formats[ext],p=>{$('f-progress').value=p;status('Envoi du son… '+Math.round(p*100)+' %')});
   status('Enregistrement dans la playlist…');
   const url=new URL('/storage/v1/object/public/'+path,sharedUrl).href;
-  const data=await update(board=>{board.seminarSons=Array.isArray(board.seminarSons)?board.seminarSons:[];board.seminarSons.push({id,artists,title,email,url,fileName:file.name,size:file.size,uploadedAt:new Date().toISOString()})});
+  const data=await update(board=>{board.seminarSons=Array.isArray(board.seminarSons)?board.seminarSons:[];board.seminarSons.push({id,artists,title,url,fileName:file.name,size:file.size,uploadedAt:new Date().toISOString()})});
   sons=(data.seminarSons||[]).slice();render();
   status('✓ Son envoyé : il est dans la playlist.');
   $('form').reset();$('preview').classList.remove('on');if(pvUrl)URL.revokeObjectURL(pvUrl);pvUrl='';
