@@ -59,10 +59,20 @@
    "jour": "Jeudi 24 décembre",
    "court": "JEU 24",
    "date": "2026-12-24",
-   "revele": false,
-   "passagers": [
-    "trk"
-   ]
+   "titre": "TRK",
+   "star": "trk",
+   "artistes": [
+    "trk",
+    "ogmahilet",
+    "amekazrai",
+    "toumalewe",
+    "sindika",
+    "krm",
+    "loiseaurare",
+    "djess",
+    "zeinab"
+   ],
+   "revele": true
   },
   {
    "n": 5,
@@ -195,6 +205,24 @@
    "img": "trk.jpg",
    "ini": null,
    "bio": "Rappeur d'Abidjan signé chez Diby Production, révélé en 2024 avec l'EP « B4 ROTY ». La presse ivoirienne l'appelle le « Golden Boy »."
+  },
+  "ogmahilet": {
+   "n": "OG Mahilet",
+   "img": "ogmahilet.jpg",
+   "ini": null,
+   "bio": null
+  },
+  "toumalewe": {
+   "n": "Toumalewe",
+   "img": "toumalewe.jpg",
+   "ini": null,
+   "bio": null
+  },
+  "loiseaurare": {
+   "n": "L'Oiseau Rare",
+   "img": "loiseaurare.jpg",
+   "ini": null,
+   "bio": null
   }
  },
  "ordre": [
@@ -217,9 +245,18 @@
   "blackkent",
   "abescar",
   "noj",
-  "trk"
+  "trk",
+  "ogmahilet",
+  "toumalewe",
+  "loiseaurare"
  ],
  "escales": [
+  {
+   "d": "2024",
+   "t": "TRK sort « B4 ROTY »",
+   "p": "L'EP qui met TRK sur la carte du rap ivoire, deux ans avant son sacre.",
+   "c": ""
+  },
   {
    "d": "Mai 2024",
    "t": "Universal Music Africa frappe à la porte de Skyrock",
@@ -257,6 +294,12 @@
    "c": "trophee"
   },
   {
+   "d": "18 oct. 2025",
+   "t": "« Babi Tape Vol. 1 »",
+   "p": "La compilation du label réunit notamment TRK, Ameka Zrai et Sindika.",
+   "c": ""
+  },
+  {
    "d": "Déc. 2025",
    "t": "Diby Production signe avec Universal Music Africa",
    "p": "Le label de Nomélèdje Diby signe un contrat de distribution avec Universal Music Africa.",
@@ -273,6 +316,18 @@
    "t": "Ameka Zrai, « Flâ Ni »",
    "p": "L'album porté par « Adriano », distribué par Virgin Music Africa.",
    "c": ""
+  },
+  {
+   "d": "3 juin 2026",
+   "t": "Diby Production × MTN",
+   "p": "Ameka Zrai, TRK et Sindika deviennent ambassadeurs MTN Côte d'Ivoire : un partenariat de plus de 300 millions de FCFA, une première pour un label ivoirien.",
+   "c": ""
+  },
+  {
+   "d": "29 nov. 2026",
+   "t": "Le PRIMUD change de génération",
+   "p": "TRK est sacré meilleur artiste rap ivoire, « Adriano » d'Ameka Zrai remporte le hit de l'année.",
+   "c": "trophee"
   },
   {
    "d": "21 déc. 2026",
