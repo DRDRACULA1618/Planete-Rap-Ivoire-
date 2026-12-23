@@ -50,11 +50,11 @@ footer{max-width:980px;margin:30px auto 40px;padding:0 clamp(16px,4vw,48px);colo
 <h2>Déposer un son</h2>
 <p class="sub">WAV, AIFF, FLAC, M4A ou MP3. Au-delà de 50 Mo, le fichier est converti en WAV 16 bits dans ton navigateur avant l’envoi.</p>
 <div class="grid">
-<label>Artiste(s) *<input id="f-artists" required placeholder="Ex. : Sindika, KRM" autocomplete="off"></label>
-<label>Titre <span class="opt">(facultatif)</span><input id="f-title" placeholder="Titre du son" autocomplete="off"></label>
+<label><span>Artiste(s) *</span><input id="f-artists" required placeholder="Ex. : Sindika, KRM" autocomplete="off"></label>
+<label><span>Titre <span class="opt">(facultatif)</span></span><input id="f-title" placeholder="Titre du son" autocomplete="off"></label>
 </div>
-<label>Adresse e-mail <span class="opt">(facultatif, visible seulement par l’équipe)</span><input id="f-email" type="email" autocomplete="email"></label>
-<label>Fichier audio *<input id="f-file" type="file" required accept=".wav,.aif,.aiff,.flac,.mp3,.m4a,audio/*"></label>
+<label><span>Adresse e-mail <span class="opt">(facultatif, visible seulement par l’équipe)</span></span><input id="f-email" type="email" autocomplete="email"></label>
+<label><span>Fichier audio *</span><input id="f-file" type="file" required accept=".wav,.aif,.aiff,.flac,.mp3,.m4a,audio/*"></label>
 <div class="preview" id="preview"><button type="button" class="round" id="pv-toggle" aria-label="Écouter avant d’envoyer"></button><canvas id="pv-wave" aria-label="Position de lecture"></canvas><span class="time" id="pv-time">0:00</span><span class="n" id="pv-name"></span><audio id="pv-audio" preload="metadata"></audio></div>
 <progress id="f-progress" value="0" max="1" hidden></progress>
 <p class="status" id="f-status" role="status"></p>
@@ -220,7 +220,8 @@ function drawAll(){
 addEventListener('resize',drawAll);
 $('search').oninput=render;
 $('p-toggle').innerHTML=icons.play;
-async function refresh(){try{const row=await read();const next=(row.data.seminarSons||[]).slice();if(JSON.stringify(next.map(s=>s.id))!==JSON.stringify(sons.map(s=>s.id))){sons=next;render()}}catch{if(!sons.length)$('list').replaceChildren(make('p','Impossible de charger la playlist. Recharge la page.','status'))}}
+let loaded=false;
+async function refresh(){try{const row=await read();const next=(row.data.seminarSons||[]).slice();if(!loaded||JSON.stringify(next.map(s=>s.id))!==JSON.stringify(sons.map(s=>s.id))){loaded=true;sons=next;render()}}catch{if(!sons.length)$('list').replaceChildren(make('p','Impossible de charger la playlist. Recharge la page.','status'))}}
 refresh();setInterval(()=>{if(!document.hidden)refresh()},30000);
 </script>
 </html>
