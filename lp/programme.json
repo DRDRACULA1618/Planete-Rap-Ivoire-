@@ -79,10 +79,18 @@
    "jour": "Vendredi 25 décembre",
    "court": "VEN 25",
    "date": "2026-12-25",
-   "revele": false,
-   "passagers": [
-    "amekazrai"
-   ]
+   "titre": "Ameka Zrai",
+   "star": "amekazrai",
+   "artistes": [
+    "amekazrai",
+    "loiseaurare",
+    "sindika",
+    "trk",
+    "ogmahilet",
+    "arii",
+    "hoodbaby"
+   ],
+   "revele": true
   }
  ],
  "artistes": {
