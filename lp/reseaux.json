@@ -1,32 +1,56 @@
 [
  {
-  "url": "https://x.com/bestpunchline_/status/2135106480810422627",
-  "texte": "@bestpunchline_ sur X",
-  "ajoute": "2026-12-22"
+  "url": "https://www.youtube.com/watch?v=dsoZ0ziVgxE",
+  "reseau": "youtube",
+  "source": "recherche",
+  "texte": "Session live Planète Rap Ivoire avec Hoodbaby, RBIB, Big Chekete, Lamine Lossa et KRM"
  },
  {
-  "url": "https://x.com/lpnjf_sidy/status/2135112558021365909",
-  "texte": "@lpnjf_sidy sur X",
-  "ajoute": "2026-12-22"
+  "url": "https://www.youtube.com/watch?v=cZvVykqHmP4",
+  "reseau": "youtube",
+  "source": "recherche",
+  "texte": "Exclu de Lamine Lossa, Coupé sport, dans Planète Rap"
  },
  {
   "url": "https://x.com/rapwaveci/status/2135158513735258597",
   "texte": "@rapwaveci sur X",
-  "ajoute": "2026-12-22"
- },
- {
-  "url": "https://x.com/postlude_s/status/2134029993911190014",
-  "texte": "@postlude_s sur X",
-  "ajoute": "2026-12-22"
+  "ajoute": "2026-12-22",
+  "reseau": "x",
+  "date": "2026-12-22"
  },
  {
   "url": "https://x.com/225ivoir/status/2135477100719059236",
   "texte": "@225ivoir sur X",
-  "ajoute": "2026-12-23"
+  "ajoute": "2026-12-23",
+  "reseau": "x",
+  "date": "2026-12-22"
  },
  {
   "url": "https://x.com/slimelifeivoire/status/2135485974465622100",
   "texte": "@slimelifeivoire sur X",
-  "ajoute": "2026-12-23"
+  "ajoute": "2026-12-23",
+  "reseau": "x",
+  "date": "2026-12-22"
+ },
+ {
+  "url": "https://x.com/bestpunchline_/status/2135106480810422627",
+  "texte": "@bestpunchline_ sur X",
+  "ajoute": "2026-12-22",
+  "reseau": "x",
+  "date": "2026-12-21"
+ },
+ {
+  "url": "https://x.com/lpnjf_sidy/status/2135112558021365909",
+  "texte": "@lpnjf_sidy sur X",
+  "ajoute": "2026-12-22",
+  "reseau": "x",
+  "date": "2026-12-21"
+ },
+ {
+  "url": "https://x.com/postlude_s/status/2134029993911190014",
+  "texte": "@postlude_s sur X",
+  "ajoute": "2026-12-22",
+  "reseau": "x",
+  "date": "2026-12-18"
  }
 ]
